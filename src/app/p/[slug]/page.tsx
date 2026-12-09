@@ -6,6 +6,7 @@ import { SITE_URL } from "@/lib/site";
 import { parseProductVariants } from "@/lib/variants";
 import type { Product, ProductVariant, RegionConfig } from "@/lib/types";
 import ProductView from "./product-view";
+import { resolveProductImage } from "@/lib/product-image";
 
 // Live stock, live FX — every render is a fresh quote. Prices are never
 // cached at the edge: a stale "in stock" page would take orders we can't fill.
@@ -34,7 +35,7 @@ async function getProduct(slug: string): Promise<Product | null> {
     unitSellingPrice: p.unitSellingPrice,
     currentStock: p.currentStock,
     slug: p.slug,
-    image: p.image,
+    image: resolveProductImage(p.image, p.slug),
     hsCode: p.hsCode,
     originCountry: p.originCountry,
     variants: parseVariants(p.variants),

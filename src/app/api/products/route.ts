@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { parseProductVariants } from "@/lib/variants";
+import { resolveProductImage } from "@/lib/product-image";
 
 /**
  * GET /api/products
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest) {
       isActive: p.isActive,
       // ---- storefront extensions ----
       slug: p.slug,
-      image: p.image,
+      image: resolveProductImage(p.image, p.slug),
       hsCode: p.hsCode,
       originCountry: p.originCountry,
       variants: parseProductVariants(p.variants),
