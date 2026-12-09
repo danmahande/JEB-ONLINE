@@ -166,7 +166,7 @@ export default function Header({
             .join(" · ")}`,
         ]
       : []),
-    "EAC ORIGIN — 0% IMPORT DUTY ACROSS KE · TZ · RW",
+    "EAC ORIGIN — 0% IMPORT DUTY ACROSS UG · TZ · DRC",
     "GRAINS MILLED & SORTED IN UGANDA",
     "CROSS-BORDER FREIGHT QUOTED AT CHECKOUT",
     "BULK & WHOLESALE WELCOME",

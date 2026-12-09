@@ -183,7 +183,7 @@ export default function Footer({
                 {(
                   [
                     ["ORIGIN", "KAMPALA, UGANDA"],
-                    ["MARKETS", "UG · KE · TZ · RW · DRC · GLOBAL"],
+                    ["MARKETS", "UG · SD · TZ · DRC"],
                     ["INCOTERMS", "DAP / FOB KAMPALA"],
                     [
                       "PAYMENT",

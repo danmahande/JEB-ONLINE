@@ -9,8 +9,8 @@ import type { BusOperatorOption, RegionConfig, PlacedOrder } from "@/lib/types";
 /* Same methods the order API persists (prisma `paymentMethod String`) —
    keys copied verbatim from the verified checkout (06ff76e). */
 const PAYMENT_METHODS = [
-  { key: "MTN MoMo", label: "MTN MOMO", hint: "UG · RW" },
-  { key: "M-Pesa", label: "M-PESA", hint: "KE · TZ" },
+  { key: "MTN MoMo", label: "MTN MOMO", hint: "UG · SD" },
+  { key: "M-Pesa", label: "M-PESA", hint: "TZ · DRC" },
   { key: "Airtel Money", label: "AIRTEL MONEY", hint: "REGIONAL" },
   { key: "Bank Transfer", label: "BANK TRANSFER / TT", hint: "CROSS-BORDER" },
   { key: "Cash on Delivery", label: "CASH ON DELIVERY", hint: "EAC ONLY" },
@@ -114,7 +114,7 @@ export default function Checkout({
       /* Flat body — the exact contract /api/orders destructures:
          customerName/contact/email/address/city/country/paymentMethod/cart
          plus the Round 27 receiver + operatorId. `country` is the REGION
-         CODE (UG|KE|TZ|RW|CD|INTL). The API re-prices and re-resolves the
+         CODE (UG|SD|TZ|CD). The API re-prices and re-resolves the
          operator server-side; no money fields are sent. */
       const res = await fetch("/api/orders", {
         method: "POST",

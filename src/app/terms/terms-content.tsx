@@ -56,18 +56,17 @@ export default function TermsContent() {
               customs delays, carrier performance). Typical delivery windows:
               <ul className="list-disc list-inside mt-2">
                 <li>Uganda: 1-2 business days</li>
-                <li>Kenya, Rwanda: 2-4 business days</li>
+                <li>Sudan: 5-8 business days</li>
                 <li>Tanzania: 3-5 business days</li>
                 <li>DR Congo: 4-7 business days</li>
-                <li>International: 10-21 business days</li>
               </ul>
               Where your corridor is served by a bus cargo operator, the operator&apos;s own
               transit window is quoted at checkout instead.
             </p>
             <h2 className="ms-label mt-6 mb-3 text-ink">5. Delivery Area</h2>
             <p>
-              We deliver to all 6 registered regions (UG, KE, TZ, RW, DRC, INTL) and worldwide.
-              Cash on delivery is only available for EAC member countries.
+              We deliver to Uganda, Sudan, Tanzania, and the Democratic Republic of the Congo (DRC).
+              Cash on delivery is available only where supported by the selected corridor.
             </p>
             <h2 className="ms-label mt-6 mb-3 text-ink">6. Returns and Refunds</h2>
             <p>

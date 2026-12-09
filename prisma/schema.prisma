@@ -193,7 +193,7 @@ model OrderLineItem {
 /// Cross-border trade config (storefront extension)
 model RegionConfig {
   id            String @id @default(cuid())
-  /// Region code: UG | KE | TZ | RW | CD | INTL
+  /// Region code: UG | SD | TZ | CD
   region        String @unique
   countryName   String
   currency      String
@@ -225,7 +225,7 @@ model RegionConfig {
 /// keeps the standard forwarder math (RegionConfig.shippingBase/PerKg).
 model BusOperator {
   id             String  @id @default(cuid())
-  /// Region served — RegionConfig.region (UG | KE | TZ | RW | CD)
+  /// Region served — RegionConfig.region (UG | SD | TZ | CD)
   regionCode     String
   name           String
   /// Cargo tariff, USD per kg

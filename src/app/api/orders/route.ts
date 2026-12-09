@@ -120,7 +120,7 @@ export async function POST(req: NextRequest) {
       email,
       address,
       city,
-      country, // region code: UG | KE | TZ | RW | CD | INTL
+      country, // region code: UG | SD | TZ | CD
       paymentMethod,
       notes,
       receiverName, // Round 27 — person collecting at the destination bus terminal

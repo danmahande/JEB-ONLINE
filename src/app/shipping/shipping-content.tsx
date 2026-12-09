@@ -59,17 +59,16 @@ export default function ShippingContent() {
               Typical delivery windows:
               <ul className="list-disc list-inside mt-2">
                 <li>Uganda: 1-2 business days</li>
-                <li>Kenya, Rwanda: 2-4 business days</li>
+                <li>Sudan: 5-8 business days</li>
                 <li>Tanzania: 3-5 business days</li>
                 <li>DR Congo: 4-7 business days</li>
-                <li>International: 10-21 business days</li>
               </ul>
               Where your corridor is served by a bus cargo operator, that operator&apos;s own
               transit window is quoted at checkout instead.
             </p>
             <h2 className="ms-label mt-6 mb-3 text-ink">5. Cross-Border Considerations</h2>
             <p>
-              For international shipments, you are responsible for any import duties, taxes,
+              For Uganda, Sudan, Tanzania, and the DRC, you are responsible for any import duties, taxes,
               or customs fees imposed by the destination country. We provide commercial
               invoices and other necessary documentation to facilitate customs clearance.
               Within the East African Community (EAC), qualifying goods benefit from reduced

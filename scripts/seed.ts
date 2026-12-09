@@ -279,19 +279,19 @@ const regions = [
     isEac: true,
   },
   {
-    region: "KE",
-    countryName: "KENYA",
-    currency: "KES",
-    symbol: "KSh",
-    rateToUsd: 129,
+    region: "SD",
+    countryName: "SUDAN",
+    currency: "SDG",
+    symbol: "SDG",
+    rateToUsd: 600,
     dutyRate: 0,
-    vatRate: 0.16,
-    shippingBase: 12,
-    shippingPerKg: 0.08,
-    etaDays: "2-4 DAYS",
-    etaDaysMin: 1,
-    etaDaysMax: 3,
-    isEac: true,
+    vatRate: 0.17,
+    shippingBase: 24,
+    shippingPerKg: 0.11,
+    etaDays: "5-8 DAYS",
+    etaDaysMin: 5,
+    etaDaysMax: 8,
+    isEac: false,
   },
   {
     region: "TZ",
@@ -309,26 +309,9 @@ const regions = [
     isEac: true,
   },
   {
-    region: "RW",
-    countryName: "RWANDA",
-    currency: "RWF",
-    symbol: "FRw",
-    rateToUsd: 1345,
-    dutyRate: 0,
-    vatRate: 0.18,
-    shippingBase: 13,
-    shippingPerKg: 0.08,
-    etaDays: "2-4 DAYS",
-    etaDaysMin: 1,
-    etaDaysMax: 2,
-    isEac: true,
-  },
-  {
-    // DR Congo — EAC member on a transitional customs-integration roadmap
-    // (not yet inside the free-trade-area mechanics). Corridor duty is
-    // estimated, never zero, and quoted transparently at checkout.
+    // DR Congo — EAC member on a transitional customs-integration roadmap.
     region: "CD",
-    countryName: "DR CONGO",
+    countryName: "DRC",
     currency: "CDF",
     symbol: "FC",
     rateToUsd: 2850,
@@ -340,21 +323,6 @@ const regions = [
     etaDaysMin: 4,
     etaDaysMax: 7,
     isEac: true,
-  },
-  {
-    region: "INTL",
-    countryName: "INTERNATIONAL",
-    currency: "USD",
-    symbol: "$",
-    rateToUsd: 1,
-    dutyRate: 0.075,
-    vatRate: 0,
-    shippingBase: 45,
-    shippingPerKg: 0.35,
-    etaDays: "10-21 DAYS",
-    etaDaysMin: 10,
-    etaDaysMax: 21,
-    isEac: false,
   },
 ];
 
@@ -375,19 +343,14 @@ type OperatorSeed = {
 };
 
 const busOperators: OperatorSeed[] = [
-  // Kampala → Kenya (Nairobi): the busiest parcel corridor
-  { regionCode: "KE", name: "Link Bus", cargoRatePerKg: 1.0, minCharge: 10, transitDaysMin: 1, transitDaysMax: 2, sortOrder: 1, bookingNote: "Book cargo at the Link Bus park cargo office (Nakawa) before 9AM; share the waybill number with dispatch." },
-  { regionCode: "KE", name: "Global Link", cargoRatePerKg: 0.95, minCharge: 10, transitDaysMin: 1, transitDaysMax: 2, sortOrder: 2, bookingNote: "Register the parcel at the Global Link cargo desk; keep the receipt for collection in Nairobi." },
-  { regionCode: "KE", name: "Scandinavian Express", cargoRatePerKg: 1.1, minCharge: 12, transitDaysMin: 2, transitDaysMax: 3, sortOrder: 3, bookingNote: "Scandinavian accepts parcels up to 50KG per consignment; book at the city office a day ahead." },
   // Kampala → Tanzania (Dar es Salaam)
   { regionCode: "TZ", name: "Riverside Shuttle", cargoRatePerKg: 1.5, minCharge: 15, transitDaysMin: 3, transitDaysMax: 4, sortOrder: 1, bookingNote: "Riverside runs the Kampala–Dar es Salaam route weekly; confirm the departure day at booking." },
   { regionCode: "TZ", name: "Axa Coasters", cargoRatePerKg: 1.4, minCharge: 14, transitDaysMin: 3, transitDaysMax: 5, sortOrder: 2, bookingNote: "Axa parcels travel via the Mwanza–Dar handoff; label each bag with the receiver's phone." },
-  // Kampala → Rwanda (Kigali)
-  { regionCode: "RW", name: "Volcano Express", cargoRatePerKg: 0.8, minCharge: 8, transitDaysMin: 1, transitDaysMax: 2, sortOrder: 1, bookingNote: "Drop parcels at the Volcano Express cargo yard (Kisenyi) before the 7PM departure." },
-  { regionCode: "RW", name: "Trinity", cargoRatePerKg: 0.85, minCharge: 8, transitDaysMin: 1, transitDaysMax: 2, sortOrder: 2, bookingNote: "Trinity buses load cargo at the Kampala office; collection is at the Kigali Nyabugogo terminal." },
   // Kampala → DR Congo (Goma/Bukavu)
   { regionCode: "CD", name: "Virunga Express", cargoRatePerKg: 1.8, minCharge: 20, transitDaysMin: 4, transitDaysMax: 7, sortOrder: 1, bookingNote: "Virunga consolidates Goma/Bukavu cargo; expect the border transfer at Bunia and pack accordingly." },
   { regionCode: "CD", name: "Sofeca", cargoRatePerKg: 1.7, minCharge: 20, transitDaysMin: 4, transitDaysMax: 7, sortOrder: 2, bookingNote: "Sofeca requires the receiver's full name as it appears on their ID for the Goma cargo manifest." },
+  // Kampala → Sudan
+  { regionCode: "SD", name: "Nile Cargo Link", cargoRatePerKg: 2.2, minCharge: 24, transitDaysMin: 5, transitDaysMax: 8, sortOrder: 1, bookingNote: "Nile Cargo Link handles Kampala–Sudan consignments; confirm the Juba handoff and receiver ID before dispatch." },
   // Domestic Uganda
   { regionCode: "UG", name: "GM Coach", cargoRatePerKg: 0.6, minCharge: 4, transitDaysMin: 1, transitDaysMax: 1, sortOrder: 1, bookingNote: "GM Coach moves parcels on all upcountry routes; same-day on most runs before the 10AM loading." },
   { regionCode: "UG", name: "Nyabugo Coach", cargoRatePerKg: 0.55, minCharge: 4, transitDaysMin: 1, transitDaysMax: 1, sortOrder: 2, bookingNote: "Nyabugo parcels are collected at the destination bus park same day; carry the booking receipt." },
@@ -413,6 +376,15 @@ async function main() {
       create: r,
     });
   }
+  console.log(`  regions: ${regions.length}`);
+
+  const allowedRegions = regions.map((r) => r.region);
+  await db.regionConfig.deleteMany({
+    where: { region: { notIn: allowedRegions } },
+  });
+  await db.busOperator.deleteMany({
+    where: { regionCode: { notIn: allowedRegions } },
+  });
   console.log(`  regions: ${regions.length}`);
 
   // Bus cargo operators — upserted on (regionCode, name). Same semantics as
