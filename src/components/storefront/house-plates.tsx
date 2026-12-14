@@ -45,13 +45,11 @@ export function HousePlate({ index, delay }: { index: number; delay: number }) {
     >
       <span className="flex items-center gap-2">
         <span className="inline-block h-1.5 w-1.5 shrink-0 bg-brand" aria-hidden="true" />
-        <span className="ms-label text-[#c9c7ba]">{plate.kicker}</span>
+        <span className="ms-label text-white/75">{plate.kicker}</span>
       </span>
-      <p className="ms-display text-body leading-tight text-[#f1f5f9]">{plate.headline}</p>
-      {/* px-exact content floor (Task 57 gauge): text-xs renders 10.2px at
-          the 85% dial — the smallest body copy in the system, on the darkest
-          face. 12px matches the engraved-content floor used everywhere else. */}
-      <p className="text-caption leading-relaxed text-[#e2e8f0]/70">{plate.body}</p>
+      <p className="ms-display text-body leading-tight text-white/95">{plate.headline}</p>
+      {/* Keep the smallest copy legible against the dark steel face. */}
+      <p className="text-caption leading-relaxed text-white/70">{plate.body}</p>
     </div>
   );
 }
