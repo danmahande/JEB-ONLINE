@@ -228,12 +228,12 @@ export function AdminDashboard() {
                     <span className="font-semibold text-ink">{order.orderNumber}</span>
                     <span className="text-sm text-hush">{order.customerName}</span>
                     {order.status === "new_order" && (
-                      <span className="rounded border border-brand px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand">
+                      <span className="rounded border border-brand px-1.5 py-0.5 text-caption font-bold uppercase tracking-wide text-brand">
                         new
                       </span>
                     )}
                     {order.trackingIsPlaceholder && order.status === "shipped" && (
-                      <span className="rounded border border-line px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-hush">
+                      <span className="rounded border border-line px-1.5 py-0.5 text-caption font-bold uppercase tracking-wide text-hush">
                         no real waybill
                       </span>
                     )}

@@ -82,7 +82,7 @@ function NewsletterSignup() {
               /* Tailwind-only styling on a bare input — the unlayered
                  .ms-field primitive would beat these utilities and paint
                  the field solid white on the ink wall (round-5 lesson). */
-              className="w-full flex-1 rounded-[4px] border border-white/25 bg-white/10 px-3 py-2.5 text-[13px] text-white outline-none transition-colors placeholder:font-medium placeholder:tracking-wide placeholder:text-white/40 focus:border-brand disabled:opacity-50"
+              className="w-full flex-1 rounded-md border border-white/25 bg-white/10 px-3 py-2.5 text-footnote text-white outline-none transition-colors placeholder:font-medium placeholder:tracking-wide placeholder:text-white/40 focus:border-brand disabled:opacity-50"
               disabled={status.kind === "sending"}
             />
             <button
@@ -98,7 +98,7 @@ function NewsletterSignup() {
               {status.message}
             </p>
           )}
-          <p className="ms-label mt-2 text-[10px] text-white/40">
+          <p className="ms-label mt-2 text-caption text-white/40">
             FIRST ARRIVALS AND PRICE NOTES. NO SPAM.
           </p>
         </form>
@@ -123,13 +123,13 @@ export default function Footer({
         <Reveal className="grid gap-10 md:grid-cols-2">
           {/* brand plate */}
           <div>
-            <p className="ms-display mb-1 text-[36px] md:text-[48px]">
+            <p className="ms-display mb-1 text-display-sm md:text-display">
               MERIDIAN
               <br />
               SUPPLY<span className="ml-2 inline-block h-2.5 w-2.5 bg-brand align-middle" aria-hidden="true" />
             </p>
             <p className="ms-label mb-5 text-white/40">GRAINS &amp; HARDWARE — EST. KAMPALA</p>
-            <p className="max-w-sm text-[13px] leading-[21px] text-white/65">
+            <p className="max-w-sm text-footnote leading-[21px] text-white/65">
               East African grains and hardware equipment, sold across borders.
               Orders are picked and dispatched from our Kampala warehouse with
               full cross-border documentation — from customs paperwork to

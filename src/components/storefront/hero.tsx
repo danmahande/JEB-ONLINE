@@ -30,7 +30,7 @@ export default function Hero({
           one stock-list line, two keys. A shaded top edge keeps them
           legible while the photo stays vivid below. */}
       <div className="ms-shopfront">
-        <div className="relative h-[180px] md:h-[210px] lg:h-[240px] overflow-hidden rounded-[4px]">
+        <div className="relative h-[180px] md:h-[210px] lg:h-[240px] overflow-hidden rounded-md">
           {/* HD composite: maize field dissolving into a warehouse — the LCP
               element, so it preloads through the optimizer */}
           <Image

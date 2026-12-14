@@ -107,7 +107,8 @@ export function CartDrawer({
                             </div>
                             <button
                               onClick={() => removeFromCart(l.productId, l.variantLabel)}
-                              className="ms-label text-hush hover:text-ink"
+                              aria-label={`Remove ${l.productLabel} from cart`}
+                              className="ms-label ms-tap text-hush hover:text-ink"
                             >
                               <Cross2Icon />
                             </button>
@@ -121,7 +122,8 @@ export function CartDrawer({
                                   Math.max(1, l.qty - 1)
                                 )
                               }
-                              className="ms-label size-8 flex-shrink-0 rounded border border-line"
+                              aria-label={`Decrease quantity of ${l.productLabel}`}
+                              className="ms-label ms-tap size-9 flex-shrink-0 rounded-md border border-line"
                             >
                               −
                             </button>
@@ -136,7 +138,8 @@ export function CartDrawer({
                                   l.qty + 1
                                 )
                               }
-                              className="ms-label size-8 flex-shrink-0 rounded border border-line"
+                              aria-label={`Increase quantity of ${l.productLabel}`}
+                              className="ms-label ms-tap size-9 flex-shrink-0 rounded-md border border-line"
                             >
                               +
                             </button>

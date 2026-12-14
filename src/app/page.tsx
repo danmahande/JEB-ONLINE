@@ -317,7 +317,7 @@ export default function Storefront() {
                           <p className="ms-display text-lg text-ink md:text-xl">
                             NOTHING PUBLISHED YET
                           </p>
-                          <p className="mx-auto mt-3 max-w-md text-[13px] leading-[21px] text-hush">
+                          <p className="mx-auto mt-3 max-w-md text-footnote leading-[21px] text-hush">
                             This store is new and the first deliveries haven&apos;t
                             landed. Every customer review will publish here
                             unedited — good or bad. That&apos;s the standard.
@@ -328,7 +328,7 @@ export default function Storefront() {
                         <div className="grid gap-6 md:grid-cols-2">
                           {REVIEWS.map((r) => (
                             <figure key={r.author} className="ms-plaque p-6">
-                              <blockquote className="text-[13px] leading-[21px] text-ink">
+                              <blockquote className="text-footnote leading-[21px] text-ink">
                                 &ldquo;{r.quote}&rdquo;
                               </blockquote>
                               <figcaption className="mt-4">

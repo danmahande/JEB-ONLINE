@@ -979,7 +979,7 @@ export function AdminProducts() {
                             className="object-cover"
                           />
                         ) : (
-                          <span className="flex size-full items-center justify-center text-[9px] font-semibold uppercase tracking-wide text-hush">
+                          <span className="flex size-full items-center justify-center text-caption font-semibold uppercase tracking-wide text-hush">
                             No image
                           </span>
                         )}

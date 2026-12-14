@@ -352,7 +352,7 @@ export function AdminOrderDetail({ orderNumber }: { orderNumber: string }) {
           <p className="mt-1 text-sm text-hush">
             {order.trackingNumber ?? "—"}
             {order.trackingIsPlaceholder && (
-              <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-hush">
+              <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-caption font-bold uppercase tracking-wide text-hush">
                 checkout placeholder
               </span>
             )}
@@ -678,7 +678,7 @@ export function AdminOrderDetail({ orderNumber }: { orderNumber: string }) {
           <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-hush">History</p>
           <ul className="mt-2 space-y-2">
             {order.events.map((ev) => (
-              <li key={ev.id} className="text-[13px] leading-5">
+              <li key={ev.id} className="text-footnote leading-5">
                 <span className="text-hush">
                   {new Date(ev.createdAt).toLocaleString("en", {
                     dateStyle: "short",

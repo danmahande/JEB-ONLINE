@@ -326,7 +326,7 @@ export default function Header({
                   aria-label="Account menu"
                 >
                   <span>
-                    <span className="ms-label block text-[10px] opacity-70">{greeting}</span>
+                    <span className="ms-label block text-caption opacity-70">{greeting}</span>
                     <span className="ms-label block">ACCOUNT</span>
                   </span>
                   <svg

@@ -4,6 +4,18 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* ── Type scale: the ONLY sizes components may use (text-caption … text-display) ── */
+  --text-caption: 0.75rem;      /* 12px  captions, badges, legal */
+  --text-caption--line-height: 1.25rem;
+  --text-footnote: 0.875rem;    /* 14px  secondary copy */
+  --text-footnote--line-height: 1.375rem;
+  --text-body: 1rem;            /* 16px  primary copy */
+  --text-body--line-height: 1.5rem;
+  --text-title: 1.25rem;        /* 20px  card and section titles */
+  --text-title--line-height: 1.75rem;
+  --text-display-sm: 2.25rem;   /* 36px */
+  --text-display: 3rem;         /* 48px */
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-body), "Helvetica Neue", Arial, sans-serif;
@@ -44,7 +56,7 @@
 }
 
 :root {
-  --radius: 0.375rem; /* 6px — softened corners for store feel */
+  --radius: 0.625rem; /* 10px — one radius family (sm 6 / md 8 / lg 10 / xl 14) */
   --background: #F8FAFC;
   --foreground: #1B2A4A;
   --card: #FFFFFF;
@@ -144,13 +156,13 @@
                      physical paper sitting on steel/white.
      ink           = deliberate dark blocks (ticker, footer, pressed
                      tabs). Never a "slightly different light tone". */
-  --color-paper: #fbfaf5;      /* prop paper — chips, tabs, slips, tags */
-  --color-paper-deep: #f1efe7; /* prop paper, pressed/hover shade */
+  --color-paper: #f8fafc;      /* prop paper — chips, tabs, slips, tags */
+  --color-paper-deep: #f1f5f9; /* prop paper, pressed/hover shade */
 }
 
 /* Steel-face paint tokens (Task 59) — one mix, every painted face.
    The cabinet faces (.ms-tile) and the counter plaques (.ms-plaque) all
-   dip the same sheet: warm office grey with a hairline grain and
+   dip the same sheet: cool slate grey with a hairline grain and
    machined bevels. Single source so the whole rack can never drift out
    of tone again. (The hero search channel that also used this paint was
    retired — Option A.) */
@@ -160,18 +172,21 @@
     rgba(255, 255, 255, 0.2) 0 1px,
     rgba(255, 255, 255, 0) 1px 3px
   );
-  --ms-steel-face: linear-gradient(180deg, #dcdcd6 0%, #d3d2cc 42%, #cbcac4 72%, #c3c2bc 100%);
+  --ms-steel-face: linear-gradient(180deg, #e2e8f0 0%, #dbe2ec 42%, #d3dce8 72%, #cbd5e1 100%);
   --ms-steel-bevels:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    inset 0 -2px 0 rgba(40, 40, 30, 0.26),
-    inset 1px 0 0 rgba(40, 40, 30, 0.1),
-    inset -1px 0 0 rgba(40, 40, 30, 0.1);
+    inset 0 -2px 0 rgba(15, 23, 42, 0.26),
+    inset 1px 0 0 rgba(15, 23, 42, 0.1),
+    inset -1px 0 0 rgba(15, 23, 42, 0.1);
 }
 
 /* Page-wide scale: root font-size dial. Everything rem-based (Tailwind spacing,
    text sizes, card layout) renders proportionally — 85% ≈ ~two browser zoom-out notches. */
+/* Design-system pass: root is back to 100% (16px). The old 85% dial shrank
+   every rem-based size to ~13.6px body text, below comfortable reading size.
+   To revert: set this back to 85%. */
 html {
-  font-size: 85%;
+  font-size: 100%;
 }
 
 .ms-root {
@@ -227,9 +242,9 @@ body {
 
 .ms-label {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -282,7 +297,7 @@ body {
   will-change: transform;
 }
 
-/* The FACE — matte painted steel: warm office grey, whisper of grain.
+/* The FACE — matte painted steel: cool slate grey, whisper of grain.
    Task 57 fix: this paint used to sit on the element's own background,
    but inside a stacking context the negative-z children (the socket
    ::before at -2) paint ABOVE the root background — the dark socket has
@@ -345,8 +360,8 @@ body {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     inset 0 -1px 0 rgba(0, 0, 0, 0.38),
-    inset 1px 0 0 rgba(40, 40, 30, 0.14),
-    inset -1px 0 0 rgba(40, 40, 30, 0.14);
+    inset 1px 0 0 rgba(15, 23, 42, 0.14),
+    inset -1px 0 0 rgba(15, 23, 42, 0.14);
   transition: transform 0.25s cubic-bezier(0.2, 0.6, 0.2, 1);
   pointer-events: none;
 }
@@ -766,7 +781,7 @@ body {
   width: 58%;
   height: 7px;
   border-radius: 2px;
-  background: linear-gradient(180deg, #45443f 0%, #2f2e2a 100%);
+  background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
   box-shadow:
     inset 0 1.5px 2px rgba(0, 0, 0, 0.5),
     0 1px 0 rgba(255, 255, 255, 0.55);
@@ -789,8 +804,8 @@ body {
   padding: 7px 13px;
   border-radius: 4px;
   background: var(--color-paper);
-  color: #45443f;
-  border: 1.5px solid #8e8d85;
+  color: #334155;
+  border: 1.5px solid #94a3b8;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
@@ -829,10 +844,10 @@ body {
    day — the dawn/golden/night machinery and its footer control were
    removed). Highlights and gradients only — nothing floats. */
 .ms-shopfront {
-  border: 2px solid #47463f;
+  border: 2px solid #334155;
   border-radius: 6px;
   /* frame steel — warm mid-grey, what shows through the grid gaps as mullions */
-  background-image: linear-gradient(180deg, #828078 0%, #6e6d65 55%, #5a5951 100%);
+  background-image: linear-gradient(180deg, #94a3b8 0%, #64748b 55%, #475569 100%);
   padding: 8px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
@@ -914,13 +929,13 @@ body {
 .ms-sticker {
   border: 2px solid #fff;
   border-radius: 6px;
-  transform: rotate(-1.5deg);
+  transform: rotate(0deg);
   box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.14);
 }
-.ms-sticker-stack .ms-sticker:nth-child(1) { transform: rotate(-1.8deg); }
-.ms-sticker-stack .ms-sticker:nth-child(2) { transform: rotate(1.2deg); }
-.ms-sticker-stack .ms-sticker:nth-child(3) { transform: rotate(-1deg); }
-.ms-sticker-alt { transform: rotate(1.8deg); }
+.ms-sticker-stack .ms-sticker:nth-child(1) { transform: rotate(0deg); }
+.ms-sticker-stack .ms-sticker:nth-child(2) { transform: rotate(0deg); }
+.ms-sticker-stack .ms-sticker:nth-child(3) { transform: rotate(0deg); }
+.ms-sticker-alt { transform: rotate(0deg); }
 
 /* Taped paper slip — the NOTIFY ME button as a paper note stuck over the
    fascia edge, held by one strip of translucent tape. The tape is a
@@ -940,7 +955,7 @@ body {
   left: 50%;
   width: 30px;
   height: 11px;
-  transform: translateX(-50%) rotate(-2.5deg);
+  transform: translateX(-50%) rotate(0deg);
   border-radius: 1px;
   border: 1px solid rgba(27, 42, 74, 0.12);
   background-color: rgba(252, 250, 244, 0.6);
@@ -1005,7 +1020,7 @@ body {
    ============================================================ */
 .ms-plate {
   border-radius: 6px;
-  border: 1px solid #47463f;
+  border: 1px solid #334155;
   /* frame-tone painted steel, one step darker than the mullions */
   background-image:
     repeating-linear-gradient(
@@ -1013,7 +1028,7 @@ body {
       rgba(255, 255, 255, 0.05) 0 1px,
       rgba(255, 255, 255, 0) 1px 3px
     ),
-    linear-gradient(180deg, #77756c 0%, #6b6a61 45%, #615f57 78%, #5a5951 100%);
+    linear-gradient(180deg, #94a3b8 0%, #64748b 45%, #475569 78%, #475569 100%);
   /* machined edges, quieter than the cabinet bevels */
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
@@ -1192,8 +1207,8 @@ body {
   padding: 5px 11px;
   border-radius: 4px;
   background: var(--color-paper);
-  color: #45443f;
-  border: 1.5px solid #8e8d85;
+  color: #334155;
+  border: 1.5px solid #94a3b8;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -1304,3 +1319,8 @@ body {
 .ms-tab:hover {
   color: var(--color-ink);
 }
+
+
+/* Touch target: visually unchanged control, 44x44px hit area (Apple HIG minimum). */
+.ms-tap { position: relative; }
+.ms-tap::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 2.75rem); height: max(100%, 2.75rem); transform: translate(-50%, -50%); }

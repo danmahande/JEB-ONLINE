@@ -273,7 +273,7 @@ export default function ProductView({
                             </button>
                           </div>
                           {notifyError && (
-                            <p className="text-[12px] text-red-500" role="alert">
+                            <p className="text-caption text-red-500" role="alert">
                               {notifyError}
                             </p>
                           )}

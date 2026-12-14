@@ -158,7 +158,7 @@ export default function ProductGrid({
             <span className="ml-1.5 inline-block h-2.5 w-2.5 bg-brand align-middle" aria-hidden="true" />
           </h2>
         </div>
-        <div className="flex overflow-hidden rounded-[4px] border border-line" role="tablist" aria-label="Category filter">
+        <div className="flex overflow-hidden rounded-md border border-line" role="tablist" aria-label="Category filter">
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -372,13 +372,13 @@ export default function ProductGrid({
                       e.stopPropagation();
                       onSelect(p);
                     }}
-                    className="text-left text-[16px] leading-[22px] font-semibold tracking-[-0.01em] line-clamp-2 min-h-[44px] hover:text-brand transition-colors"
+                    className="text-left text-body leading-[22px] font-semibold tracking-[-0.01em] line-clamp-2 min-h-[44px] hover:text-brand transition-colors"
                     title={p.productLabel}
                   >
                     {p.productLabel}
                   </button>
                   <p
-                    className={`text-[12px] font-normal ${
+                    className={`text-caption font-normal ${
                       out ? "text-red-500" : low ? "text-amber-500" : "text-emerald-600"
                     }`}
                   >
@@ -432,8 +432,8 @@ export default function ProductGrid({
                         key={region}
                         className="ms-price-flash inline-flex items-start gap-0.5 whitespace-nowrap leading-none text-brand"
                       >
-                        <span className="text-[12px] font-bold mt-0.5">{priceSplit?.[1]}</span>
-                        <span className="text-[20px] font-bold tracking-tight">{priceSplit?.[2]}</span>
+                        <span className="text-caption font-bold mt-0.5">{priceSplit?.[1]}</span>
+                        <span className="text-title font-bold tracking-tight">{priceSplit?.[2]}</span>
                       </span>
                     </div>
                     {out ? (
@@ -527,7 +527,7 @@ export default function ProductGrid({
                         </button>
                       </div>
                       {notifyOpen === p.productId && notifyError && (
-                        <p className="text-[12px] text-red-500" role="alert">
+                        <p className="text-caption text-red-500" role="alert">
                           {notifyError}
                         </p>
                       )}

@@ -28,7 +28,7 @@ export default function ContactContent() {
         <div className="px-4 md:px-8 py-12 md:py-16">
           <h1 className="ms-display text-3xl md:text-4xl mb-6">CONTACT SALES</h1>
           <div className="max-w-2xl space-y-6">
-            <p className="text-[15px] leading-[24px] text-ink">
+            <p className="text-body leading-[24px] text-ink">
               Grain lots, hardware equipment, cross-border quotes or customs
               paperwork — the fastest answer comes by email. Orders placed on
               this site can be tracked any time with the order number.
