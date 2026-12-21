@@ -1,23 +1,4 @@
-import type { ProductVariant } from "./types";
-
-/**
- * `Product.variants` is stored as a JSON string (prisma/schema.prisma). Every
- * reader used to call `JSON.parse(...)` inline; a single malformed row could
- * therefore throw inside a `.map()` and turn the whole catalog feed into a 500
- * for every buyer — while the PDP's own `parseVariants` already guarded the
- * same value. This module is the single guarded reader for that column.
- *
- * Two entry points, because reads and admin writes want different failure
- * behaviour:
- *
- *   parseProductVariants   — tolerant. Read paths (storefront feed, PDP,
- *                            admin list, order pricing) must never fail
- *                            because one row is damaged; a bad row degrades
- *                            to "no variants" instead of taking the page down.
- *   readStoredVariants     — reports `malformed` so the admin PATCH can still
- *                            refuse to save over a damaged row (its previous
- *                            behaviour) instead of silently normalising it to [].
- */
+import type { CartLine, Product, ProductVariant } from "./types";
 
 function isProductVariant(value: unknown): value is ProductVariant {
   if (typeof value !== "object" || value === null) return false;
@@ -88,4 +69,113 @@ export function readStoredVariants(raw: string | null | undefined): {
   } catch {
     return { variants: [], malformed: true };
   }
+}
+
+export function grainStockLimit(product: Product): number {
+  const variant = defaultProductVariant(product.variants);
+  const fallbackWeightKg = storedWeightKg(product.weight) ?? 0;
+  return product.currentStockKg ?? product.currentStock * (variant?.weightKg ?? fallbackWeightKg);
+}
+
+export function buildGrainCartLine(product: Product, qtyInKg: number): CartLine | null {
+  const unitPriceUsd = productPricePerKg(
+    product.unitSellingPrice,
+    product.variants,
+    storedWeightKg(product.weight) ?? 0
+  );
+  const maxStock = grainStockLimit(product);
+  if (unitPriceUsd === null || maxStock <= 0) return null;
+  const qty = normalizeCartQuantity(qtyInKg, maxStock, 1);
+  if (qty <= 0) return null;
+  return {
+    productId: product.productId,
+    slug: product.slug,
+    productLabel: product.productLabel,
+    brand: product.brand,
+    variantLabel: "KG",
+    unitPriceUsd,
+    weightKg: 1,
+    qty,
+    image: product.image,
+    maxStock,
+  };
+}
+
+export function buildGrainCartLineFromPacks(
+  product: Product,
+  packCount: number,
+  selectedVariant?: ProductVariant
+): CartLine | null {
+  const variant = selectedVariant ?? defaultProductVariant(product.variants);
+  const fallbackWeightKg = storedWeightKg(product.weight) ?? 0;
+  const packWeightKg = variant?.weightKg ?? fallbackWeightKg;
+  if (!Number.isFinite(packCount) || packCount <= 0) return null;
+  const kilograms = Math.floor(packCount) * packWeightKg;
+  return buildGrainCartLine(product, kilograms);
+}
+
+export function normalizeCartQuantity(
+  value: number,
+  maxStock: number,
+  minimum = 0
+): number {
+  const finiteMax = Number.isFinite(maxStock) ? Math.floor(maxStock) : 0;
+  if (!Number.isFinite(value)) return minimum;
+  const floored = Math.floor(value);
+  if (floored <= 0) return minimum;
+  return Math.max(minimum, Math.min(floored, finiteMax));
+}
+
+export function reconcileCartLines(
+  lines: CartLine[],
+  products: Product[]
+): { lines: CartLine[]; changed: boolean } {
+  const liveById = new Map(products.map((product) => [product.productId, product]));
+  const reconciled: CartLine[] = [];
+  const seenGrains = new Set<string>();
+
+  for (const line of lines) {
+    const product = liveById.get(line.productId);
+    if (!product || product.isActive === false) continue;
+
+    if (product.category === "GRAINS") {
+      if (seenGrains.has(product.productId)) continue;
+      seenGrains.add(product.productId);
+      const grainLines = lines.filter((candidate) =>
+        candidate.productId === product.productId
+      );
+      const oldKgQty = grainLines.reduce((sum, candidate) => {
+        if (candidate.variantLabel === "KG") return sum + candidate.qty;
+        return sum + candidate.qty * candidate.weightKg;
+      }, 0);
+      const grainLine = buildGrainCartLine(product, oldKgQty);
+      if (grainLine) reconciled.push(grainLine);
+      continue;
+    }
+
+    const variant = product.variants.find((candidate) => candidate.label === line.variantLabel);
+    const stockLimit = product.currentStock;
+    if (stockLimit <= 0) continue;
+    const qty = normalizeCartQuantity(line.qty, stockLimit, 1);
+    const unitPriceUsd = variant
+      ? product.unitSellingPrice + variant.priceDelta
+      : line.variantLabel === (product.variant ?? product.unit)
+        ? product.unitSellingPrice
+        : line.unitPriceUsd;
+    const weightKg = variant?.weightKg ?? line.weightKg;
+    reconciled.push({
+      ...line,
+      slug: product.slug,
+      productLabel: product.productLabel,
+      brand: product.brand,
+      unitPriceUsd,
+      weightKg,
+      qty,
+      image: product.image,
+      maxStock: stockLimit,
+    });
+  }
+
+  const changed = JSON.stringify(reconciled) !== JSON.stringify(lines);
+  return { lines: reconciled, changed };
 }

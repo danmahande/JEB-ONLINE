@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useCart, useRegion } from "@/lib/store";
 import { useCatalog } from "@/hooks/use-catalog";
+import { useToast } from "@/hooks/use-toast";
+import { reconcileCartLines } from "@/lib/variants";
 import Header from "@/components/storefront/header";
 import Hero from "@/components/storefront/hero";
 import ProductGrid from "@/components/storefront/product-grid";
@@ -103,12 +105,33 @@ export default function Storefront() {
   
   const [cartOpen, setCartOpen] = useState(false);
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const { toast } = useToast();
+  const reconciledCatalogLoad = useRef(false);
 
   // Hydration management
   useEffect(() => {
     useCart.setState({ hasHydrated: true });
     useRegion.setState({ hasHydrated: true });
   }, []);
+
+  // Reconcile persisted cart lines against one completed live catalog load.
+  // Compare before setState to prevent an infinite cart -> effect -> cart loop.
+  useEffect(() => {
+    if (loading) {
+      reconciledCatalogLoad.current = false;
+      return;
+    }
+    if (error || reconciledCatalogLoad.current) return;
+    reconciledCatalogLoad.current = true;
+
+    const updates = reconcileCartLines(cartLines, products);
+    if (!updates.changed) return;
+    useCart.setState({ lines: updates.lines });
+    toast({
+      title: "Cart updated",
+      description: "Unavailable items were removed and live prices or stock were applied.",
+    });
+  }, [cartLines, loading, error, products, toast]);
 
   // `?cart=1` opens the drawer on arrival. The pages that are not the
   // storefront (privacy, terms, shipping, contact) render the same header, so

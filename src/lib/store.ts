@@ -26,8 +26,10 @@ export const useCart = create<CartState>()(
           );
           if (idx >= 0) {
             const lines = [...s.lines];
-            const merged = { ...lines[idx] };
-            merged.qty = Math.min(merged.qty + line.qty, merged.maxStock);
+            const merged = {
+              ...line,
+              qty: Math.min(s.lines[idx].qty + line.qty, line.maxStock),
+            };
             lines[idx] = merged;
             return { lines };
           }
@@ -35,11 +37,17 @@ export const useCart = create<CartState>()(
         }),
       setLine: (line) =>
         set((s) => {
-          const qty = Math.max(0, Math.min(Math.floor(line.qty), line.maxStock));
-          const lines = s.lines.filter((l) => l.productId !== line.productId);
-          return {
-            lines: qty > 0 ? [...lines, { ...line, qty }] : lines,
-          };
+          const finiteMax = Number.isFinite(line.maxStock) ? Math.max(0, Math.floor(line.maxStock)) : 0;
+          const floored = Number.isFinite(line.qty) ? Math.floor(line.qty) : 0;
+          const qty = Math.max(0, Math.min(floored, finiteMax));
+          let matched = false;
+          const lines = s.lines.flatMap((l) => {
+            if (l.productId !== line.productId || l.variantLabel !== line.variantLabel) return [l];
+            matched = true;
+            return qty > 0 ? [{ ...line, qty }] : [];
+          });
+          if (!matched && qty > 0) lines.push({ ...line, qty });
+          return { lines };
         }),
       removeLine: (productId, variantLabel) =>
         set((s) => ({
@@ -49,16 +57,18 @@ export const useCart = create<CartState>()(
         })),
       setQty: (productId, variantLabel, qty) =>
         set((s) => ({
-          lines: s.lines.map((l) =>
-            l.productId === productId && l.variantLabel === variantLabel
-              ? { ...l, qty: Math.max(1, Math.min(qty, l.maxStock)) }
-              : l
-          ),
+          lines: s.lines.map((l) => {
+            if (l.productId !== productId || l.variantLabel !== variantLabel) return l;
+            const finiteQty = Number.isFinite(qty) ? Math.floor(qty) : 1;
+            return { ...l, qty: Math.max(1, Math.min(finiteQty, l.maxStock)) };
+          }),
         })),
       clear: () => set({ lines: [] }),
     }),
     {
       name: "meridian-cart",
+      version: 2,
+      migrate: () => ({ lines: [], hasHydrated: false }),
       // hasHydrated flips in a root useEffect (src/app/page.tsx) — zustand
       // v5's persist never fires onRehydrateStorage's callback here, and a
       // flag persisted as false would otherwise stay false forever.

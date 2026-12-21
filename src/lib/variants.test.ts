@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  buildGrainCartLine,
+  buildGrainCartLineFromPacks,
   defaultProductVariant,
+  normalizeCartQuantity,
   parseProductVariants,
   productPricePerKg,
   readStoredVariants,
+  reconcileCartLines,
   storedWeightKg,
 } from "./variants";
+import { quoteCart } from "./format";
+import type { CartLine, Product, RegionConfig } from "./types";
 
 // Regression context: every reader of Product.variants used to call
 // JSON.parse(p.variants || "[]") inline. /api/products did it inside an
@@ -124,5 +130,129 @@ describe("grain pricing helpers", () => {
   it("returns null when no positive weight is available", () => {
     assert.equal(storedWeightKg("unknown"), null);
     assert.equal(productPricePerKg(18.4, []), null);
+  });
+});
+
+describe("grain cart lines and reconciliation", () => {
+  const maize: Product = {
+    id: "maize-row",
+    productId: "maize",
+    productLabel: "Maize",
+    description: null,
+    brand: "Jeb",
+    variant: null,
+    category: "GRAINS",
+    merchantId: "jeb",
+    merchantName: "Jeb Online",
+    unit: "kg",
+    weight: "25KG",
+    unitCost: 10,
+    unitSellingPrice: 18.4,
+    currentStock: 10,
+    currentStockKg: 500,
+    isActive: true,
+    slug: "maize",
+    image: null,
+    hsCode: null,
+    originCountry: "UG",
+    variants: [{ label: "25KG BAG", priceDelta: 0, weightKg: 25 }],
+  };
+
+  it("converts grain packs into one KG line and merges by quantity", () => {
+    const packLine = buildGrainCartLineFromPacks(maize, 2, maize.variants[0]);
+    assert.ok(packLine);
+    assert.equal(packLine.variantLabel, "KG");
+    assert.equal(packLine.weightKg, 1);
+    assert.equal(packLine.qty, 50);
+
+    const merged = buildGrainCartLine(maize, 60);
+    assert.ok(merged);
+    assert.equal(merged.qty, 60);
+  });
+
+  it("normalizes quantity for stock, decimals, negatives and invalid values", () => {
+    assert.equal(normalizeCartQuantity(501, 500, 1), 500);
+    assert.equal(normalizeCartQuantity(12.9, 500, 1), 12);
+    assert.equal(normalizeCartQuantity(-4, 500, 0), 0);
+    assert.equal(normalizeCartQuantity(Number.NaN, 500, 0), 0);
+  });
+
+  it("reconciles stale grain and unavailable hardware lines", () => {
+    const hardware: Product = {
+      ...maize,
+      productId: "cement",
+      productLabel: "Cement",
+      category: "HARDWARE",
+      weight: "50KG",
+      unitSellingPrice: 12,
+      currentStock: 0,
+      variants: [{ label: "50KG BAG", priceDelta: 0, weightKg: 50 }],
+    };
+
+    const stale: CartLine[] = [
+      {
+        productId: "maize",
+        slug: "maize",
+        productLabel: "Maize",
+        brand: "Jeb",
+        variantLabel: "25KG BAG",
+        unitPriceUsd: 18,
+        weightKg: 25,
+        qty: 2,
+        image: null,
+        maxStock: 10,
+      },
+    ];
+
+    const result = reconcileCartLines(stale, [maize, hardware]);
+    assert.equal(result.changed, true);
+    assert.equal(result.lines.length, 1);
+    assert.equal(result.lines[0].variantLabel, "KG");
+    assert.equal(result.lines[0].unitPriceUsd, 18.4 / 25);
+    assert.equal(result.lines[0].maxStock, 500);
+    assert.equal(result.lines[0].qty, 50);
+
+    const unavailable = reconcileCartLines(
+      [
+        {
+          productId: "cement",
+          slug: "cement",
+          productLabel: "Cement",
+          brand: "Jeb",
+          variantLabel: "50KG BAG",
+          unitPriceUsd: 12,
+          weightKg: 50,
+          qty: 1,
+          image: null,
+          maxStock: 1,
+        },
+      ],
+      [hardware]
+    );
+    assert.equal(unavailable.changed, true);
+    assert.deepEqual(unavailable.lines, []);
+  });
+
+  it("keeps cart bar and quote weight totals consistent", () => {
+    const maizeLine = buildGrainCartLine(maize, 60);
+    assert.ok(maizeLine);
+    const region: RegionConfig = {
+      region: "UG",
+      countryName: "Uganda",
+      currency: "USD",
+      symbol: "$",
+      rateToUsd: 1,
+      dutyRate: 0,
+      vatRate: 0,
+      shippingBase: 0,
+      shippingPerKg: 0,
+      etaDays: "1 day",
+      etaDaysMin: 1,
+      etaDaysMax: 1,
+      isEac: true,
+    };
+    const quote = quoteCart([maizeLine], region);
+    const tileKilograms = 60;
+    assert.equal(quote.totalWeightKg, tileKilograms);
   });
 });

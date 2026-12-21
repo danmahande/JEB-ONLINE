@@ -6,6 +6,7 @@ import { useCart, useRegion } from "@/lib/store";
 import { fmt, MINIMUM_ORDER_WEIGHT_KG, quoteCart } from "@/lib/format";
 import { levyTag, pct } from "@/lib/levies";
 import { Button } from "@/components/ui/button";
+import QuantityInput from "@/components/storefront/quantity-input";
 import type { RegionConfig } from "@/lib/types";
 
 export function CartDrawer({
@@ -54,13 +55,13 @@ export function CartDrawer({
               <div className="flex items-center gap-4">
                 <button
                   onClick={clear}
-                  className="ms-label text-hush hover:text-ink disabled:opacity-40"
+                  className="min-h-11 px-2 ms-label text-hush hover:text-ink disabled:opacity-40"
                   disabled={lines.length === 0}
                 >
                   CLEAR
                 </button>
                 <Drawer.Close asChild>
-                  <button className="ms-label text-hush hover:text-ink">
+                  <button className="size-11 flex items-center justify-center ms-label ms-tap text-hush hover:text-ink">
                     <Cross2Icon />
                   </button>
                 </Drawer.Close>
@@ -97,7 +98,7 @@ export function CartDrawer({
                             className="size-full object-cover"
                           />
                         </div>
-                        <div className="flex-1">
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between">
                             <div>
                               <p className="font-medium">{l.productLabel}</p>
@@ -108,41 +109,23 @@ export function CartDrawer({
                             <button
                               onClick={() => removeFromCart(l.productId, l.variantLabel)}
                               aria-label={`Remove ${l.productLabel} from cart`}
-                              className="ms-label ms-tap text-hush hover:text-ink"
+                              className="size-11 flex items-center justify-center ms-label ms-tap text-hush hover:text-ink"
                             >
                               <Cross2Icon />
                             </button>
                           </div>
                           <div className="mt-2 flex items-center gap-3">
-                            <button
-                              onClick={() =>
-                                setQuantity(
-                                  l.productId,
-                                  l.variantLabel,
-                                  Math.max(1, l.qty - 1)
-                                )
+                            <QuantityInput
+                              value={l.qty}
+                              maxStock={l.maxStock}
+                              step={l.variantLabel === "KG" ? 10 : 1}
+                              minimum={1}
+                              unit={l.variantLabel === "KG" ? "kg" : l.variantLabel}
+                              productLabel={l.productLabel}
+                              onChange={(next) =>
+                                setQuantity(l.productId, l.variantLabel, next)
                               }
-                              aria-label={`Decrease quantity of ${l.productLabel}`}
-                              className="ms-label ms-tap size-9 flex-shrink-0 rounded-md border border-line"
-                            >
-                              −
-                            </button>
-                            <span className="ms-label w-8 text-center">
-                              {l.qty}
-                            </span>
-                            <button
-                              onClick={() =>
-                                setQuantity(
-                                  l.productId,
-                                  l.variantLabel,
-                                  l.qty + 1
-                                )
-                              }
-                              aria-label={`Increase quantity of ${l.productLabel}`}
-                              className="ms-label ms-tap size-9 flex-shrink-0 rounded-md border border-line"
-                            >
-                              +
-                            </button>
+                            />
                             <span className="ms-label ml-auto">
                               {totalFmt(l.unitPriceUsd * l.qty)}
                             </span>

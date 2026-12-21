@@ -4,6 +4,7 @@
 import type { BusOperatorOption, CartLine, RegionConfig, Quote } from "./types";
 import { leviesFor } from "./levies";
 
+// The whole-cart minimum counts every line's weight: grain kilograms and hardware weight alike.
 export const MINIMUM_ORDER_WEIGHT_KG = 100;
 
 export function quoteCart(

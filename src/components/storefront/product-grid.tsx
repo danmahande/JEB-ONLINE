@@ -7,10 +7,13 @@ import { fmt } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { useCart, useRegion } from "@/lib/store";
 import {
+  buildGrainCartLine,
   defaultProductVariant,
+  grainStockLimit,
   productPricePerKg,
   storedWeightKg,
 } from "@/lib/variants";
+import QuantityInput from "@/components/storefront/quantity-input";
 
 const TABS = [
   { key: "ALL", label: "ALL" },
@@ -84,12 +87,12 @@ export default function ProductGrid({
   });
 
   function productQuantity(product: Product, variantLabel: string) {
-    const lines = cartLines.filter((line) => line.productId === product.productId);
-    if (product.category === "GRAINS") {
-      const kgLine = lines.find((line) => line.variantLabel === "KG");
-      return kgLine?.qty ?? lines.reduce((sum, line) => sum + line.qty * line.weightKg, 0);
-    }
-    return lines.find((line) => line.variantLabel === variantLabel)?.qty ?? 0;
+    const line = cartLines.find(
+      (candidate) =>
+        candidate.productId === product.productId &&
+        candidate.variantLabel === (product.category === "GRAINS" ? "KG" : variantLabel)
+    );
+    return line?.qty ?? 0;
   }
 
   return (
@@ -226,13 +229,12 @@ export default function ProductGrid({
               ? productPricePerKg(p.unitSellingPrice, p.variants, fallbackWeightKg)
               : packPriceUsd;
             const stockLimit = isGrain
-              ? p.currentStockKg ?? p.currentStock * (variant?.weightKg ?? fallbackWeightKg)
+              ? grainStockLimit(p)
               : p.currentStock;
             const quantity = productQuantity(p, variantLabel);
-            const productLines = cartLines.filter(
-              (line) =>
-                line.productId === p.productId &&
-                (isGrain || line.variantLabel === variantLabel)
+            const productLines = cartLines.filter((line) =>
+              line.productId === p.productId &&
+              (isGrain ? line.variantLabel === "KG" : line.variantLabel === variantLabel)
             );
             const lineTotalUsd = productLines.reduce(
               (sum, line) => sum + line.unitPriceUsd * line.qty,
@@ -247,6 +249,25 @@ export default function ProductGrid({
                   : `$${unitPriceUsd.toFixed(2)}`;
 
             const updateQuantity = (nextQuantity: number) => {
+              if (isGrain) {
+                const line = buildGrainCartLine(p, nextQuantity);
+                if (line) setLine(line);
+                else if (nextQuantity <= 0) {
+                  setLine({
+                    productId: p.productId,
+                    slug: p.slug,
+                    productLabel: p.productLabel,
+                    brand: p.brand,
+                    variantLabel: "KG",
+                    unitPriceUsd: unitPriceUsd ?? 0,
+                    weightKg: 1,
+                    qty: 0,
+                    image: p.image,
+                    maxStock: stockLimit,
+                  });
+                }
+                return;
+              }
               if (unitPriceUsd === null) return;
               setLine({
                 productId: p.productId,
@@ -255,7 +276,7 @@ export default function ProductGrid({
                 brand: p.brand,
                 variantLabel,
                 unitPriceUsd,
-                weightKg: isGrain ? 1 : variant?.weightKg ?? fallbackWeightKg,
+                weightKg: variant?.weightKg ?? fallbackWeightKg,
                 qty: nextQuantity,
                 image: p.image,
                 maxStock: stockLimit,
@@ -332,42 +353,18 @@ export default function ProductGrid({
                       )
                     ) : (
                       <div className="flex min-h-11 items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(Math.max(0, quantity - 10))}
-                          disabled={quantity <= 0}
-                          aria-label={`Remove 10 ${isGrain ? "kg" : p.unit.toLowerCase()} of ${p.productLabel}`}
-                          className="size-11 shrink-0 rounded-lg border border-line text-xl font-semibold text-ink disabled:cursor-not-allowed disabled:text-slate-400"
-                        >
-                          −
-                        </button>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          aria-label={`${p.productLabel} quantity`}
-                          value={quantity}
-                          onChange={(event) => {
-                            const raw = event.target.value.trim();
-                            const parsed = Number(raw);
-                            const next = raw && Number.isFinite(parsed) && parsed >= 0
-                              ? Math.floor(parsed)
-                              : 0;
-                            updateQuantity(next);
-                          }}
-                          className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-white px-1 text-center text-lg font-semibold tabular-nums text-ink"
-                        />
-                        <span className="w-5 shrink-0 text-xs font-medium text-slate-700">
-                          {isGrain ? "kg" : p.unit.toLowerCase()}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(Math.min(stockLimit, quantity + 10))}
-                          disabled={quantity >= stockLimit}
-                          aria-label={`Add 10 ${isGrain ? "kg" : p.unit.toLowerCase()} of ${p.productLabel}`}
-                          className="size-11 shrink-0 rounded-lg bg-green-700 text-xl font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
-                        >
-                          +
-                        </button>
+                        <div className="w-full">
+                          <QuantityInput
+                            value={quantity}
+                            maxStock={stockLimit}
+                            step={isGrain ? 10 : 1}
+                            minimum={0}
+                            unit={isGrain ? "kg" : p.unit.toLowerCase()}
+                            productLabel={p.productLabel}
+                            onChange={updateQuantity}
+                            compact
+                          />
+                        </div>
                       </div>
                     )}
                   </div>

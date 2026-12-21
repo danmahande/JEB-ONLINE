@@ -13,6 +13,13 @@ import { useCart, useFly, useRegion } from "@/lib/store";
 import { fmt } from "@/lib/format";
 import { leviesFor } from "@/lib/levies";
 import type { Product, RegionConfig } from "@/lib/types";
+import QuantityInput from "@/components/storefront/quantity-input";
+import {
+  buildGrainCartLine,
+  grainStockLimit,
+  productPricePerKg,
+  storedWeightKg,
+} from "@/lib/variants";
 
 export default function QuickView({
   product,
@@ -44,7 +51,7 @@ export default function QuickView({
     });
     return best;
   });
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(() => (product?.category === "GRAINS" ? 10 : 1));
   // COPY LINK feedback — flips to "COPIED ✓" for 2s after a successful write
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -52,26 +59,39 @@ export default function QuickView({
   const v = useMemo(() => product?.variants?.[variantIdx], [product, variantIdx]);
   if (!product) return null;
 
-  const priceUsd = product.unitSellingPrice + (v?.priceDelta || 0);
-  const out = product.currentStock <= 0;
+  const isGrain = product.category === "GRAINS";
+  const fallbackWeightKg = storedWeightKg(product.weight) ?? 0;
+  const priceUsd = isGrain
+    ? productPricePerKg(product.unitSellingPrice, product.variants, fallbackWeightKg)
+    : product.unitSellingPrice + (v?.priceDelta || 0);
+  const displayPriceUsd = priceUsd ?? 0;
+  const stockLimit = isGrain ? grainStockLimit(product) : product.currentStock;
+  const out = stockLimit <= 0 || priceUsd === null;
 
   const totalFmt = (usd: number) =>
     active && regionHasHydrated ? fmt(usd, active) : `$${usd.toFixed(2)}`;
 
   function handleAdd(e: MouseEvent<HTMLButtonElement>) {
-    if (!product || out || !v) return;
-    addLine({
-      productId: product.productId,
-      slug: product.slug,
-      productLabel: product.productLabel,
-      brand: product.brand,
-      variantLabel: v.label,
-      unitPriceUsd: priceUsd,
-      weightKg: v.weightKg,
-      qty,
-      image: product.image,
-      maxStock: product.currentStock,
-    });
+    if (!product || out) return;
+    if (isGrain) {
+      const line = buildGrainCartLine(product, qty);
+      if (!line) return;
+      addLine(line);
+    } else {
+      if (!v || priceUsd === null) return;
+      addLine({
+        productId: product.productId,
+        slug: product.slug,
+        productLabel: product.productLabel,
+        brand: product.brand,
+        variantLabel: v.label,
+        unitPriceUsd: priceUsd,
+        weightKg: v.weightKg,
+        qty,
+        image: product.image,
+        maxStock: product.currentStock,
+      });
+    }
     // fly a dot from the ADD TO CART button to the cart badge — the badge
     // pop is the payoff (moved here when the tile ADD became BUY)
     const r = e.currentTarget.getBoundingClientRect();
@@ -177,7 +197,7 @@ export default function QuickView({
             </p>
 
             {/* variants */}
-            {product.variants.length > 1 && (
+            {product.variants.length > 1 && !isGrain && (
               <div className="mb-5">
                 <p className="ms-label mb-2 text-hush">SELECT PACK</p>
                 <div className="flex flex-wrap gap-2">
@@ -199,7 +219,7 @@ export default function QuickView({
               <div>
                 <p className="ms-label text-hush mb-1">UNIT PRICE</p>
                 <p className="ms-price text-2xl md:text-3xl tracking-tight text-brand">
-                  {totalFmt(priceUsd)}
+                  {priceUsd === null ? "PRICE UNAVAILABLE" : totalFmt(displayPriceUsd)}
                 </p>
               </div>
               <p className={`ms-label text-right ${out ? "text-red-500" : ""}`}>
@@ -207,8 +227,8 @@ export default function QuickView({
                   "SOLD OUT"
                 ) : (
                   <>
-                    {product.currentStock} {product.unit}
-                    {product.currentStock === 1 ? "" : "S"} IN STOCK
+                    {stockLimit} {isGrain ? "kg" : product.unit}
+                    {stockLimit === 1 ? "" : "S"} IN STOCK
                   </>
                 )}
               </p>
@@ -216,30 +236,17 @@ export default function QuickView({
 
             {/* qty + add */}
             <div className="flex gap-2 mt-5 items-end">
-              <div role="group" aria-label="Quantity">
+              <div className="min-w-0 flex-1" role="group" aria-label="Quantity">
                 <p className="ms-label mb-2 text-hush">QUANTITY</p>
-                <div className="flex border border-line">
-                  <button
-                    onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    className="ms-label px-4 hover:bg-ink hover:text-white transition-colors"
-                    aria-label="Decrease quantity"
-                  >
-                    −
-                  </button>
-                  <span
-                    className="ms-label px-4 py-3 border-x border-line min-w-[3.5rem] text-center"
-                    aria-live="polite"
-                  >
-                    {qty}
-                  </span>
-                  <button
-                    onClick={() => setQty((q) => Math.min(product.currentStock, q + 1))}
-                    className="ms-label px-4 hover:bg-ink hover:text-white transition-colors"
-                    aria-label="Increase quantity"
-                  >
-                    +
-                  </button>
-                </div>
+                <QuantityInput
+                  value={qty}
+                  maxStock={stockLimit}
+                  step={isGrain ? 10 : 1}
+                  minimum={1}
+                  unit={isGrain ? "kg" : product.unit.toLowerCase()}
+                  productLabel={product.productLabel}
+                  onChange={setQty}
+                />
               </div>
               <button
                 onClick={handleAdd}

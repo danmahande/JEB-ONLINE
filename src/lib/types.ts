@@ -23,6 +23,7 @@ export interface Product {
   unitSellingPrice: number;
   currentStock: number;
   currentStockKg?: number | null;
+  isActive?: boolean;
   // storefront extensions
   slug: string;
   image: string | null;

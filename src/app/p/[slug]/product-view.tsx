@@ -13,6 +13,13 @@ import { fmt } from "@/lib/format";
 import { leviesFor } from "@/lib/levies";
 import { useToast } from "@/hooks/use-toast";
 import type { Product, RegionConfig } from "@/lib/types";
+import QuantityInput from "@/components/storefront/quantity-input";
+import {
+  buildGrainCartLine,
+  grainStockLimit,
+  productPricePerKg,
+  storedWeightKg,
+} from "@/lib/variants";
 
 /* A product's own address — /p/[slug]. Same steel as the rack: the tile
    becomes a full sheet, the image pane keeps its glass and sticker stack,
@@ -51,7 +58,7 @@ export default function ProductView({
     });
     return best;
   });
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(product.category === "GRAINS" ? 10 : 1);
 
   // restock alert — same endpoint the sold-out tiles post to
   const [notifyEmail, setNotifyEmail] = useState("");
@@ -62,35 +69,52 @@ export default function ProductView({
   const v = useMemo(() => product.variants[variantIdx], [product.variants, variantIdx]);
   const active = regions.find((r) => r.region === region);
   const displayRegion = active || regions[0]; // Use first region as fallback
-  const priceUsd = product.unitSellingPrice + (v?.priceDelta || 0);
-  const out = product.currentStock <= 0;
+  const isGrain = product.category === "GRAINS";
+  const fallbackWeightKg = storedWeightKg(product.weight) ?? 0;
+  const priceUsd = isGrain
+    ? productPricePerKg(product.unitSellingPrice, product.variants, fallbackWeightKg)
+    : product.unitSellingPrice + (v?.priceDelta || 0);
+  const displayPriceUsd = priceUsd ?? 0;
+  const stockLimit = isGrain ? grainStockLimit(product) : product.currentStock;
+  const out = stockLimit <= 0 || priceUsd === null;
   const totalFmt = (usd: number) =>
     displayRegion && regionHasHydrated ? fmt(usd, displayRegion) : `$${usd.toFixed(2)}`;
 
   function handleAdd() {
-    if (out || !v) return;
-    addLine({
-      productId: product.productId,
-      slug: product.slug,
-      productLabel: product.productLabel,
-      brand: product.brand,
-      variantLabel: v.label,
-      unitPriceUsd: priceUsd,
-      weightKg: v.weightKg,
-      qty,
-      image: product.image,
-      maxStock: product.currentStock,
-    });
-    // fly from the ADD button — the header badge pop is the payoff
+    if (out) return;
+    if (isGrain) {
+      const line = buildGrainCartLine(product, qty);
+      if (!line) return;
+      addLine(line);
+      toast({
+        title: "ADDED TO CART",
+        description: `${product.productLabel} · ${line.qty} kg`,
+      });
+    } else {
+      if (!v || priceUsd === null) return;
+      addLine({
+        productId: product.productId,
+        slug: product.slug,
+        productLabel: product.productLabel,
+        brand: product.brand,
+        variantLabel: v.label,
+        unitPriceUsd: priceUsd,
+        weightKg: v.weightKg,
+        qty,
+        image: product.image,
+        maxStock: product.currentStock,
+      });
+      toast({
+        title: "ADDED TO CART",
+        description: `${product.productLabel} · ${v.label} × ${qty}`,
+      });
+    }
+
     const el = document.getElementById("pdp-add");
     if (el) {
       const r = el.getBoundingClientRect();
       flyTo(r.left + r.width / 2, r.top + r.height / 2);
     }
-    toast({
-      title: "ADDED TO CART",
-      description: `${product.productLabel} · ${v.label} × ${qty}`,
-    });
   }
 
   async function handleNotify(e: FormEvent) {
@@ -195,7 +219,7 @@ export default function ProductView({
                   )}
 
                   {/* pack rail — the same selector slot as the rack */}
-                  {product.variants.length > 1 && (
+                  {product.variants.length > 1 && !isGrain && (
                     <div className="mb-5">
                       <p className="ms-label mb-2 text-hush">SELECT PACK</p>
                       <div
@@ -225,7 +249,7 @@ export default function ProductView({
                         key={region}
                         className="ms-price ms-price-flash text-2xl md:text-3xl tracking-tight text-brand"
                       >
-                        {totalFmt(priceUsd)}
+                        {priceUsd === null ? "Price unavailable" : totalFmt(displayPriceUsd)}
                       </p>
                     </div>
                     <p className={`ms-label text-right ${out ? "text-red-500" : ""}`}>
@@ -233,8 +257,8 @@ export default function ProductView({
                         "SOLD OUT"
                       ) : (
                         <>
-                          {product.currentStock} {product.unit}
-                          {product.currentStock === 1 ? "" : "S"} IN STOCK
+                          {stockLimit} {isGrain ? "kg" : product.unit}
+                          {stockLimit === 1 ? "" : "S"} IN STOCK
                         </>
                       )}
                     </p>
@@ -282,30 +306,17 @@ export default function ProductView({
                     </div>
                   ) : (
                     <div className="flex gap-2 mt-5 items-end">
-                      <div role="group" aria-label="Quantity">
+                      <div className="min-w-0 flex-1" role="group" aria-label="Quantity">
                         <p className="ms-label mb-2 text-hush">QUANTITY</p>
-                        <div className="flex border border-line">
-                          <button
-                            onClick={() => setQty((q) => Math.max(1, q - 1))}
-                            className="ms-label px-4 py-2 hover:bg-ink hover:text-white transition-colors"
-                            aria-label="Decrease quantity"
-                          >
-                            −
-                          </button>
-                          <span
-                            className="ms-label px-4 py-3 border-x border-line min-w-[3.5rem] text-center"
-                            aria-live="polite"
-                          >
-                            {qty}
-                          </span>
-                          <button
-                            onClick={() => setQty((q) => Math.min(product.currentStock, q + 1))}
-                            className="ms-label px-4 py-2 hover:bg-ink hover:text-white transition-colors"
-                            aria-label="Increase quantity"
-                          >
-                            +
-                          </button>
-                        </div>
+                        <QuantityInput
+                          value={qty}
+                          maxStock={stockLimit}
+                          step={isGrain ? 10 : 1}
+                          minimum={1}
+                          unit={isGrain ? "kg" : product.unit.toLowerCase()}
+                          productLabel={product.productLabel}
+                          onChange={setQty}
+                        />
                       </div>
                       <button
                         id="pdp-add"
