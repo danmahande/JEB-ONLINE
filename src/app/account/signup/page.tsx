@@ -8,7 +8,7 @@ import {
 } from "@/lib/admin-auth";
 
 export const metadata: Metadata = {
-  title: "Create a customer account | Meridian Supply Co.",
+  title: "Create a customer account | Jeb Online",
   robots: { index: false, follow: false },
 };
 
@@ -29,7 +29,7 @@ export default async function CustomerSignupPage() {
       </Link>
       <section className="mt-8 rounded-lg border border-line bg-white p-6 shadow-sm sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-wide text-hush">
-          Meridian Supply Co.
+          Jeb Online
         </p>
         <h1 className="mt-2 text-2xl font-semibold text-ink">Create your account</h1>
         <p className="mt-2 text-sm leading-6 text-hush">

@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Drawer } from "vaul";
 import { Cross2Icon } from "@radix-ui/react-icons";
 import { useCart, useRegion } from "@/lib/store";
-import { fmt, quoteCart } from "@/lib/format";
+import { fmt, MINIMUM_ORDER_WEIGHT_KG, quoteCart } from "@/lib/format";
 import { levyTag, pct } from "@/lib/levies";
 import { Button } from "@/components/ui/button";
 import type { RegionConfig } from "@/lib/types";
@@ -191,6 +191,11 @@ export function CartDrawer({
                     </div>
                   )}
                   
+                  <p className="mb-3 text-sm font-medium text-slate-800" aria-live="polite">
+                    {q && q.totalWeightKg >= MINIMUM_ORDER_WEIGHT_KG
+                      ? "Ready to checkout."
+                      : `${Math.floor(q?.totalWeightKg ?? 0)} of ${MINIMUM_ORDER_WEIGHT_KG} kg. Add ${Math.max(0, Math.ceil(MINIMUM_ORDER_WEIGHT_KG - (q?.totalWeightKg ?? 0)))} more kg to checkout.`}
+                  </p>
                   <div className="grid grid-cols-2 gap-3">
                     <Button
                       variant="outline"
@@ -200,6 +205,7 @@ export function CartDrawer({
                       CONTINUE SHOPPING
                     </Button>
                     <Button
+                      disabled={!q || q.totalWeightKg < MINIMUM_ORDER_WEIGHT_KG}
                       className="ms-label ms-key bg-primary hover:bg-primary/90 px-4 py-3 flex items-center justify-center gap-2"
                       onClick={onCheckout}
                     >

@@ -131,7 +131,7 @@ export default function QuickView({
       try {
         await navigator.share({
           title: product.productLabel,
-          text: `Check out ${product.productLabel} on Meridian Supply Co.`,
+          text: `Check out ${product.productLabel} on Jeb Online.`,
           url,
         });
         return;

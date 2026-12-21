@@ -4,7 +4,7 @@ import { ImageResponse } from "next/og";
    type, the brand-orange index square. Rendered once at request time and
    cached; every page that doesn't declare its own og image inherits it. */
 
-export const alt = "MERIDIAN SUPPLY — Grains & Hardware. Cross-Border.";
+export const alt = "Jeb Online — Grains and hardware from Kampala";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -29,7 +29,7 @@ export default function OpengraphImage() {
             style={{
               width: 22,
               height: 22,
-              backgroundColor: "#FF6B35",
+              backgroundColor: "#15803D",
               display: "flex",
             }}
           />
@@ -42,7 +42,7 @@ export default function OpengraphImage() {
               display: "flex",
             }}
           >
-            MERIDIAN SUPPLY
+            Jeb Online
           </div>
         </div>
 
@@ -62,7 +62,7 @@ export default function OpengraphImage() {
           </div>
           <div
             style={{
-              color: "#FF6B35",
+              color: "#15803D",
               fontSize: 88,
               fontWeight: 700,
               lineHeight: 1.05,
@@ -86,7 +86,7 @@ export default function OpengraphImage() {
           }}
         >
           <div style={{ display: "flex" }}>UGANDA ORIGIN — EAC &amp; WORLDWIDE EXPORT</div>
-          <div style={{ display: "flex" }}>MERIDIAN SUPPLY CO.</div>
+          <div style={{ display: "flex" }}>JEB ONLINE</div>
         </div>
       </div>
     ),

@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
-    default: "Store Admin | Meridian Supply",
+    default: "Store Admin | Jeb Online",
     template: "%s | Store Admin",
   },
   robots: {

@@ -124,9 +124,7 @@ export default function Footer({
           {/* brand plate */}
           <div>
             <p className="ms-display mb-1 text-display-sm md:text-display">
-              MERIDIAN
-              <br />
-              SUPPLY<span className="ml-2 inline-block h-2.5 w-2.5 bg-brand align-middle" aria-hidden="true" />
+              Jeb Online<span className="ml-2 inline-block h-2.5 w-2.5 bg-brand align-middle" aria-hidden="true" />
             </p>
             <p className="ms-label mb-5 text-white/40">GRAINS &amp; HARDWARE — EST. KAMPALA</p>
             <p className="max-w-sm text-footnote leading-[21px] text-white/65">
@@ -259,7 +257,7 @@ export default function Footer({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-4 md:px-8">
         <p className="ms-label text-white/50">
-          © {new Date().getFullYear()} MERIDIAN SUPPLY CO.
+          © {new Date().getFullYear()} Jeb Online
         </p>
         <p className="ms-label text-white/50">
           GRAINS &amp; HARDWARE — SOLD ACROSS BORDERS

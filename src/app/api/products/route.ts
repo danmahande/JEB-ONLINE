@@ -55,6 +55,7 @@ export async function GET(req: NextRequest) {
       unitCost: p.unitCost,
       unitSellingPrice: p.unitSellingPrice,
       currentStock: p.currentStock,
+      currentStockKg: p.currentStockKg,
       costingMethod: p.costingMethod,
       isActive: p.isActive,
       // ---- storefront extensions ----

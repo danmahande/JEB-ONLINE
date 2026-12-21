@@ -36,7 +36,7 @@ class ErrorBoundary extends Component<Props, State> {
         <div className="min-h-screen flex flex-col">
           <header className="border-b border-line bg-white">
             <div className="flex items-center justify-between gap-4 px-4 py-4 md:px-8">
-              <span className="ms-label text-ink">MERIDIAN SUPPLY CO.</span>
+              <span className="text-base font-bold text-ink">Jeb Online</span>
               <a
                 className="ms-label underline decoration-line underline-offset-4 hover:decoration-brand transition-colors"
                 href="/"

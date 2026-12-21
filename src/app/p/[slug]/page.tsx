@@ -3,7 +3,12 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { refreshFxRatesIfStale } from "@/lib/fx";
 import { SITE_URL } from "@/lib/site";
-import { parseProductVariants } from "@/lib/variants";
+import {
+  defaultProductVariant,
+  parseProductVariants,
+  productPricePerKg,
+  storedWeightKg,
+} from "@/lib/variants";
 import type { Product, ProductVariant, RegionConfig } from "@/lib/types";
 import ProductView from "./product-view";
 import { resolveProductImage } from "@/lib/product-image";
@@ -19,6 +24,13 @@ function parseVariants(raw: string): ProductVariant[] {
 async function getProduct(slug: string): Promise<Product | null> {
   const p = await db.product.findUnique({ where: { slug } });
   if (!p || !p.isActive) return null;
+  const variants = parseVariants(p.variants);
+  const isGrain = p.category === "GRAINS";
+  const baseWeightKg =
+    defaultProductVariant(variants)?.weightKg ?? storedWeightKg(p.weight) ?? 0;
+  const pricePerKg = isGrain
+    ? productPricePerKg(p.unitSellingPrice, variants, baseWeightKg)
+    : null;
   return {
     id: p.id,
     productId: p.productId,
@@ -29,16 +41,19 @@ async function getProduct(slug: string): Promise<Product | null> {
     category: p.category,
     merchantId: p.merchantId,
     merchantName: p.merchantName,
-    unit: p.unit,
-    weight: p.weight,
+    unit: isGrain ? "KG" : p.unit,
+    weight: isGrain ? "1KG" : p.weight,
     unitCost: p.unitCost,
-    unitSellingPrice: p.unitSellingPrice,
-    currentStock: p.currentStock,
+    unitSellingPrice: pricePerKg ?? p.unitSellingPrice,
+    currentStock: isGrain ? p.currentStockKg ?? 0 : p.currentStock,
+    currentStockKg: p.currentStockKg,
     slug: p.slug,
     image: resolveProductImage(p.image, p.slug),
     hsCode: p.hsCode,
     originCountry: p.originCountry,
-    variants: parseVariants(p.variants),
+    variants: isGrain
+      ? [{ label: "KG", priceDelta: 0, weightKg: 1 }]
+      : variants,
   };
 }
 
@@ -55,18 +70,18 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProduct(slug);
-  if (!product) return { title: "Product not found — MERIDIAN SUPPLY" };
+  if (!product) return { title: "Product not found — Jeb Online" };
 
   const description =
     product.description?.trim() ||
     `${product.productLabel} — ${product.category.toLowerCase()} from Uganda, shipped across the EAC and worldwide with duties and freight quoted upfront.`;
 
   return {
-    title: `${product.productLabel} — MERIDIAN SUPPLY`,
+    title: `${product.productLabel} — Jeb Online`,
     description,
     alternates: { canonical: `/p/${product.slug}` },
     openGraph: {
-      title: `${product.productLabel} — MERIDIAN SUPPLY`,
+      title: `${product.productLabel} — Jeb Online`,
       description,
       type: "website",
       images: product.image ? [{ url: product.image }] : undefined,

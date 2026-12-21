@@ -5,7 +5,11 @@ import {
   adminProductSnapshotSchema,
 } from "@/lib/admin-products-schema";
 import { db } from "@/lib/db";
-import { readStoredVariants } from "@/lib/variants";
+import {
+  defaultProductVariant,
+  readStoredVariants,
+  storedWeightKg,
+} from "@/lib/variants";
 import {
   isPrismaRecordNotFoundError,
   isPrismaUniqueConstraintError,
@@ -127,10 +131,40 @@ export async function PATCH(
     }
 
     const { variants, ...fields } = parsed.data;
+    const nextCategory = parsed.data.category ?? existing.category;
+    const nextVariants = variants ?? stored.variants;
+    const nextWeight = parsed.data.weight ?? existing.weight;
+    const basePackWeightKg =
+      defaultProductVariant(nextVariants)?.weightKg ?? storedWeightKg(nextWeight);
+    if (nextCategory === "GRAINS" && !basePackWeightKg) {
+      return NextResponse.json(
+        { success: false, error: "Grain products need a package weight in kilograms." },
+        { status: 400 }
+      );
+    }
+    const currentStockKg =
+      nextCategory === "GRAINS"
+        ? existing.category === "GRAINS"
+          ? existing.currentStockKg ??
+            existing.currentStock *
+              (defaultProductVariant(stored.variants)?.weightKg ??
+                storedWeightKg(existing.weight) ??
+                basePackWeightKg ??
+                1)
+          : existing.currentStock * (basePackWeightKg ?? 1)
+        : null;
     const product = await db.product.update({
       where: { id },
       data: {
         ...fields,
+        currentStockKg,
+        ...(nextCategory === "GRAINS" && basePackWeightKg && currentStockKg !== null
+          ? {
+              currentStock: Math.floor(
+                (currentStockKg + Number.EPSILON) / basePackWeightKg
+              ),
+            }
+          : {}),
         ...(variants === undefined ? {} : { variants: JSON.stringify(variants) }),
       },
     });

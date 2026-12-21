@@ -37,7 +37,7 @@ export function AdminNav() {
             href="/admin/products"
             className="text-xs font-bold uppercase tracking-[0.18em] text-brand"
           >
-            Meridian Supply · Admin
+            Jeb Online · Admin
           </Link>
           <nav aria-label="Admin sections" className="flex items-center gap-5">
             {LINKS.map((link) => (

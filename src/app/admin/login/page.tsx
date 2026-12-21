@@ -10,7 +10,7 @@ export default async function AdminLoginPage() {
     <main className="mx-auto flex min-h-screen w-full max-w-lg items-center px-5 py-12">
       <section className="w-full rounded-md border border-line bg-white p-6 shadow-sm sm:p-9">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
-          Meridian Supply · Private
+          Jeb Online · Private
         </p>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink">
           Store administration

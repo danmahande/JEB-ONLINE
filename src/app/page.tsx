@@ -1,29 +1,24 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { useToast } from "@/hooks/use-toast";
 import { useCart, useRegion } from "@/lib/store";
 import { useCatalog } from "@/hooks/use-catalog";
 import Header from "@/components/storefront/header";
 import Hero from "@/components/storefront/hero";
 import ProductGrid from "@/components/storefront/product-grid";
-import QuickView from "@/components/storefront/quick-view";
 import { CartDrawer } from "@/components/storefront/cart-drawer";
+import CartBar from "@/components/storefront/cart-bar";
 import Checkout from "@/components/storefront/checkout";
 import Confirmation from "@/components/storefront/confirmation";
 import TrackOrder from "@/components/storefront/track-order";
 import Reveal from "@/components/storefront/reveal";
-import FlyDot from "@/components/storefront/fly-dot";
 import Footer from "@/components/storefront/footer";
 import ErrorBoundary from "@/components/error-boundary";
-import type { PlacedOrder, Product } from "@/lib/types";
+import type { PlacedOrder } from "@/lib/types";
 
 type View = "shop" | "checkout" | "confirmation" | "track";
 
-/* Customer reviews — populated ONLY with real, published reviews from
-   real customers (written permission on file). An empty list renders
-   the honest "nothing published yet" state. Owner decision, round 5:
-   no invented quotes, no fabricated stars, ever. */
+/* Reviews stay hidden until real, permissioned customer reviews exist. */
 const REVIEWS: { quote: string; author: string; company: string }[] = [];
 
 // Custom hook for managing view state with URL sync
@@ -98,12 +93,14 @@ export default function Storefront() {
   const { products, regions, loading, error, retry } = useCatalog();
   const cartLines = useCart((s) => s.lines);
   const region = useRegion((s) => s.region);
-  const { toast } = useToast();
+  const cartWeightKg = cartLines.reduce(
+    (total, line) => total + line.weightKg * line.qty,
+    0
+  );
 
   const [view, setView] = useViewState();
   const [query, setQuery] = useSearchQuery();
   
-  const [selected, setSelected] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
 
@@ -157,13 +154,6 @@ export default function Storefront() {
     },
     [setView, setQuery, scrollToTop]
   );
-
-  const handleAdded = useCallback(() => {
-    toast({ 
-      title: "ADDED TO CART", 
-      description: "Open the cart to check out." 
-    });
-  }, [toast]);
 
   // Header search submit: the header has no seat over the catalog — scroll
   // down to the rack so the query's effect is visible (same as the hero).
@@ -226,13 +216,11 @@ export default function Storefront() {
                       catalogElement.scrollIntoView({ behavior: "smooth" });
                     }
                   }}
-                  onTrack={goTrack}
                 />
                 <ProductGrid
                   products={products}
                   regions={regions}
                   region={region}
-                  onSelect={setSelected}
                   loading={loading}
                   error={error}
                   onRetry={retry}
@@ -302,46 +290,27 @@ export default function Storefront() {
                     ))}
                   </Reveal>
                   
-                  {/* Reviews — the reserved shelf. The store hasn't made its
-                    first delivery yet, so there is nothing to publish and
-                    the section says so plainly (owner decision, round 5:
-                    no invented quotes, no fake stars). REVIEWS is the
-                    drop-in point — real entries render as plaques. */}
-                  <div className="mt-16 px-4">
+                  {REVIEWS.length > 0 && <div className="mt-16 px-4">
                     <div className="mx-auto max-w-4xl">
                       <h2 className="ms-display mb-10 text-center text-2xl">
                         WHAT OUR CUSTOMERS SAY
                       </h2>
-                      {REVIEWS.length === 0 ? (
-                        <div className="ms-plaque p-8 text-center">
-                          <p className="ms-display text-lg text-ink md:text-xl">
-                            NOTHING PUBLISHED YET
-                          </p>
-                          <p className="mx-auto mt-3 max-w-md text-footnote leading-[21px] text-hush">
-                            This store is new and the first deliveries haven&apos;t
-                            landed. Every customer review will publish here
-                            unedited — good or bad. That&apos;s the standard.
-                          </p>
-                          <span className="ms-spot" aria-hidden="true" />
-                        </div>
-                      ) : (
-                        <div className="grid gap-6 md:grid-cols-2">
-                          {REVIEWS.map((r) => (
-                            <figure key={r.author} className="ms-plaque p-6">
-                              <blockquote className="text-footnote leading-[21px] text-ink">
-                                &ldquo;{r.quote}&rdquo;
-                              </blockquote>
-                              <figcaption className="mt-4">
-                                <p className="ms-label text-ink">{r.author}</p>
-                                <p className="ms-label text-hush">{r.company}</p>
-                              </figcaption>
-                              <span className="ms-spot" aria-hidden="true" />
-                            </figure>
-                          ))}
-                        </div>
-                      )}
+                      <div className="grid gap-6 md:grid-cols-2">
+                        {REVIEWS.map((r) => (
+                          <figure key={r.author} className="ms-plaque p-6">
+                            <blockquote className="text-footnote leading-[21px] text-ink">
+                              &ldquo;{r.quote}&rdquo;
+                            </blockquote>
+                            <figcaption className="mt-4">
+                              <p className="ms-label text-ink">{r.author}</p>
+                              <p className="ms-label text-hush">{r.company}</p>
+                            </figcaption>
+                            <span className="ms-spot" aria-hidden="true" />
+                          </figure>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  </div>}
                 </section>
               </>
             )}
@@ -376,24 +345,24 @@ export default function Storefront() {
         onNavigate={(v, q) => (v === "shop" ? goShopQuery(q) : goTrack())}
       />
 
-      {/* fly-to-cart dot — page-level so it can reach the header badge */}
-      <FlyDot />
-
-      {/* overlays — keyed by product so variant/qty state resets each open */}
-      <QuickView
-        key={selected?.productId || "none"}
-        product={selected}
-        regions={regions}
-        onClose={() => setSelected(null)}
-        onAdded={handleAdded}
-      />
+      {view === "shop" && (
+        <CartBar
+          regions={regions}
+          region={region}
+          onCheckout={() => {
+            if (cartWeightKg < 100) return;
+            setView("checkout");
+            scrollToTop();
+          }}
+        />
+      )}
       <CartDrawer
         open={cartOpen}
         regions={regions}
         region={region}
         onOpenChange={setCartOpen}
         onCheckout={() => {
-          if (cartLines.length === 0) return;
+          if (cartWeightKg < 100) return;
           setCartOpen(false);
           setView("checkout");
           scrollToTop();

@@ -33,7 +33,7 @@ export const SITE_HOST = (() => {
 const IS_LOCAL_ORIGIN =
   SITE_HOST.startsWith("localhost") || SITE_HOST.startsWith("127.");
 
-export const SITE_NAME = "Meridian Supply Co.";
+export const SITE_NAME = "Jeb Online";
 
 /**
  * Where customer email goes.
