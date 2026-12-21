@@ -22,6 +22,7 @@ type ManagedProduct = {
   unitCost: number;
   unitSellingPrice: number;
   currentStock: number;
+  currentStockKg?: number | null;
   isActive: boolean;
   slug: string;
   image: string | null;
@@ -41,6 +42,7 @@ type StockMovementRow = {
   productId: string;
   delta: number;
   resultingStock: number;
+  unit?: string | null;
   reason: string;
   note: string | null;
   createdBy: string;
@@ -1066,7 +1068,9 @@ export function AdminProducts() {
                           lowStock ? "text-destructive" : "text-ink"
                         }`}
                       >
-                        {product.currentStock} {product.unit}
+                        {product.category === "GRAINS"
+                          ? `${product.currentStockKg ?? 0} kg (${product.currentStock} ${product.unit})`
+                          : `${product.currentStock} ${product.unit}`}
                       </dd>
                     </div>
                     <div>
@@ -1165,7 +1169,7 @@ export function AdminProducts() {
                             <li key={m.id} className="flex flex-wrap justify-between gap-2 py-1.5 text-xs text-hush">
                               <span className="text-ink">
                                 {m.delta > 0 ? `+${m.delta}` : m.delta} · {m.reason.replaceAll("_", " ")} →{" "}
-                                {m.resultingStock} on shelf
+                                {m.resultingStock} {m.unit ?? product.unit} on shelf
                                 {m.note ? ` · ${m.note}` : ""}
                               </span>
                               <span>

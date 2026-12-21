@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useCart, useRegion } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
-import { fmt, quoteCart } from "@/lib/format";
+import { fmt, MINIMUM_ORDER_WEIGHT_KG, quoteCart } from "@/lib/format";
 import { levyTag, pct } from "@/lib/levies";
 import type { BusOperatorOption, RegionConfig, PlacedOrder } from "@/lib/types";
 
@@ -208,6 +208,24 @@ export default function Checkout({
       <div className="container mx-auto flex items-center justify-center gap-3 px-4 py-24 md:px-6">
         <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
         <span className="ms-label text-hush">LOADING REGIONS…</span>
+      </div>
+    );
+  }
+
+  if (q.totalWeightKg < MINIMUM_ORDER_WEIGHT_KG) {
+    const remainingKg = Math.max(
+      0,
+      Math.ceil(MINIMUM_ORDER_WEIGHT_KG - q.totalWeightKg)
+    );
+    return (
+      <div className="container mx-auto px-4 py-16 text-center md:px-6">
+        <h2 className="mb-3 text-2xl font-bold text-ink">Minimum order: 100 kg</h2>
+        <p className="mb-6 text-base text-slate-700">
+          {Math.floor(q.totalWeightKg)} of {MINIMUM_ORDER_WEIGHT_KG} kg. Add {remainingKg} more kg to checkout.
+        </p>
+        <button onClick={onBack} className="min-h-12 rounded-lg bg-green-700 px-6 text-base font-bold text-white hover:bg-green-800">
+          Back to products
+        </button>
       </div>
     );
   }

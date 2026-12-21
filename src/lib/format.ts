@@ -4,6 +4,8 @@
 import type { BusOperatorOption, CartLine, RegionConfig, Quote } from "./types";
 import { leviesFor } from "./levies";
 
+export const MINIMUM_ORDER_WEIGHT_KG = 100;
+
 export function quoteCart(
   lines: CartLine[],
   region: RegionConfig,

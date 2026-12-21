@@ -45,6 +45,33 @@ export function parseProductVariants(
   }
 }
 
+export function defaultProductVariant(
+  variants: ProductVariant[]
+): ProductVariant | undefined {
+  return variants.reduce<ProductVariant | undefined>((best, variant) => {
+    if (!best || Math.abs(variant.priceDelta) < Math.abs(best.priceDelta)) {
+      return variant;
+    }
+    return best;
+  }, undefined);
+}
+
+export function productPricePerKg(
+  unitPrice: number,
+  variants: ProductVariant[],
+  fallbackWeightKg = 0
+): number | null {
+  const variant = defaultProductVariant(variants);
+  const weightKg = variant?.weightKg ?? fallbackWeightKg;
+  if (!Number.isFinite(weightKg) || weightKg <= 0) return null;
+  return (unitPrice + (variant?.priceDelta ?? 0)) / weightKg;
+}
+
+export function storedWeightKg(weight: string | null | undefined): number | null {
+  const parsed = Number.parseFloat(weight ?? "");
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
 /** Strict-aware reader — tells the caller whether the stored string was usable. */
 export function readStoredVariants(raw: string | null | undefined): {
   variants: ProductVariant[];

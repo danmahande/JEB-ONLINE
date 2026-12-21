@@ -13,6 +13,7 @@ import {
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { dispatchSchema } from "@/lib/admin-order-payment-schema";
 import { paymentStatusLabel, shouldWarnBeforeDispatch } from "@/lib/order-payment";
+import { defaultProductVariant, parseProductVariants, storedWeightKg } from "@/lib/variants";
 
 export const dynamic = "force-dynamic";
 
@@ -304,6 +305,42 @@ export async function PATCH(
           data: { status: "cancelled" },
         });
         for (const li of order.lineItems) {
+          const existing = await tx.product.findUnique({
+            where: { productId: li.productId },
+          });
+          if (!existing) throw new Error(`Product ${li.productId} no longer exists`);
+
+          if (existing.category === "GRAINS") {
+            const variants = parseProductVariants(existing.variants);
+            const baseVariant = defaultProductVariant(variants);
+            const baseWeightKg =
+              baseVariant?.weightKg ?? storedWeightKg(existing.weight) ?? 1;
+            const lineVariant = variants.find((variant) => variant.label === li.variant);
+            const weightKg = li.variant === "KG" ? 1 : lineVariant?.weightKg ?? baseWeightKg;
+            const restoredKg =
+              (existing.currentStockKg ?? existing.currentStock * baseWeightKg) +
+              li.qty * weightKg;
+            await tx.product.update({
+              where: { productId: li.productId },
+              data: {
+                currentStockKg: restoredKg,
+                currentStock: Math.floor((restoredKg + Number.EPSILON) / baseWeightKg),
+              },
+            });
+            await tx.stockMovement.create({
+              data: {
+                productId: li.productId,
+                delta: li.qty * weightKg,
+                resultingStock: restoredKg,
+                unit: "KG",
+                reason: "cancellation",
+                note: `Restocked from cancelled order ${orderNumber}`,
+                createdBy: "ADMIN",
+              },
+            });
+            continue;
+          }
+
           const product = await tx.product.update({
             where: { productId: li.productId },
             data: { currentStock: { increment: li.qty } },
@@ -313,6 +350,7 @@ export async function PATCH(
               productId: li.productId,
               delta: li.qty,
               resultingStock: product.currentStock,
+              unit: product.unit,
               reason: "cancellation",
               note: `Restocked from cancelled order ${orderNumber}`,
               createdBy: "ADMIN",

@@ -125,7 +125,7 @@ export const authOptions: NextAuthOptions = {
         return {
           id: configuredEmail.toLowerCase(),
           email: configuredEmail,
-          name: "Meridian Store Admin",
+          name: "Jeb Online Admin",
           role: "admin",
         };
       },

@@ -6,7 +6,6 @@ import { signOut } from "next-auth/react";
 import { useCart, useRegion } from "@/lib/store";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
-import KampalaClock from "@/components/storefront/kampala-clock";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent } from "@/components/ui/dropdown-menu";
 import type { RegionConfig } from "@/lib/types";
 
@@ -74,8 +73,8 @@ function SearchField({
         className="ms-hsearch-input"
         aria-label="Search products"
       />
-      <button type="submit" className="ms-hsearch-key ms-key">
-        GO
+      <button type="submit" className="ms-hsearch-key ms-key" aria-label="Search catalog">
+        Search
       </button>
     </form>
   );
@@ -101,19 +100,10 @@ export default function Header({
   const region = useRegion((s) => s.region || '');
   const setRegion = useRegion((s) => s.setRegion);
   const hydrated = useRegion((s) => s.hasHydrated);
-  const [scrolled, setScrolled] = useState(false);
   // Amazon-pattern account entry: greeting + menu need the customer session.
   // undefined = not yet fetched (render the signed-out look; the cart badge
   // waits for hydration the same way), null = confirmed anonymous.
   const [customer, setCustomer] = useState<{ name?: string | null } | null | undefined>(undefined);
-
-  // header compresses on scroll: ticker collapses, main bar stays sticky
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   // the storefront greets its customer the way Amazon does — small hello,
   // then the account label. /api/auth/session needs no SessionProvider.
@@ -149,57 +139,14 @@ export default function Header({
     }
   };
 
-  // duty-free lane scoped to the corridors that actually quote 0% — the DRC
-  // corridor is transitional and carries an estimated duty (Task 61)
-  const tickerItems = [
-    ...(regions.length > 0
-      ? [`SERVING ${regions.map((r) => r.countryName).join(" · ")}`]
-      : []),
-    ...(regions.length > 0
-      ? [
-          `LIVE FX — 1 USD ≈ ${regions
-            .filter((r) => r.currency !== "USD" && r.rateToUsd > 0)
-            .map(
-              (r) =>
-                `${r.currency} ${Math.round(r.rateToUsd).toLocaleString("en-US")}`
-            )
-            .join(" · ")}`,
-        ]
-      : []),
-    "EAC ORIGIN — 0% IMPORT DUTY ACROSS UG · TZ · DRC",
-    "GRAINS MILLED & SORTED IN UGANDA",
-    "CROSS-BORDER FREIGHT QUOTED AT CHECKOUT",
-    "BULK & WHOLESALE WELCOME",
-  ];
-  const ticker = [...tickerItems, ...tickerItems];
-
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-white">
-      {/* ticker — served countries + live FX from /api/fx; collapses on scroll */}
-      <div
-        className={`relative overflow-hidden bg-ink text-white transition-all duration-300 ${
-          scrolled ? "max-h-0 py-0 opacity-0" : "max-h-12 py-1.5 opacity-100"
-        }`}
-      >
-        <div className="ms-marquee-track" aria-hidden="true">
-          {ticker.map((t, i) => (
-            <span key={i} className="ms-label mx-8 inline-block">
-              {t} <span className="ml-8 text-brand">●</span>
-            </span>
-          ))}
-        </div>
-        {/* live HQ clock — masked into the right edge of the marquee */}
-        <div className="absolute inset-y-0 right-0 flex items-center pl-10 pr-4 md:pr-8 bg-gradient-to-r from-transparent via-ink to-ink">
-          <KampalaClock />
-        </div>
-      </div>
-
       <div className="container mx-auto px-4 md:px-6">
         <div className="flex items-center justify-between gap-4 py-3">
 {/* Brand */}
            <div className="flex items-center gap-6">
              <Link href="/" className="flex items-center gap-2.5">
-               <span className="ms-label text-ink">MERIDIAN SUPPLY</span>
+               <span className="text-base font-bold text-ink">Jeb Online</span>
              </Link>
 
              {/* Mobile menu hamburger */}

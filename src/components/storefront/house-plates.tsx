@@ -31,7 +31,7 @@ const HOUSE_PLATES: { kicker: string; headline: string; body: string }[] = [
   },
   {
     kicker: "UGANDA ORIGIN",
-    headline: "Meridian Supply Co.",
+    headline: "Jeb Online",
     body: "Grains milled & sorted in Kampala. Hardware sourced to spec. Exporting across the EAC & worldwide.",
   },
 ];

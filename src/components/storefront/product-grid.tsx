@@ -1,12 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Product, RegionConfig } from "@/lib/types";
 import { fmt } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
-import { useRegion } from "@/lib/store";
-import { HousePlate } from "@/components/storefront/house-plates";
+import { useCart, useRegion } from "@/lib/store";
+import {
+  defaultProductVariant,
+  productPricePerKg,
+  storedWeightKg,
+} from "@/lib/variants";
 
 const TABS = [
   { key: "ALL", label: "ALL" },
@@ -14,48 +18,16 @@ const TABS = [
   { key: "HARDWARE", label: "HARDWARE" },
 ];
 
-/* Live column count of the catalog grid — mirrors the Tailwind breakpoints
-   used on the grid element below (2 / md:3 / lg:4 / xl:5 / 2xl:6; Tailwind
-   default screens, no custom override in tailwind.config). Starts at 0 so
-   SSR and the first client render agree (no plates -> no hydration miss),
-   then fills in on mount. */
-function useGridColumns() {
-  const [cols, setCols] = useState(0);
-  useEffect(() => {
-    const compute = () => {
-      const w = window.innerWidth;
-      setCols(w >= 1536 ? 6 : w >= 1280 ? 5 : w >= 1024 ? 4 : w >= 768 ? 3 : 2);
-    };
-    compute();
-    window.addEventListener("resize", compute);
-    return () => window.removeEventListener("resize", compute);
-  }, []);
-  return cols;
-}
-
-// Enhanced skeleton loader component for better loading UX
 function ProductSkeleton({ index }: { index: number }) {
   return (
-    <div 
-      className="ms-tile group relative flex flex-col border border-line animate-pulse"
+    <div
+      className="flex flex-col overflow-hidden rounded-xl border border-line bg-white p-2 animate-pulse"
       style={{ animationDelay: `${index * 40}ms` }}
     >
-      <span className="ms-base" aria-hidden="true" />
-      <div className="relative aspect-square bg-muted/50" />
-      <div className="flex flex-col gap-1.5 flex-1 p-3">
-        <div className="h-3 bg-muted rounded w-1/3 mb-2"></div>
-        <div className="h-4 bg-muted rounded w-4/5 mb-2"></div>
-        <div className="h-3 bg-muted rounded w-2/3 mb-3"></div>
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          <div className="h-5 w-12 bg-muted rounded-sm"></div>
-          <div className="h-5 w-12 bg-muted rounded-sm"></div>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 mt-auto">
-          <div className="h-6 bg-muted rounded w-16"></div>
-          <div className="h-8 w-16 bg-muted rounded-md"></div>
-        </div>
-      </div>
-      <div className="ms-spot" aria-hidden="true" />
+      <div className="aspect-[4/3] rounded-lg bg-muted/50" />
+      <div className="mt-2 h-5 rounded bg-muted/60" />
+      <div className="mt-2 h-4 w-2/3 rounded bg-muted/60" />
+      <div className="mt-2 h-11 rounded bg-muted/60" />
     </div>
   );
 }
@@ -64,7 +36,6 @@ export default function ProductGrid({
   products,
   regions,
   region,
-  onSelect,
   loading,
   error,
   onRetry,
@@ -74,7 +45,6 @@ export default function ProductGrid({
   products: Product[];
   regions: RegionConfig[];
   region: string;
-  onSelect: (p: Product) => void;
   loading: boolean;
   /** catalog feed failure — renders the warehouse-unreachable state, never
       the "no products match" search-empty panel */
@@ -84,7 +54,6 @@ export default function ProductGrid({
   onClearQuery: () => void;
 }) {
   const [tab, setTab] = useState("ALL");
-  const [picked, setPicked] = useState<Record<string, number>>({}); // productId -> variant index
   const [notifyOpen, setNotifyOpen] = useState<string | null>(null);
   const [notifyEmail, setNotifyEmail] = useState("");
   const [notifyDone, setNotifyDone] = useState<Set<string>>(new Set());
@@ -95,10 +64,15 @@ export default function ProductGrid({
   const { toast } = useToast();
   const active = regions.find((r) => r.region === region);
   const regionHasHydrated = useRegion((s) => s.hasHydrated);
-  const gridCols = useGridColumns();
+  const cartLines = useCart((s) => s.lines);
+  const setLine = useCart((s) => s.setLine);
 
   const q = query.trim().toLowerCase();
-  const filtered = products.filter((p) => {
+  const orderedProducts = [...products].sort((a, b) => {
+    if (a.category !== b.category) return a.category === "GRAINS" ? -1 : 1;
+    return a.productLabel.localeCompare(b.productLabel);
+  });
+  const filtered = orderedProducts.filter((p) => {
     if (tab !== "ALL" && p.category !== tab) return false;
     if (!q) return true;
     return (
@@ -109,65 +83,44 @@ export default function ProductGrid({
     );
   });
 
-  // index of the base/default variant (closest to 0 delta), not the smallest pack
-  function baseVariantIndex(p: Product) {
-    let best = 0;
-    p.variants.forEach((v, i) => {
-      if (Math.abs(v.priceDelta) < Math.abs(p.variants[best].priceDelta)) best = i;
-    });
-    return best;
+  function productQuantity(product: Product, variantLabel: string) {
+    const lines = cartLines.filter((line) => line.productId === product.productId);
+    if (product.category === "GRAINS") {
+      const kgLine = lines.find((line) => line.variantLabel === "KG");
+      return kgLine?.qty ?? lines.reduce((sum, line) => sum + line.qty * line.weightKg, 0);
+    }
+    return lines.find((line) => line.variantLabel === variantLabel)?.qty ?? 0;
   }
-
-  /* Tile chips carry the measure only ("25KG", "2M", "16OZ") — the pack
-     word stays on the full label (chip title + quick-view sheet), so
-     every rail reads as one uniform bank of spec stamps (Task 55). */
-  const PACK_WORD = /\s+(BAG|PACK|CARTON|SHEET|TRAY|BOX|ROLL)\s*$/i;
-  function chipLabel(label?: string | null) {
-    const s = (label ?? "").trim();
-    return s.replace(PACK_WORD, "") || s;
-  }
-
-  /* House plates fill the tail of the last row so the rack never shows a
-     hole. Skipped while a search is active — results should stay sparse and
-     literal — and while gridCols is still 0 (pre-mount). */
-  const housePlates =
-    !q && gridCols > 0 && filtered.length > 0
-      ? (gridCols - (filtered.length % gridCols)) % gridCols
-      : 0;
-  const plateDelay = Math.min(filtered.length * 40, 240) + 80;
 
   return (
     <section
       id="catalog"
-      className="bg-mist py-10 md:py-14"
+      className="bg-white pb-36 pt-3 md:pt-5"
       aria-label="Catalog"
     >
-      {/* fascia board — the toolbar mounts flush on the shopfront frame below */}
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-t-lg border border-b-0 border-line bg-white px-4 py-3 md:px-5 md:py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-3 pb-2 md:px-5">
         <div className="min-w-0">
-          {/* the rack counter — replays the greeting swap whenever the count moves */}
-          <p key={loading ? "loading" : error ? "error" : `${tab}|${q}|${filtered.length}`} className="ms-label ms-fade-swap mb-1.5 text-hush">
+          <p key={loading ? "loading" : error ? "error" : `${tab}|${q}|${filtered.length}`} className="text-sm font-medium text-slate-700">
             {loading
-              ? "LIVE STOCK"
+              ? "Loading stock"
               : error
-                ? "RACK OFFLINE"
-                : `${filtered.length} ${filtered.length === 1 ? "ITEM" : "ITEMS"} IN VIEW`}
+                ? "Stock unavailable"
+                : `${filtered.length} ${filtered.length === 1 ? "item" : "items"} in stock`}
           </p>
-          <h2 className="ms-display text-2xl md:text-3xl leading-none tracking-[-0.04em]">
-            CATALOG
-            <span className="ml-1.5 inline-block h-2.5 w-2.5 bg-brand align-middle" aria-hidden="true" />
-          </h2>
+          <h2 className="text-lg font-semibold leading-6 text-ink">Shop grains and hardware</h2>
         </div>
-        <div className="flex overflow-hidden rounded-md border border-line" role="tablist" aria-label="Category filter">
+        <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Category filter">
           {TABS.map((t) => (
             <button
               key={t.key}
               role="tab"
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
-              className="ms-tab"
+              className={`min-h-10 rounded-md px-3 text-sm font-semibold transition-colors ${
+                tab === t.key ? "bg-white text-ink shadow-sm" : "text-slate-700 hover:bg-white/70"
+              }`}
             >
-              {t.label}
+              {t.label === "ALL" ? "All" : t.label === "GRAINS" ? "Grains" : "Hardware"}
             </button>
           ))}
         </div>
@@ -175,25 +128,23 @@ export default function ProductGrid({
 
       {/* search status strip — continues the fascia down to the frame */}
       {q && (
-        <div className="flex flex-wrap items-center gap-3 border-x border-line bg-white px-4 py-2.5">
-          <p className="text-sm text-hush">
+        <div className="flex flex-wrap items-center gap-3 px-3 py-2">
+          <p className="text-sm text-slate-700">
             Showing <span className="font-bold text-ink">{filtered.length}</span> result
             {filtered.length === 1 ? "" : "s"} for &ldquo;{query.trim()}&rdquo;
           </p>
           <button
             onClick={onClearQuery}
-            className="ms-label border border-line bg-white px-3 py-1.5 hover:bg-ink hover:text-white transition-colors"
+            className="min-h-11 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-slate-50"
           >
-            CLEAR ✕
+            Clear search
           </button>
         </div>
       )}
 
-      {/* the shopfront frame — panes are the tiles, the grid gaps show the
-          frame steel through as mullions (Task 38) */}
-      <div className="ms-shopfront">
+      <div className="px-2 sm:px-3">
       {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 md:gap-3">
+        <div className="grid auto-rows-fr grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3.5">
           {Array.from({ length: 12 }).map((_, i) => (
             <ProductSkeleton key={i} index={i} />
           ))}
@@ -263,84 +214,74 @@ export default function ProductGrid({
       ) : (
         <div
           key={`${tab}|${q}`}
-          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 md:gap-3"
+          className="grid auto-rows-fr grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3.5"
         >
           {filtered.map((p, i) => {
-            const variants = p.variants;
-            const idx = picked[p.productId] ?? baseVariantIndex(p);
-            const v = variants[idx];
-            const priceUsd = p.unitSellingPrice + (v?.priceDelta || 0);
-            const out = p.currentStock <= 0;
-            const low = !out && p.currentStock <= 50;
-            // Alibaba-gauge price splits into a small raised currency mark
-            // and a 20px bold amount ("USh 112,992" -> "USh" + "112,992")
-            // — all content sizes are px-exact so the app-wide 85% html dial
-            // can't shrink them off Alibaba's rendered gauges (Task 57)
-            const priceStr = active && regionHasHydrated ? fmt(priceUsd, active) : `$${priceUsd.toFixed(2)}`;
-            const priceSplit = /^([^\d]+)\s*(.+)$/.exec(priceStr);
+            const isGrain = p.category === "GRAINS";
+            const variant = defaultProductVariant(p.variants);
+            const fallbackWeightKg = storedWeightKg(p.weight) ?? 0;
+            const variantLabel = isGrain ? "KG" : variant?.label ?? p.variant ?? p.unit;
+            const packPriceUsd = p.unitSellingPrice + (variant?.priceDelta ?? 0);
+            const unitPriceUsd = isGrain
+              ? productPricePerKg(p.unitSellingPrice, p.variants, fallbackWeightKg)
+              : packPriceUsd;
+            const stockLimit = isGrain
+              ? p.currentStockKg ?? p.currentStock * (variant?.weightKg ?? fallbackWeightKg)
+              : p.currentStock;
+            const quantity = productQuantity(p, variantLabel);
+            const productLines = cartLines.filter(
+              (line) =>
+                line.productId === p.productId &&
+                (isGrain || line.variantLabel === variantLabel)
+            );
+            const lineTotalUsd = productLines.reduce(
+              (sum, line) => sum + line.unitPriceUsd * line.qty,
+              0
+            );
+            const out = stockLimit <= 0 || (isGrain && unitPriceUsd === null);
+            const priceText =
+              unitPriceUsd === null
+                ? "Price unavailable"
+                : active && regionHasHydrated
+                  ? fmt(unitPriceUsd, active)
+                  : `$${unitPriceUsd.toFixed(2)}`;
+
+            const updateQuantity = (nextQuantity: number) => {
+              if (unitPriceUsd === null) return;
+              setLine({
+                productId: p.productId,
+                slug: p.slug,
+                productLabel: p.productLabel,
+                brand: p.brand,
+                variantLabel,
+                unitPriceUsd,
+                weightKg: isGrain ? 1 : variant?.weightKg ?? fallbackWeightKg,
+                qty: nextQuantity,
+                image: p.image,
+                maxStock: stockLimit,
+              });
+            };
             return (
               <div
                 key={p.productId}
                 style={{ animationDelay: `${Math.min(i * 40, 240)}ms` }}
-                onMouseMove={(e) => {
-                  // cabinet sheen + approach parallax — cursor tracked via CSS
-                  // vars, no re-render; --nx/--ny (0..1) drive the goods
-                  // drifting behind the glass, --mx/--my drive the spotlight
-                  const el = e.currentTarget;
-                  const r = el.getBoundingClientRect();
-                  const x = e.clientX - r.left;
-                  const y = e.clientY - r.top;
-                  el.style.setProperty("--mx", `${x}px`);
-                  el.style.setProperty("--my", `${y}px`);
-                  el.style.setProperty("--nx", (x / r.width).toFixed(4));
-                  el.style.setProperty("--ny", (y / r.height).toFixed(4));
-                }}
-                onClick={() => onSelect(p)}
-                className={`ms-tile ms-tile-in group relative flex flex-col border border-line cursor-pointer ${
-                  out ? "ms-oos" : ""
-                }`}
+                className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white p-2 shadow-sm"
               >
-                {/* the slab's base — extruded steel thickness hanging
-                    under the face (Task 43); painted behind the face,
-                    pointer-events none so the grid gaps stay click-dead */}
-                <span className="ms-base" aria-hidden="true" />
-                {/* the whole tile is the hit target — inner controls below stop
-                    propagation so they don't also open the quick-view sheet */}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelect(p);
-                  }}
-                  className="relative block w-full text-left"
-                  aria-label={`View ${p.productLabel} details — ${priceStr}, ${p.currentStock} ${p.unit} in stock`}
-                >
-                  <div className="relative aspect-square overflow-hidden bg-muted">
-                    {/* through the optimizer — AVIF/WebP + responsive srcset
-                        off the same /products files; fill matches the pane,
-                        sizes mirrors the grid's 2/3/4/5/6 column rhythm */}
+                <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
                     <Image
                       src={p.image || "/products/placeholder.png"}
                       alt={p.productLabel}
                       fill
                       loading="lazy"
-                      sizes="(min-width: 1536px) 16vw, (min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
-                      className="w-full h-full object-cover"
+                      sizes="(min-width: 768px) 25vw, 50vw"
+                      className="h-full w-full object-cover"
                     />
-                    {/* the pane — goods displayed behind glass; the rake delay
-                        follows the crane-drop stagger so light lands after the
-                        tiles do */}
-                    <span
-                      className="ms-glass"
-                      style={{ animationDelay: `${Math.min(i * 40, 240) + 350}ms` }}
-                      aria-hidden="true"
-                    />
-                  </div>
-                </button>
+                </div>
 
                 {/* badges — die-cut stickers stuck on the outside of the
                     glass (Task 39); pointer-events-none so the whole tile
                     stays the hit target */}
-                <div className="ms-sticker-stack absolute top-2 left-2 flex flex-col items-start gap-1.5 pointer-events-none">
+                <div className="hidden">
                   <span className="ms-label ms-sticker bg-white px-2 py-1 text-ink">
                     {p.category}
                   </span>
@@ -359,118 +300,81 @@ export default function ProductGrid({
                   )}
                 </div>
                 {out && (
-                  <span className="ms-label ms-sticker ms-sticker-alt absolute top-2 right-2 bg-red-500 text-white px-2 py-1">
-                    SOLD OUT
+                  <span className="sr-only">
+                    Out of stock
                   </span>
                 )}
 
                 {/* info panel */}
-                <div className="flex flex-col gap-1.5 flex-1 p-3">
-                  <p className="ms-label ms-file-label truncate" title={p.brand ?? undefined}>{p.brand}</p>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelect(p);
-                    }}
-                    className="text-left text-body leading-[22px] font-semibold tracking-[-0.01em] line-clamp-2 min-h-[44px] hover:text-brand transition-colors"
-                    title={p.productLabel}
-                  >
+                <div className="flex flex-1 flex-col gap-1.5 px-0.5 pt-2">
+                  <p className="hidden" title={p.brand ?? undefined}>{p.brand}</p>
+                  <p className="line-clamp-2 min-h-10 text-base font-semibold leading-5 text-ink">
                     {p.productLabel}
-                  </button>
-                  <p
-                    className={`text-caption font-normal ${
-                      out ? "text-red-500" : low ? "text-amber-500" : "text-emerald-600"
-                    }`}
-                  >
-                    {out
-                      ? "Sold out — more arriving soon"
-                      : low
-                        ? `Only ${p.currentStock} left in stock`
-                        : `In stock — ${p.currentStock} ${p.unit.toLowerCase()}${p.currentStock === 1 ? "" : "s"}`}
                   </p>
-                  {/* pack rail — the same selector slot milled into every
-                      slab: chips for multi-pack lines, one engraved spec
-                      stamp for single-pack lines (Task 55) */}
-                  <div
-                    className="ms-pack-rail"
-                    role={variants.length > 1 ? "group" : undefined}
-                    aria-label={variants.length > 1 ? `Pack options for ${p.productLabel}` : undefined}
-                  >
-                    {variants.length > 1 ? (
-                      variants.map((vv, vi) => (
-                        <button
-                          key={vv.label}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPicked((s) => ({ ...s, [p.productId]: vi }));
-                          }}
-                          aria-pressed={vi === idx}
-                          title={vv.label}
-                          className={`ms-chip ${vi === idx ? "is-on" : ""}`}
-                        >
-                          {chipLabel(vv.label)}
-                        </button>
-                      ))
-                    ) : (
-                      <span className="ms-chip is-static" title={v?.label}>
-                        {chipLabel(v?.label || p.weight || p.unit)}
-                      </span>
-                    )}
-                  </div>
-                  {/* price / action row — wraps below sm: mobile tiles are
-                      ~128px of content width, too narrow for a 20px amount
-                      plus a key, so the price takes its own line and the
-                      action right-aligns under it (Alibaba's mobile card
-                      pattern); sm+ stays one justify-between line */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 mt-auto">
-                    <div className="w-full min-w-0 sm:w-auto">
-                      {/* Alibaba-gauge price: small raised currency mark +
-                          20px bold amount, body Inter — Alibaba's own first
-                          choice family; px-exact vs the 85% dial (Task 57) —
-                          key={region} remounts on currency switch */}
-                      <span
-                        key={region}
-                        className="ms-price-flash inline-flex items-start gap-0.5 whitespace-nowrap leading-none text-brand"
-                      >
-                        <span className="text-caption font-bold mt-0.5">{priceSplit?.[1]}</span>
-                        <span className="text-title font-bold tracking-tight">{priceSplit?.[2]}</span>
-                      </span>
-                    </div>
+                  <p className="min-h-5 text-sm text-slate-700">
+                    {priceText}{isGrain ? " / kg" : ` / ${p.unit.toLowerCase()}`}
+                  </p>
+
+                  <div className="mt-auto">
                     {out ? (
                       notifyDone.has(p.productId) ? (
-                        <span className="ms-label text-emerald-600 shrink-0 ml-auto">✓ ON THE LIST</span>
+                        <span className="flex min-h-11 items-center text-sm font-medium text-green-800">We&apos;ll notify you</span>
                       ) : (
                         <button
                           onClick={(e) => {
-                            e.stopPropagation();
                             setNotifyOpen((o) => (o === p.productId ? null : p.productId));
                           }}
                           aria-expanded={notifyOpen === p.productId}
-                          className={`ms-label ms-slip shrink-0 ml-auto px-3 py-2.5 border transition-colors ${
-                            notifyOpen === p.productId
-                              ? "ms-slip-open border-ink text-white"
-                              : "border-line hover:bg-ink hover:text-white"
-                          }`}
+                          className="min-h-11 w-full rounded-lg border border-line px-3 text-sm font-semibold text-ink hover:bg-slate-50"
                         >
-                          {notifyOpen === p.productId ? "✕" : "NOTIFY ME"}
+                          {notifyOpen === p.productId ? "Close" : "Notify me when available"}
                         </button>
                       )
                     ) : (
-                      // one action per tile — ADD TO CART opens the
-                      // quick-view sheet where pack + quantity are chosen
-                      // (owner decision: no direct-add from the tile)
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelect(p);
-                        }}
-                        className="ms-label ms-key px-3 py-2.5 shrink-0 ml-auto"
-                        aria-label={`Add ${p.productLabel} to cart — choose pack and quantity`}
-                      >
-                        ADD TO CART
-                      </button>
+                      <div className="flex min-h-11 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(Math.max(0, quantity - 10))}
+                          disabled={quantity <= 0}
+                          aria-label={`Remove 10 ${isGrain ? "kg" : p.unit.toLowerCase()} of ${p.productLabel}`}
+                          className="size-11 shrink-0 rounded-lg border border-line text-xl font-semibold text-ink disabled:cursor-not-allowed disabled:text-slate-400"
+                        >
+                          −
+                        </button>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          aria-label={`${p.productLabel} quantity`}
+                          value={quantity}
+                          onChange={(event) => {
+                            const raw = event.target.value.trim();
+                            const parsed = Number(raw);
+                            const next = raw && Number.isFinite(parsed) && parsed >= 0
+                              ? Math.floor(parsed)
+                              : 0;
+                            updateQuantity(next);
+                          }}
+                          className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-white px-1 text-center text-lg font-semibold tabular-nums text-ink"
+                        />
+                        <span className="w-5 shrink-0 text-xs font-medium text-slate-700">
+                          {isGrain ? "kg" : p.unit.toLowerCase()}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(Math.min(stockLimit, quantity + 10))}
+                          disabled={quantity >= stockLimit}
+                          aria-label={`Add 10 ${isGrain ? "kg" : p.unit.toLowerCase()} of ${p.productLabel}`}
+                          className="size-11 shrink-0 rounded-lg bg-green-700 text-xl font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
+                        >
+                          +
+                        </button>
+                      </div>
                     )}
                   </div>
+
+                  <p className="min-h-5 text-sm font-medium text-ink" aria-live="polite">
+                    {quantity > 0 ? `Total: ${active && regionHasHydrated ? fmt(lineTotalUsd, active) : `$${lineTotalUsd.toFixed(2)}`}` : ""}
+                  </p>
 
                   {/* restock notify form — sold-out tiles only */}
                   {out && notifyOpen === p.productId && !notifyDone.has(p.productId) && (
@@ -541,10 +445,6 @@ export default function ProductGrid({
             );
           })}
 
-          {/* house plates — welded fillers closing the last row (Task 51) */}
-          {Array.from({ length: housePlates }).map((_, i) => (
-            <HousePlate key={`plate-${i}`} index={i} delay={plateDelay} />
-          ))}
         </div>
       )}
       </div>

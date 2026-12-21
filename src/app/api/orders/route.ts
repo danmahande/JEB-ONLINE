@@ -8,7 +8,13 @@ import {
   sendAll,
 } from "@/lib/mail";
 import { leviesFor } from "@/lib/levies";
-import { parseProductVariants } from "@/lib/variants";
+import {
+  defaultProductVariant,
+  parseProductVariants,
+  productPricePerKg,
+  storedWeightKg,
+} from "@/lib/variants";
+import { MINIMUM_ORDER_WEIGHT_KG } from "@/lib/format";
 import { getCustomerSession } from "@/lib/admin-auth";
 import { prismaErrorCode } from "@/lib/prisma-error";
 
@@ -252,6 +258,8 @@ export async function POST(req: NextRequest) {
       weightKg: number;
       unitWeightKg: number;
       currentStock: number;
+      grainStockKg: number | null;
+      basePackWeightKg: number;
     };
 
     const resolved: Resolved[] = [];
@@ -268,16 +276,36 @@ export async function POST(req: NextRequest) {
       // Guarded shared reader: a damaged row degrades to "no variants" here
       // instead of throwing mid-pricing and failing the whole order.
       const variants = parseProductVariants(p.variants);
+      const baseVariant = defaultProductVariant(variants);
       const v =
         variants.find((x) => x.label === line.variantLabel) ?? variants[0] ?? {
           label: p.variant || p.unit,
           priceDelta: 0,
-          weightKg: parseFloat(p.weight || "0") || 0,
+          weightKg: storedWeightKg(p.weight) ?? 0,
         };
 
-      const unitSellingPrice = p.unitSellingPrice + (v.priceDelta || 0);
-      if (p.currentStock < qty) {
+      const basePackWeightKg =
+        baseVariant?.weightKg ?? storedWeightKg(p.weight) ?? 0;
+      const isKiloLine = p.category === "GRAINS" && line.variantLabel === "KG";
+      const unitSellingPrice = isKiloLine
+        ? productPricePerKg(p.unitSellingPrice, variants, basePackWeightKg)
+        : p.unitSellingPrice + (v.priceDelta || 0);
+      const unitWeightKg = isKiloLine ? 1 : v.weightKg || 0;
+      const grainStockKg =
+        p.category === "GRAINS"
+          ? p.currentStockKg ?? p.currentStock * basePackWeightKg
+          : null;
+      const stockWeightKg = unitWeightKg * qty;
+
+      if (
+        (p.category === "GRAINS" && (grainStockKg ?? 0) < stockWeightKg) ||
+        (p.category !== "GRAINS" && p.currentStock < qty)
+      ) {
         insufficient.push(`${p.productLabel} (${p.currentStock} ${p.unit} left)`);
+        continue;
+      }
+      if (unitSellingPrice === null || !Number.isFinite(unitSellingPrice)) {
+        insufficient.push(`${p.productLabel} (price unavailable)`);
         continue;
       }
       resolved.push({
@@ -288,9 +316,11 @@ export async function POST(req: NextRequest) {
         qty,
         unitSellingPrice,
         lineTotal: unitSellingPrice * qty,
-        weightKg: (v.weightKg || 0) * qty,
-        unitWeightKg: v.weightKg || 0,
+        weightKg: stockWeightKg,
+        unitWeightKg,
         currentStock: p.currentStock,
+        grainStockKg,
+        basePackWeightKg,
       });
     }
 
@@ -309,6 +339,16 @@ export async function POST(req: NextRequest) {
 
     const subtotal = resolved.reduce((s, l) => s + l.lineTotal, 0);
     const totalWeightKg = resolved.reduce((s, l) => s + l.weightKg, 0);
+    if (totalWeightKg < MINIMUM_ORDER_WEIGHT_KG) {
+      const remainingKg = Math.ceil(MINIMUM_ORDER_WEIGHT_KG - totalWeightKg);
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Minimum order is ${MINIMUM_ORDER_WEIGHT_KG} kg. Add ${remainingKg} more kg.`,
+        },
+        { status: 400 }
+      );
+    }
     // National border levies still charged on top of (zero) duty — mirrors
     // quoteCart() in src/lib/format.ts. Response-only: not persisted to the
     // OrderProcessing table (no levies column); the totalAmount includes them.
@@ -448,16 +488,44 @@ export async function POST(req: NextRequest) {
         });
 
         for (const l of resolved) {
-          const stockUpdate = await tx.product.updateMany({
-            where: {
-              productId: l.productId,
-              isActive: true,
-              currentStock: { gte: l.qty },
-            },
-            data: { currentStock: { decrement: l.qty } },
-          });
-          if (stockUpdate.count !== 1)
-            throw new StockConflictError(`Insufficient stock for ${l.productName}`);
+          if (l.grainStockKg !== null) {
+            const stockUpdate = await tx.product.updateMany({
+              where: {
+                productId: l.productId,
+                isActive: true,
+                currentStockKg: { gte: l.weightKg },
+              },
+              data: { currentStockKg: { decrement: l.weightKg } },
+            });
+            if (stockUpdate.count !== 1) {
+              throw new StockConflictError(`Insufficient stock for ${l.productName}`);
+            }
+            const remaining = await tx.product.findUnique({
+              where: { productId: l.productId },
+              select: { currentStockKg: true },
+            });
+            const remainingKg = remaining?.currentStockKg ?? 0;
+            await tx.product.update({
+              where: { productId: l.productId },
+              data: {
+                currentStock: Math.floor(
+                  (remainingKg + Number.EPSILON) / l.basePackWeightKg
+                ),
+              },
+            });
+          } else {
+            const stockUpdate = await tx.product.updateMany({
+              where: {
+                productId: l.productId,
+                isActive: true,
+                currentStock: { gte: l.qty },
+              },
+              data: { currentStock: { decrement: l.qty } },
+            });
+            if (stockUpdate.count !== 1) {
+              throw new StockConflictError(`Insufficient stock for ${l.productName}`);
+            }
+          }
         }
 
         await tx.orderEvent.create({

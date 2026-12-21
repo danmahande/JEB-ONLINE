@@ -10,7 +10,7 @@ import { CancelOrderButton } from "./cancel-order-button";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Your orders | Meridian Supply Co.",
+  title: "Your orders | Jeb Online",
   robots: { index: false, follow: false },
 };
 

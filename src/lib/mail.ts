@@ -7,7 +7,7 @@ import type { RegionConfig } from "@/lib/types";
  * whole integration is one POST). Configuration is entirely env-driven:
  *
  *   RESEND_API_KEY  — secret key from the Resend dashboard
- *   MAIL_FROM       — verified sender, e.g. "Meridian Supply <orders@…>"
+ *   MAIL_FROM       — verified sender, e.g. "Jeb Online <orders@…>"
  *   OWNER_ALERT_EMAIL — where new-order alerts go (defaults to MAIL_FROM)
  *
  * Without RESEND_API_KEY the module runs in LOG-ONLY mode: every send is
@@ -18,7 +18,7 @@ import type { RegionConfig } from "@/lib/types";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const SEND_TIMEOUT_MS = 5000;
-const FROM_NAME = "Meridian Supply Co.";
+const FROM_NAME = "Jeb Online";
 
 export type OutboundEmail = {
   to: string;
@@ -113,7 +113,7 @@ export async function sendAll(
 
 // ---------------------------------------------------------------------------
 // Templates — minimal inline-styled HTML. Steel-and-ink palette echoes the
-// storefront (#111827 ink, #EA580C brand) but nothing depends on the site CSS.
+// storefront (ink and green brand accent) but nothing depends on the site CSS.
 // ---------------------------------------------------------------------------
 
 function money(usd: number): string {
@@ -129,7 +129,7 @@ function shell(title: string, innerRows: [string, string][], body: string): stri
     .join("");
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;border:1px solid #E5E7EB">
   <div style="background:#111827;padding:20px 24px">
-    <p style="margin:0;color:#fff;font-size:20px;font-weight:700;letter-spacing:.02em">MERIDIAN SUPPLY<span style="display:inline-block;width:8px;height:8px;background:#EA580C;margin-left:8px"></span></p>
+    <p style="margin:0;color:#fff;font-size:20px;font-weight:700">JEB ONLINE<span style="display:inline-block;width:8px;height:8px;background:#15803D;margin-left:8px"></span></p>
     <p style="margin:4px 0 0;color:rgba(255,255,255,.55);font-size:11px;letter-spacing:.12em;text-transform:uppercase">${title}</p>
   </div>
   <div style="padding:20px 24px">
@@ -177,7 +177,7 @@ export function orderConfirmationEmail(
   ].join("\n");
 
   return {
-    subject: `Order ${order.orderNumber} confirmed — Meridian Supply Co.`,
+    subject: `Order ${order.orderNumber} confirmed — Jeb Online`,
     html: shell(
       "ORDER CONFIRMED",
       [
@@ -261,12 +261,12 @@ export function restockAlertEmail(
   slug: string
 ): EmailTemplate {
   return {
-    subject: `Back in stock: ${productLabel} — Meridian Supply Co.`,
+    subject: `Back in stock: ${productLabel} — Jeb Online`,
     html: shell(
       "RESTOCK ALERT",
       [["Product", productLabel]],
       `<p style="margin:0 0 12px">Good news — <b>${productLabel}</b> is back in stock.</p>
-       <p style="margin:0"><a href="/p/${slug}" style="color:#EA580C;font-weight:600">Open it in the storefront →</a></p>`
+      <p style="margin:0"><a href="/p/${slug}" style="color:#15803D;font-weight:600">Open it in the storefront →</a></p>`
     ),
     text: `Back in stock: ${productLabel}. Open it in the storefront: /p/${slug}`,
   };

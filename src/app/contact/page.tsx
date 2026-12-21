@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import ContactContent from "./contact-content";
 
 export const metadata: Metadata = {
-  title: "Contact — MERIDIAN SUPPLY",
+  title: "Contact — Jeb Online",
   description:
-    "Reach the Meridian Supply Co. team: sales email, WhatsApp (when online), order tracking, and trade documentation queries.",
+    "Reach the Jeb Online team for orders and product questions.",
   openGraph: {
-    title: "Contact — MERIDIAN SUPPLY",
+    title: "Contact — Jeb Online",
     description:
-      "Reach the Meridian Supply Co. team: sales email, WhatsApp (when online), order tracking, and trade documentation queries.",
+      "Reach the Jeb Online team for orders and product questions.",
     type: "website",
   },
 };

@@ -4,6 +4,7 @@ import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { db } from "@/lib/db";
 import { restockAlertEmail, sendAll } from "@/lib/mail";
 import { isSameOriginRequest } from "@/lib/request-origin";
+import { defaultProductVariant, parseProductVariants, storedWeightKg } from "@/lib/variants";
 
 export const dynamic = "force-dynamic";
 
@@ -111,8 +112,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const basePackWeightKg =
+      defaultProductVariant(parseProductVariants(product.variants))?.weightKg ??
+      storedWeightKg(product.weight) ??
+      0;
+    const isGrain = product.category === "GRAINS";
     const before = product.currentStock;
     const after = before + delta;
+    const beforeKg = isGrain
+      ? product.currentStockKg ?? before * basePackWeightKg
+      : null;
+    const afterKg = isGrain && beforeKg !== null
+      ? beforeKg + delta * basePackWeightKg
+      : null;
     if (after < 0) {
       return NextResponse.json(
         {
@@ -122,17 +134,27 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
+    if (afterKg !== null && afterKg < 0) {
+      return NextResponse.json(
+        { success: false, error: "Adjustment would take grain stock below zero kilograms." },
+        { status: 409 }
+      );
+    }
 
     const movement = await db.$transaction(async (tx) => {
       const updated = await tx.product.update({
         where: { productId },
-        data: { currentStock: after },
+        data: {
+          currentStock: after,
+          ...(afterKg !== null ? { currentStockKg: afterKg } : {}),
+        },
       });
       return tx.stockMovement.create({
         data: {
           productId,
           delta,
           resultingStock: updated.currentStock,
+          unit: product.unit,
           reason,
           note: note || null,
           createdBy: "ADMIN",
@@ -144,7 +166,7 @@ export async function POST(req: NextRequest) {
     // A receipt that brings a product off zero releases the pending
     // NOTIFY ME queue. Failure-isolated: mail problems never fail the
     // adjustment; rows only advance to `notified` after a resolved send.
-    if (before === 0 && after > 0) {
+    if ((beforeKg ?? before) === 0 && (afterKg ?? after) > 0) {
       try {
         const pending = await db.restockNotify.findMany({
           where: { productId, status: "pending" },
@@ -171,7 +193,11 @@ export async function POST(req: NextRequest) {
       {
         success: true,
         movement,
-        product: { productId: product.productId, currentStock: after },
+        product: {
+          productId: product.productId,
+          currentStock: after,
+          currentStockKg: afterKg,
+        },
       },
       { status: 201, headers: { "Cache-Control": "private, no-store" } }
     );

@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { SITE_URL } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site-config";
 
 // Type system (owner decision, round 7): Amazon-style look with Inter as
 // the sole face — the standard open-source stand-in for Amazon's
@@ -20,7 +21,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "MERIDIAN SUPPLY — Grains & Hardware. Cross-Border.",
+  title: `${SITE_NAME} | Grains and hardware from Kampala`,
   description:
     "East African grains and hardware equipment sold across borders. Wholesale catalog, multi-currency pricing, duties and freight calculated at checkout.",
   keywords: [
@@ -30,10 +31,10 @@ export const metadata: Metadata = {
     "cross-border commerce",
   ],
   openGraph: {
-    title: "MERIDIAN SUPPLY — Grains & Hardware. Cross-Border.",
+    title: `${SITE_NAME} | Grains and hardware from Kampala`,
     description:
       "East African grains and hardware equipment sold across borders. One catalog, five currencies, transparent duties and freight.",
-    siteName: "Meridian Supply Co.",
+    siteName: SITE_NAME,
     type: "website",
   },
 };
@@ -47,7 +48,7 @@ export default function RootLayout({
   const orgJsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "Meridian Supply Co.",
+    name: SITE_NAME,
     url: SITE_URL,
     description:
       "East African grains and hardware equipment exported across the EAC and worldwide with duties, levies and freight quoted upfront.",

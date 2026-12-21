@@ -8,6 +8,7 @@ interface CartState {
   lines: CartLine[];
   hasHydrated: boolean;
   addLine: (line: CartLine) => void;
+  setLine: (line: CartLine) => void;
   removeLine: (productId: string, variantLabel: string) => void;
   setQty: (productId: string, variantLabel: string, qty: number) => void;
   clear: () => void;
@@ -31,6 +32,14 @@ export const useCart = create<CartState>()(
             return { lines };
           }
           return { lines: [...s.lines, line] };
+        }),
+      setLine: (line) =>
+        set((s) => {
+          const qty = Math.max(0, Math.min(Math.floor(line.qty), line.maxStock));
+          const lines = s.lines.filter((l) => l.productId !== line.productId);
+          return {
+            lines: qty > 0 ? [...lines, { ...line, qty }] : lines,
+          };
         }),
       removeLine: (productId, variantLabel) =>
         set((s) => ({

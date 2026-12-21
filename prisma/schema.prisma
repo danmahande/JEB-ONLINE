@@ -30,7 +30,7 @@ model Product {
   /// Category: GRAINS | HARDWARE
   category          String
   merchantId        String   @default("MCH-MRD-001")
-  merchantName      String   @default("Meridian Supply Co.")
+  merchantName      String   @default("Jeb Online")
   /// Selling unit: BAG | PIECE | CARTON | SHEET
   unit              String
   /// Product weight (e.g. "25KG")
@@ -42,6 +42,8 @@ model Product {
   unitSellingPrice  Float
   commissionPercent Float    @default(0)
   currentStock      Int      @default(0)
+  /// Remaining grain inventory measured in kilograms; null for hardware.
+  currentStockKg    Float?
   /// IAS 2 costing method: fifo | avco | standard | specific_id
   costingMethod     String   @default("fifo")
   isActive          Boolean  @default(true)
@@ -319,10 +321,12 @@ model NewsletterSubscriber {
 model StockMovement {
   id             String   @id @default(cuid())
   productId      String
-  /// signed delta applied to Product.currentStock (+ receipt, − shrinkage)
-  delta          Int
+  /// signed delta applied to stock in `unit` (+ receipt, − shrinkage)
+  delta          Float
   /// stock after applying the delta (snapshot for quick audits)
-  resultingStock Int
+  resultingStock Float
+  /// inventory unit for this movement; null on older ledger rows
+  unit           String?
   /// receipt | adjustment | damage | count_correction | cancellation
   reason         String
   note           String?

@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProductVariants, readStoredVariants } from "./variants";
+import {
+  defaultProductVariant,
+  parseProductVariants,
+  productPricePerKg,
+  readStoredVariants,
+  storedWeightKg,
+} from "./variants";
 
 // Regression context: every reader of Product.variants used to call
 // JSON.parse(p.variants || "[]") inline. /api/products did it inside an
@@ -95,5 +101,28 @@ describe("readStoredVariants (admin write path — must report damage)", () => {
       { label: "25KG BAG", priceDelta: 0, weightKg: 25 },
     ]);
     assert.equal(result.malformed, true);
+  });
+});
+
+describe("grain pricing helpers", () => {
+  const variants = [
+    { label: "5KG BAG", priceDelta: -13.5, weightKg: 5 },
+    { label: "25KG BAG", priceDelta: 0, weightKg: 25 },
+    { label: "50KG BAG", priceDelta: 17.2, weightKg: 50 },
+  ];
+
+  it("uses the default variant and derives a per-kilogram price", () => {
+    assert.equal(defaultProductVariant(variants)?.label, "25KG BAG");
+    assert.equal(productPricePerKg(18.4, variants), 18.4 / 25);
+  });
+
+  it("uses the stored package weight when variants are absent", () => {
+    assert.equal(storedWeightKg("25KG"), 25);
+    assert.equal(productPricePerKg(18.4, [], storedWeightKg("25KG") ?? 0), 18.4 / 25);
+  });
+
+  it("returns null when no positive weight is available", () => {
+    assert.equal(storedWeightKg("unknown"), null);
+    assert.equal(productPricePerKg(18.4, []), null);
   });
 });
