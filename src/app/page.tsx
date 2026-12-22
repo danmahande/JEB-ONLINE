@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useCart, useRegion } from "@/lib/store";
 import { useCatalog } from "@/hooks/use-catalog";
 import { useToast } from "@/hooks/use-toast";
-import { reconcileCartLines } from "@/lib/variants";
+import { reconcileCartLines, shouldReconcileCart } from "@/lib/variants";
 import Header from "@/components/storefront/header";
 import Hero from "@/components/storefront/hero";
 import ProductGrid from "@/components/storefront/product-grid";
@@ -94,6 +94,10 @@ function useSearchQuery() {
 export default function Storefront() {
   const { products, regions, loading, error, retry } = useCatalog();
   const cartLines = useCart((s) => s.lines);
+  // True only once the persisted cart (meridian-cart in localStorage) has
+  // been read — flipped by the root effect below, same as the region store.
+  // The reconcile effect must not judge saved lines before this is true.
+  const cartHydrated = useCart((s) => s.hasHydrated);
   const region = useRegion((s) => s.region);
   const cartWeightKg = cartLines.reduce(
     (total, line) => total + line.weightKg * line.qty,
@@ -117,11 +121,27 @@ export default function Storefront() {
   // Reconcile persisted cart lines against one completed live catalog load.
   // Compare before setState to prevent an infinite cart -> effect -> cart loop.
   useEffect(() => {
+    // A new fetch is in flight — the next completed load must be allowed to
+    // reconcile again, so clear the once-guard now.
     if (loading) {
       reconciledCatalogLoad.current = false;
       return;
     }
-    if (error || reconciledCatalogLoad.current) return;
+    // Failed load, empty-success catalog (a transient failure must never
+    // read as "every product is gone"), cart not yet read from storage, or
+    // an already-reconciled load: WAIT. Do not mark the load as reconciled —
+    // a later good load (retry, refetch, hydration flip) still gets its turn.
+    if (
+      !shouldReconcileCart({
+        loading,
+        error,
+        productCount: products.length,
+        hasHydrated: cartHydrated,
+        alreadyReconciled: reconciledCatalogLoad.current,
+      })
+    ) {
+      return;
+    }
     reconciledCatalogLoad.current = true;
 
     const updates = reconcileCartLines(cartLines, products);
@@ -131,7 +151,7 @@ export default function Storefront() {
       title: "Cart updated",
       description: "Unavailable items were removed and live prices or stock were applied.",
     });
-  }, [cartLines, loading, error, products, toast]);
+  }, [cartLines, loading, error, products, toast, cartHydrated]);
 
   // `?cart=1` opens the drawer on arrival. The pages that are not the
   // storefront (privacy, terms, shipping, contact) render the same header, so

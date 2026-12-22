@@ -85,6 +85,12 @@ export function buildGrainCartLine(product: Product, qtyInKg: number): CartLine 
   );
   const maxStock = grainStockLimit(product);
   if (unitPriceUsd === null || maxStock <= 0) return null;
+  // Zero (or negative) kilograms mean "no line" — the tile's clear path and
+  // the minus button at the step floor call onChange(0) expecting the line to
+  // be REMOVED. Normalizing 0 up to the 1 kg minimum here would resurrect a
+  // 1 kg line the customer just cleared (and kept the qty-0 removal branch
+  // in product-grid.tsx dead). Fractional positives still normalize normally.
+  if (!Number.isFinite(qtyInKg) || qtyInKg <= 0) return null;
   const qty = normalizeCartQuantity(qtyInKg, maxStock, 1);
   if (qty <= 0) return null;
   return {
@@ -126,10 +132,62 @@ export function normalizeCartQuantity(
   return Math.max(minimum, Math.min(floored, finiteMax));
 }
 
+/**
+ * Whether the storefront's reconcile effect (src/app/page.tsx) should run
+ * reconcileCartLines against the current catalog load. Every false is a WAIT,
+ * not a failure — the caller must not mark the load as reconciled, so a
+ * later good load still gets its turn:
+ *
+ *  - loading            — the fetch is still in flight
+ *  - error              — the load failed; retry() produces a new load
+ *  - productCount === 0 — an empty-success catalog (e.g. a transient
+ *                         failure) must never read as "every product is
+ *                         gone", which would wipe the saved cart
+ *  - !hasHydrated       — the persisted cart has not been read from storage
+ *                         yet; reconciling now would judge stale lines
+ *  - alreadyReconciled  — this load has already been reconciled once
+ *
+ * Extracted from the page component so the decision is unit-testable
+ * without rendering React.
+ */
+export interface ShouldReconcileCartInput {
+  loading: boolean;
+  error: string | null;
+  productCount: number;
+  hasHydrated: boolean;
+  alreadyReconciled: boolean;
+}
+
+export function shouldReconcileCart({
+  loading,
+  error,
+  productCount,
+  hasHydrated,
+  alreadyReconciled,
+}: ShouldReconcileCartInput): boolean {
+  return (
+    !loading &&
+    error === null &&
+    productCount > 0 &&
+    hasHydrated &&
+    !alreadyReconciled
+  );
+}
+
 export function reconcileCartLines(
   lines: CartLine[],
   products: Product[]
 ): { lines: CartLine[]; changed: boolean } {
+  // An empty catalog must never read as "every product is gone" — that
+  // wipes the saved cart on a transient empty-success feed. Agree with the
+  // page guard in src/app/page.tsx (shouldReconcileCart keeps such a load
+  // from being marked reconciled, so a later non-empty load still
+  // reconciles). Returning the lines unchanged makes the function safe
+  // from any other call site too.
+  if (products.length === 0) {
+    return { lines, changed: false };
+  }
+
   const liveById = new Map(products.map((product) => [product.productId, product]));
   const reconciled: CartLine[] = [];
   const seenGrains = new Set<string>();

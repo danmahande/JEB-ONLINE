@@ -2,6 +2,33 @@
 
 import { useState } from "react";
 
+/**
+ * What clearing the field (every digit deleted) means for the cart.
+ *
+ * On the product tiles (minimum === 0) an empty field is a real quantity —
+ * zero — so the cart must hear about it immediately: the line is removed
+ * and the cart bar and totals update at once instead of waiting for blur.
+ *
+ * In the cart drawer and quick view (minimum > 0) an empty field is a
+ * typing state: nothing is removed while the customer edits, and blur
+ * restores the minimum. Removing a drawer line stays with the Remove
+ * button, never with the emptied field.
+ *
+ * Exported pure so the empty-field decision is unit-testable without a DOM
+ * (the repo has no DOM test setup).
+ */
+export interface ClearedQuantityField {
+  /** text the field should show after clearing */
+  text: string;
+  /** quantity to push to the cart now, or null to defer (blur restores) */
+  value: number | null;
+}
+
+export function clearedQuantityField(minimum: number): ClearedQuantityField {
+  if (minimum > 0) return { text: "", value: null };
+  return { text: "", value: 0 };
+}
+
 export default function QuantityInput({
   value,
   maxStock,
@@ -43,7 +70,12 @@ export default function QuantityInput({
     }
 
     if (raw === "") {
-      setText("");
+      // Tiles (minimum 0): clearing the box is a real zero — remove the line
+      // from the cart now. Drawer/quick view (minimum > 0): keep typing
+      // state; blur restores the minimum and nothing is removed.
+      const cleared = clearedQuantityField(minimum);
+      setText(cleared.text);
+      if (cleared.value !== null) onChange(cleared.value);
       return;
     }
 

@@ -9,6 +9,7 @@ import {
   productPricePerKg,
   readStoredVariants,
   reconcileCartLines,
+  shouldReconcileCart,
   storedWeightKg,
 } from "./variants";
 import { quoteCart } from "./format";
@@ -177,6 +178,16 @@ describe("grain cart lines and reconciliation", () => {
     assert.equal(normalizeCartQuantity(Number.NaN, 500, 0), 0);
   });
 
+  it("builds no grain line for zero or negative kilograms (tile clear path)", () => {
+    // The tile's cleared box and the minus button at the step floor call
+    // onChange(0) meaning "remove the line". Normalizing 0 up to the 1 kg
+    // minimum here used to resurrect a 1 kg line the customer just cleared
+    // and kept the qty-0 removal branch in product-grid.tsx dead.
+    assert.equal(buildGrainCartLine(maize, 0), null);
+    assert.equal(buildGrainCartLine(maize, -5), null);
+    assert.equal(buildGrainCartLine(maize, Number.NaN), null);
+  });
+
   it("reconciles stale grain and unavailable hardware lines", () => {
     const hardware: Product = {
       ...maize,
@@ -254,5 +265,96 @@ describe("grain cart lines and reconciliation", () => {
     const quote = quoteCart([maizeLine], region);
     const tileKilograms = 60;
     assert.equal(quote.totalWeightKg, tileKilograms);
+  });
+
+  it("returns saved lines unchanged when the catalog arrives empty", () => {
+    // A transient empty-success feed must never read as "every product is
+    // gone" — that would wipe the saved cart. Pinned by the page guard too
+    // (shouldReconcileCart), but the function must be safe from any caller.
+    const saved = [
+      {
+        productId: "maize",
+        slug: "maize",
+        productLabel: "Maize",
+        brand: "Jeb",
+        variantLabel: "KG",
+        unitPriceUsd: 18.4 / 25,
+        weightKg: 1,
+        qty: 60,
+        image: null,
+        maxStock: 500,
+      },
+    ];
+    const result = reconcileCartLines(saved, []);
+    assert.equal(result.changed, false);
+    assert.deepEqual(result.lines, saved);
+  });
+
+  it("still removes lines whose product is missing from a non-empty catalog", () => {
+    // The empty-catalog guard is a guard, not a blanket pardon: once the
+    // catalog is non-empty, a line whose product is genuinely gone drops.
+    const maizeLine = buildGrainCartLine(maize, 60);
+    assert.ok(maizeLine);
+    const ghostLine = {
+      ...maizeLine,
+      productId: "discontinued",
+      variantLabel: "25KG BAG",
+      weightKg: 25,
+      qty: 2,
+    };
+    const result = reconcileCartLines([ghostLine, maizeLine], [maize]);
+    assert.equal(result.changed, true);
+    assert.equal(result.lines.length, 1);
+    assert.equal(result.lines[0].productId, "maize");
+  });
+});
+
+describe("shouldReconcileCart (page reconcile-effect gate)", () => {
+  const ready = {
+    loading: false,
+    error: null as string | null,
+    productCount: 14,
+    hasHydrated: true,
+    alreadyReconciled: false,
+  };
+
+  it("returns true when nothing blocks the reconcile", () => {
+    assert.equal(shouldReconcileCart(ready), true);
+  });
+
+  it("returns false while the catalog is still loading", () => {
+    assert.equal(shouldReconcileCart({ ...ready, loading: true }), false);
+  });
+
+  it("returns false when the load failed", () => {
+    assert.equal(
+      shouldReconcileCart({ ...ready, error: "stock feed responded 500" }),
+      false
+    );
+  });
+
+  it("returns false when the catalog arrived empty without an error", () => {
+    // The transient empty-success case — an empty list is a WAIT, never a
+    // signal that every product is gone.
+    assert.equal(shouldReconcileCart({ ...ready, productCount: 0 }), false);
+  });
+
+  it("returns false before the saved cart has been read from storage", () => {
+    assert.equal(shouldReconcileCart({ ...ready, hasHydrated: false }), false);
+  });
+
+  it("returns false once this load has already been reconciled", () => {
+    assert.equal(shouldReconcileCart({ ...ready, alreadyReconciled: true }), false);
+  });
+
+  it("returns false when any combination of blockers applies", () => {
+    assert.equal(
+      shouldReconcileCart({ ...ready, loading: true, productCount: 0 }),
+      false
+    );
+    assert.equal(
+      shouldReconcileCart({ ...ready, hasHydrated: false, alreadyReconciled: true }),
+      false
+    );
   });
 });
