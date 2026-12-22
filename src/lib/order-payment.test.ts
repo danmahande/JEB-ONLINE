@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   PAYMENT_EPSILON,
+  PAYMENT_WINDOW_HOURS,
   balanceDueUsd,
   derivePaymentStatus,
   isPaymentMethod,
+  isPaymentOverdue,
   isPaymentStatus,
+  paymentDueAtFromPlacement,
   paymentStatusLabel,
-  shouldWarnBeforeDispatch,
+  requiresDispatchOverride,
 } from "./order-payment";
 
 // Context: this store takes no money on the site, so before round 31 there was
@@ -63,15 +66,51 @@ describe("payment vocabularies", () => {
   });
 
   it("labels for the owner without leaking raw enum values", () => {
-    assert.equal(paymentStatusLabel("unpaid"), "UNPAID");
-    assert.equal(paymentStatusLabel("partial"), "PART PAID");
-    assert.equal(paymentStatusLabel("paid"), "PAID");
-    assert.equal(paymentStatusLabel("something_new"), "SOMETHING NEW");
+    // Sentence case for first-time buyers on phones (the label also renders
+    // on the customer's own tracking page).
+    assert.equal(paymentStatusLabel("unpaid"), "Awaiting payment");
+    assert.equal(paymentStatusLabel("partial"), "Part paid");
+    assert.equal(paymentStatusLabel("paid"), "Paid");
+    assert.equal(paymentStatusLabel("something_new"), "Something new");
   });
 
-  it("warns before dispatch while money is outstanding, and only then", () => {
-    assert.equal(shouldWarnBeforeDispatch("unpaid"), true);
-    assert.equal(shouldWarnBeforeDispatch("partial"), true);
-    assert.equal(shouldWarnBeforeDispatch("paid"), false);
+  it("requires an override to send an order while money is outstanding, and only then", () => {
+    assert.equal(requiresDispatchOverride("unpaid"), true);
+    assert.equal(requiresDispatchOverride("partial"), true);
+    assert.equal(requiresDispatchOverride("paid"), false);
+  });
+});
+
+describe("payment window (pay-before-dispatch)", () => {
+  it("places the deadline exactly one window after placement", () => {
+    const placedAt = new Date("2026-12-22T09:00:00Z");
+    const dueAt = paymentDueAtFromPlacement(placedAt);
+    assert.equal(
+      dueAt.getTime() - placedAt.getTime(),
+      PAYMENT_WINDOW_HOURS * 60 * 60 * 1000
+    );
+  });
+
+  it("is overdue only for UNPAID orders past the deadline", () => {
+    const now = new Date("2026-12-23T10:00:00Z");
+    const pastDue = "2026-12-22T09:00:00Z"; // 25h before `now`
+    const notYetDue = "2026-12-23T11:00:00Z"; // 1h after `now`
+
+    // unpaid + past due → overdue (the cron's one case)
+    assert.equal(isPaymentOverdue(pastDue, "unpaid", now), true);
+    assert.equal(isPaymentOverdue(new Date(pastDue), "unpaid", now), true);
+    // not yet due
+    assert.equal(isPaymentOverdue(notYetDue, "unpaid", now), false);
+    // exactly on the deadline counts as overdue
+    assert.equal(
+      isPaymentOverdue(new Date("2026-12-23T10:00:00Z"), "unpaid", now),
+      true
+    );
+    // part-paid orders are NEVER the cron's call — money is attached
+    assert.equal(isPaymentOverdue(pastDue, "partial", now), false);
+    assert.equal(isPaymentOverdue(pastDue, "paid", now), false);
+    // legacy rows without a deadline never expire
+    assert.equal(isPaymentOverdue(null, "unpaid", now), false);
+    assert.equal(isPaymentOverdue(undefined, "unpaid", now), false);
   });
 });

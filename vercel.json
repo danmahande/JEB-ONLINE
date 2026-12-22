@@ -1,3 +1,9 @@
 {
-  "buildCommand": "npx prisma migrate deploy && npm run build"
+  "buildCommand": "npx prisma migrate deploy && npm run build",
+  "crons": [
+    {
+      "path": "/api/cron/expire-unpaid-orders",
+      "schedule": "0 0 * * *"
+    }
+  ]
 }

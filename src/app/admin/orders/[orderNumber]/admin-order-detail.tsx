@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { statusLabel } from "@/lib/order-workflow";
+import { nextStatus, statusLabel } from "@/lib/order-workflow";
 import {
   PAYMENT_METHODS,
   balanceDueUsd,
   paymentStatusLabel,
-  shouldWarnBeforeDispatch,
+  requiresDispatchOverride,
 } from "@/lib/order-payment";
 import {
   buildOrderActionBody,
@@ -177,19 +177,36 @@ export function AdminOrderDetail({ orderNumber }: { orderNumber: string }) {
       return;
     }
 
-    // Warn, never block: dispatch is the owner's call (a trusted repeat buyer,
-    // or cash on delivery, legitimately ships before money moves). The warning
-    // exists because "who has paid" used to be invisible here.
-    if (
-      (action === "advance" || action === "dispatch") &&
-      shouldWarnBeforeDispatch(order.paymentStatus) &&
-      !window.confirm(
-        `${order.orderNumber} is ${paymentStatusLabel(order.paymentStatus).toLowerCase()} ` +
-          `(${order.paidAmountUsd.toFixed(2)} of ${order.totalAmount.toFixed(2)} received).\n\n` +
-          `Continue anyway?`
-      )
-    ) {
-      return;
+    // Pay-before-dispatch gate: the goods leave only when the order is paid,
+    // or when the owner types a reason for sending it anyway. The reason is
+    // required by the API and recorded with the order event — "send anyway"
+    // is a decision the owner should have to spell out, not a reflex click
+    // through a warning.
+    let paymentOverrideReason: string | undefined;
+    const sendsGoods =
+      action === "dispatch" ||
+      (action === "advance" && nextStatus(order.status) === "shipped");
+    if (sendsGoods && requiresDispatchOverride(order.paymentStatus)) {
+      if (
+        !window.confirm(
+          `${order.orderNumber} is ${paymentStatusLabel(order.paymentStatus).toLowerCase()} ` +
+            `(${order.paidAmountUsd.toFixed(2)} of ${order.totalAmount.toFixed(2)} received).\n\n` +
+            `Record the payment first — or continue and give a reason.`
+        )
+      ) {
+        return;
+      }
+      const reason = window.prompt(
+        `Why is ${order.orderNumber} being sent before full payment?\n` +
+          `The reason is recorded with the order.`
+      );
+      if (!reason || !reason.trim()) {
+        setActionError(
+          "Enter a reason to send this order before payment, or record the payment first."
+        );
+        return;
+      }
+      paymentOverrideReason = reason.trim().slice(0, 200);
     }
 
     if (action === "dispatch") {
@@ -224,6 +241,7 @@ export function AdminOrderDetail({ orderNumber }: { orderNumber: string }) {
               note: noteDraft,
               trackingNumber: dispatchTracking,
               dispatchNote,
+              paymentOverrideReason,
             })
           ),
         }

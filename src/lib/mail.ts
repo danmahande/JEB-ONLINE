@@ -1,4 +1,8 @@
 import type { RegionConfig } from "@/lib/types";
+import {
+  PAYMENT_FALLBACK_INSTRUCTIONS,
+  paymentInstructionsFor,
+} from "@/lib/site";
 
 /**
  * Transactional email — Round 26.
@@ -148,6 +152,8 @@ export type OrderEmailPayload = {
   paymentMethod: string;
   destination: string | null;
   etaDays?: string;
+  /** Placement + 24h — shown as the payment deadline. */
+  paymentDueAt?: Date | null;
   items: { productName: string; variant: string | null; qty: number; lineTotal: number }[];
 };
 
@@ -165,11 +171,22 @@ export function orderConfirmationEmail(
         `<tr><td style="padding:6px 0;border-bottom:1px solid #F3F4F6;font-size:13px;color:#111827">${li.productName}${li.variant ? ` — ${li.variant}` : ""} × ${li.qty}</td><td style="padding:6px 0;border-bottom:1px solid #F3F4F6;font-size:13px;text-align:right;color:#111827">${money(li.lineTotal)}</td></tr>`
     )
     .join("");
+  // Pay-before-dispatch: the owner-editable steps for the chosen method, or
+  // the "our team will contact you" fallback while the entries are empty.
+  const steps = paymentInstructionsFor(order.paymentMethod);
+  const instructionLine = steps
+    ? steps
+    : `${PAYMENT_FALLBACK_INSTRUCTIONS} Your order number is ${order.orderNumber}.`;
+  const deadlineLine = `Pay the full amount to confirm your order — we dispatch when your payment arrives. Pay within 24 hours${order.paymentDueAt ? ` (by ${order.paymentDueAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })})` : ""} to keep your order. Use ${order.orderNumber} as your payment reference.`;
   const text = [
     `Order ${order.orderNumber} confirmed`,
     ``,
-    `Thank you, ${order.customerName}. Your order is confirmed as NEW ORDER — our warehouse team picks, packs and dispatches from here.`,
-    `Payment: no money was charged on the site. Our team will contact you with payment instructions for ${order.paymentMethod}. Use ${order.orderNumber} as your payment reference.`,
+    `Thank you, ${order.customerName}. Your order is confirmed — our warehouse team picks, packs and dispatches from here.`,
+    ``,
+    `Amount to pay: ${money(order.totalAmount)}${localTotal}`,
+    `Payment method: ${order.paymentMethod}`,
+    deadlineLine,
+    instructionLine,
     ``,
     ...order.items.map((li) => `- ${li.productName}${li.variant ? ` (${li.variant})` : ""} x${li.qty} = ${money(li.lineTotal)}`),
     `Total: ${money(order.totalAmount)}${localTotal}`,
@@ -183,12 +200,13 @@ export function orderConfirmationEmail(
       [
         ["Order", order.orderNumber],
         ["Tracking", order.trackingNumber ?? "—"],
-        ["Total", `${money(order.totalAmount)}${localTotal}`],
+        ["Amount to pay", `${money(order.totalAmount)}${localTotal}`],
         ["Payment method", order.paymentMethod],
         ["Destination", order.destination ?? "—"],
       ],
       `<p style="margin:0 0 12px">Thank you, ${order.customerName}. Your order is confirmed — our warehouse team picks, packs and dispatches from here.</p>
-       <p style="margin:0 0 12px;padding:12px;border:1px solid #FED7AA;background:#FFF7ED;color:#9A3412;font-size:13px"><b>No money was charged on this site.</b> Our team will contact you with payment instructions for ${order.paymentMethod}. Use <b>${order.orderNumber}</b> as your payment reference.</p>
+       <p style="margin:0 0 12px;padding:12px;border:1px solid #FED7AA;background:#FFF7ED;color:#9A3412;font-size:13px"><b>Pay the full amount to confirm your order.</b> ${deadlineLine.replace("Pay the full amount to confirm your order — ", "")}</p>
+       <p style="margin:0 0 12px;font-size:13px;color:#374151">${instructionLine}</p>
        <table style="width:100%;border-collapse:collapse">${itemRows}</table>`
     ),
     text,

@@ -12,8 +12,11 @@ import {
 } from "@/lib/mail";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import { dispatchSchema } from "@/lib/admin-order-payment-schema";
-import { paymentStatusLabel, shouldWarnBeforeDispatch } from "@/lib/order-payment";
-import { defaultProductVariant, parseProductVariants, storedWeightKg } from "@/lib/variants";
+import {
+  paymentStatusLabel,
+  requiresDispatchOverride,
+} from "@/lib/order-payment";
+import { cancelOrderAndRestock } from "@/lib/order-cancel";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +24,8 @@ type ActionBody = {
   action?: "advance" | "cancel" | "note" | "dispatch";
   note?: unknown;
   trackingNumber?: unknown;
+  /** Owner's typed reason for sending an unpaid / part-paid order anyway. */
+  paymentOverrideReason?: unknown;
 };
 
 function parseEmail(customerInfo: string): string | null {
@@ -140,6 +145,13 @@ export async function PATCH(
       typeof body.note === "string" && body.note.trim()
         ? body.note.trim().slice(0, 500)
         : null;
+    // The dispatch gate's key: without a typed reason the API refuses to
+    // move an unpaid / part-paid order out the door (see requiresDispatchOverride).
+    const paymentOverrideReason =
+      typeof body.paymentOverrideReason === "string" &&
+      body.paymentOverrideReason.trim()
+        ? body.paymentOverrideReason.trim().slice(0, 200)
+        : null;
 
     const { orderNumber } = await context.params;
     const order = await db.orderProcessing.findUnique({
@@ -188,6 +200,19 @@ export async function PATCH(
       const { trackingNumber, note: dispatchNote } = parsed.data;
       const target = order.status === "shipped" ? "shipped" : "shipped";
 
+      // Pay-before-dispatch gate: an order with money outstanding leaves the
+      // warehouse only with the owner's typed reason. The 409 (not 400) says
+      // "the request was fine, the order's state is not".
+      if (requiresDispatchOverride(order.paymentStatus) && !paymentOverrideReason) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `This order is ${paymentStatusLabel(order.paymentStatus).toLowerCase()} — record the payment first, or give a reason to send it anyway.`,
+          },
+          { status: 409 }
+        );
+      }
+
       await db.$transaction(async (tx) => {
         await tx.orderProcessing.update({
           where: { orderNumber },
@@ -203,9 +228,11 @@ export async function PATCH(
             orderNumber,
             fromStatus: order.status,
             toStatus: target,
-            note:
-              dispatchNote ??
-              `Dispatched — tracking number ${trackingNumber}.`,
+            note: paymentOverrideReason
+              ? `${
+                  dispatchNote ?? `Dispatched — tracking number ${trackingNumber}.`
+                } Sent before full payment: ${paymentOverrideReason}.`
+              : dispatchNote ?? `Dispatched — tracking number ${trackingNumber}.`,
           },
         });
       });
@@ -227,7 +254,7 @@ export async function PATCH(
           success: true,
           order: { orderNumber, status: target, trackingNumber },
           // Recorded for the owner, never shown to the customer.
-          paymentWarning: shouldWarnBeforeDispatch(order.paymentStatus)
+          paymentWarning: requiresDispatchOverride(order.paymentStatus)
             ? `This order is ${paymentStatusLabel(order.paymentStatus).toLowerCase()} — confirm payment was received.`
             : undefined,
         },
@@ -250,6 +277,23 @@ export async function PATCH(
         );
       }
 
+      // The advance leg that matters for money is processing → shipped (the
+      // goods leave). Advancing new_order → processing stays free — picking
+      // and packing can begin while payment is on its way.
+      if (
+        target === "shipped" &&
+        requiresDispatchOverride(order.paymentStatus) &&
+        !paymentOverrideReason
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `This order is ${paymentStatusLabel(order.paymentStatus).toLowerCase()} — record the payment first, or give a reason to send it anyway.`,
+          },
+          { status: 409 }
+        );
+      }
+
       await db.$transaction(async (tx) => {
         await tx.orderProcessing.update({
           where: { orderNumber, status: order.status },
@@ -260,7 +304,11 @@ export async function PATCH(
             orderNumber,
             fromStatus: order.status,
             toStatus: target,
-            note: note ?? `Status advanced to ${target.replaceAll("_", " ")} by the warehouse.`,
+            note: paymentOverrideReason
+              ? `${
+                  note ?? `Status advanced to ${target.replaceAll("_", " ")} by the warehouse.`
+                } Sent before full payment: ${paymentOverrideReason}.`
+              : note ?? `Status advanced to ${target.replaceAll("_", " ")} by the warehouse.`,
           },
         });
       });
@@ -274,10 +322,9 @@ export async function PATCH(
         {
           success: true,
           order: { orderNumber, status: target },
-          // Not a block: dispatch decisions belong to the owner (a trusted
-          // repeat buyer, or COD which pays on arrival). Surfaced so the UI can
-          // say it, and so the honest state of the order travels with the reply.
-          paymentWarning: shouldWarnBeforeDispatch(order.paymentStatus)
+          // Surfaced so the UI can say it, and so the honest state of the
+          // order travels with the reply (the gate itself is enforced above).
+          paymentWarning: requiresDispatchOverride(order.paymentStatus)
             ? `This order is ${paymentStatusLabel(order.paymentStatus).toLowerCase()} — confirm payment was received.`
             : undefined,
         },
@@ -299,73 +346,29 @@ export async function PATCH(
         );
       }
 
-      await db.$transaction(async (tx) => {
-        await tx.orderProcessing.update({
-          where: { orderNumber, status: order.status },
-          data: { status: "cancelled" },
-        });
-        for (const li of order.lineItems) {
-          const existing = await tx.product.findUnique({
-            where: { productId: li.productId },
-          });
-          if (!existing) throw new Error(`Product ${li.productId} no longer exists`);
-
-          if (existing.category === "GRAINS") {
-            const variants = parseProductVariants(existing.variants);
-            const baseVariant = defaultProductVariant(variants);
-            const baseWeightKg =
-              baseVariant?.weightKg ?? storedWeightKg(existing.weight) ?? 1;
-            const lineVariant = variants.find((variant) => variant.label === li.variant);
-            const weightKg = li.variant === "KG" ? 1 : lineVariant?.weightKg ?? baseWeightKg;
-            const restoredKg =
-              (existing.currentStockKg ?? existing.currentStock * baseWeightKg) +
-              li.qty * weightKg;
-            await tx.product.update({
-              where: { productId: li.productId },
-              data: {
-                currentStockKg: restoredKg,
-                currentStock: Math.floor((restoredKg + Number.EPSILON) / baseWeightKg),
-              },
-            });
-            await tx.stockMovement.create({
-              data: {
-                productId: li.productId,
-                delta: li.qty * weightKg,
-                resultingStock: restoredKg,
-                unit: "KG",
-                reason: "cancellation",
-                note: `Restocked from cancelled order ${orderNumber}`,
-                createdBy: "ADMIN",
-              },
-            });
-            continue;
-          }
-
-          const product = await tx.product.update({
-            where: { productId: li.productId },
-            data: { currentStock: { increment: li.qty } },
-          });
-          await tx.stockMovement.create({
-            data: {
-              productId: li.productId,
-              delta: li.qty,
-              resultingStock: product.currentStock,
-              unit: product.unit,
-              reason: "cancellation",
-              note: `Restocked from cancelled order ${orderNumber}`,
-              createdBy: "ADMIN",
-            },
-          });
-        }
-        await tx.orderEvent.create({
-          data: {
-            orderNumber,
-            fromStatus: order.status,
-            toStatus: "cancelled",
-            note: note ?? "Order cancelled by the store — items returned to stock.",
+      // The ONE cancel routine — the same guarded flip + restock + ledger
+      // + public event the expire-unpaid-orders cron uses
+      // (src/lib/order-cancel.ts), pinned on the status the admin saw.
+      const cancelled = await db.$transaction((tx) =>
+        cancelOrderAndRestock(tx, order, {
+          guard: { status: order.status },
+          fromStatus: order.status,
+          eventNote:
+            note ?? "Order cancelled by the store — items returned to stock.",
+          movementNote: `Restocked from cancelled order ${orderNumber}`,
+          createdBy: "ADMIN",
+        })
+      );
+      if (!cancelled) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              "The order changed while you were working — reload and try again.",
           },
-        });
-      });
+          { status: 409 }
+        );
+      }
 
       const customerEmail = parseEmail(order.customerInfo);
       if (customerEmail) {

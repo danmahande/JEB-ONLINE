@@ -11,11 +11,14 @@ import ProductGrid from "@/components/storefront/product-grid";
 import { CartDrawer } from "@/components/storefront/cart-drawer";
 import CartBar from "@/components/storefront/cart-bar";
 import Checkout from "@/components/storefront/checkout";
-import Confirmation from "@/components/storefront/confirmation";
+import Confirmation, {
+  OrderNotFoundPanel,
+} from "@/components/storefront/confirmation";
 import TrackOrder from "@/components/storefront/track-order";
 import Reveal from "@/components/storefront/reveal";
 import Footer from "@/components/storefront/footer";
 import ErrorBoundary from "@/components/error-boundary";
+import { loadLastOrder, saveLastOrder } from "@/lib/last-order";
 import type { PlacedOrder } from "@/lib/types";
 
 type View = "shop" | "checkout" | "confirmation" | "track";
@@ -108,9 +111,19 @@ export default function Storefront() {
   const [query, setQuery] = useSearchQuery();
   
   const [cartOpen, setCartOpen] = useState(false);
-  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const { toast } = useToast();
   const reconciledCatalogLoad = useRef(false);
+
+  // The confirmation must survive a refresh: the placed order is written to
+  // sessionStorage ("jeb-last-order") when it happens, and read back HERE —
+  // in the state initialiser, so the restored confirmation paints on the
+  // first client render instead of flashing the "not found" panel first.
+  // loadLastOrder is guarded (null on the server, in private mode, and for
+  // corrupt records) — the fallback panel still renders when nothing usable
+  // is stored.
+  const [placed, setPlaced] = useState<PlacedOrder | null>(() =>
+    loadLastOrder<PlacedOrder>()
+  );
 
   // Hydration management
   useEffect(() => {
@@ -215,6 +228,7 @@ export default function Storefront() {
           query={query}
           onQuery={setQuery}
           onSearchSubmit={scrollToCatalog}
+          regionLocked={false}
         />
         <main className="flex-1 flex flex-col items-center justify-center p-8">
           <div className="text-center">
@@ -244,6 +258,7 @@ export default function Storefront() {
         query={query}
         onQuery={setQuery}
         onSearchSubmit={scrollToCatalog}
+        regionLocked={view === "checkout"}
       />
 
       <ErrorBoundary>
@@ -363,6 +378,7 @@ export default function Storefront() {
                 regions={regions}
                 onPlaced={(o) => {
                   setPlaced(o);
+                  saveLastOrder(o);
                   setView("confirmation");
                   scrollToTop();
                 }}
@@ -370,14 +386,17 @@ export default function Storefront() {
               />
             )}
 
-            {view === "confirmation" && placed && (
-              <Confirmation
-                order={placed}
-                regions={regions}
-                onContinue={goShop}
-                onTrack={goTrack}
-              />
-            )}
+            {view === "confirmation" &&
+              (placed ? (
+                <Confirmation
+                  order={placed}
+                  regions={regions}
+                  onContinue={goShop}
+                  onTrack={goTrack}
+                />
+              ) : (
+                <OrderNotFoundPanel onContinue={goShop} onTrack={goTrack} />
+              ))}
 
             {view === "track" && <TrackOrder />}
           </div>

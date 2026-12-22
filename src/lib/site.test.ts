@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { normaliseOrigin } from "./site";
+import {
+  PAYMENT_FALLBACK_INSTRUCTIONS,
+  PAYMENT_INSTRUCTIONS,
+  normaliseOrigin,
+  paymentInstructionsFor,
+} from "./site";
 
 // Context: a redeploy failed immediately after NEXT_PUBLIC_SITE_URL was set in
 // the Vercel dashboard. That value is read at BUILD time (layout.tsx uses it as
@@ -80,5 +85,50 @@ describe("normaliseOrigin — what a dashboard field actually receives", () => {
       // Whatever comes back must be usable as `new URL(...)`.
       assert.doesNotThrow(() => new URL(result));
     }
+  });
+});
+
+// Pay-before-dispatch: after placing an order the customer needs the steps
+// for the method they picked. The owner has not filled in the account
+// details yet, so the entries ship EMPTY on purpose — an invented account
+// number is worse than none. The confirmation page and email fall back to
+// "our team will contact you" until then, and callers must be able to tell
+// the two states apart.
+describe("paymentInstructionsFor — owner-editable payment steps", () => {
+  it("returns null for a method with no instructions yet", () => {
+    // every entry ships empty today; null is the "use the fallback" signal
+    for (const method of ["MTN MoMo", "Airtel Money", "M-Pesa", "Bank Transfer"]) {
+      assert.equal(paymentInstructionsFor(method), null, method);
+    }
+  });
+
+  it("returns null for a method outside the owner's list", () => {
+    assert.equal(paymentInstructionsFor("Unknown Future Method"), null);
+    assert.equal(paymentInstructionsFor(""), null);
+  });
+
+  it("reads the steps the owner fills in (the entries are plain strings)", () => {
+    // The record is a mutable object the owner edits in src/lib/site.ts;
+    // prove the lookup honours a filled entry by borrowing the map,
+    // setting one value, and restoring it after.
+    const record = PAYMENT_INSTRUCTIONS;
+    const saved = record["Bank Transfer"];
+    try {
+      record["Bank Transfer"] = "1. Pay to account 12345 at Stanbic.";
+      assert.equal(
+        paymentInstructionsFor("Bank Transfer"),
+        "1. Pay to account 12345 at Stanbic."
+      );
+      // whitespace-only is still "no instructions" — trim decides
+      record["Bank Transfer"] = "   ";
+      assert.equal(paymentInstructionsFor("Bank Transfer"), null);
+    } finally {
+      record["Bank Transfer"] = saved;
+    }
+  });
+
+  it("keeps a fallback line that promises contact, not details", () => {
+    assert.match(PAYMENT_FALLBACK_INSTRUCTIONS, /phone or WhatsApp/);
+    assert.equal(PAYMENT_FALLBACK_INSTRUCTIONS.endsWith("."), true);
   });
 });

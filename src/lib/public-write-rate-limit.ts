@@ -20,8 +20,21 @@ export const PUBLIC_WRITE_RETRY_AFTER_SECONDS = Math.floor(
   PUBLIC_WRITE_WINDOW_MS / 1000
 );
 
+/**
+ * Order placement is more sensitive than a signup, so /api/orders gets its
+ * own, tighter budgets: 5 attempts per IP and 3 per phone number per window.
+ * No payment is taken on the site, so unchecked order placement is a free
+ * way to hold stock.
+ */
+export const ORDER_ATTEMPTS_PER_IP = 5;
+export const ORDER_ATTEMPTS_PER_PHONE = 3;
+
 /** Endpoint namespaces — kept as a union so a typo cannot silently share a bucket. */
-export type PublicWriteScope = "subscribe" | "restock-notify";
+export type PublicWriteScope =
+  | "subscribe"
+  | "restock-notify"
+  | "orders-ip"
+  | "orders-phone";
 
 export function getPublicWriteWindowCutoff(now: Date): Date {
   return new Date(now.getTime() - PUBLIC_WRITE_WINDOW_MS);
@@ -34,8 +47,11 @@ export function isPublicWriteWindowExpired(
   return windowStartedAt.getTime() <= getPublicWriteWindowCutoff(now).getTime();
 }
 
-export function isPublicWriteRateLimited(attempts: number): boolean {
-  return attempts >= PUBLIC_WRITE_MAX_ATTEMPTS;
+export function isPublicWriteRateLimited(
+  attempts: number,
+  maxAttempts: number = PUBLIC_WRITE_MAX_ATTEMPTS
+): boolean {
+  return attempts >= maxAttempts;
 }
 
 export function publicWriteAttemptId(
@@ -79,7 +95,8 @@ export async function consumePublicWriteBudget(
   db: { publicWriteAttempt: PublicWriteAttemptDelegate },
   scope: PublicWriteScope,
   clientIp: string,
-  now: Date
+  now: Date,
+  opts?: { maxAttempts?: number }
 ): Promise<{ limited: boolean; attemptId: string }> {
   const attemptId = publicWriteAttemptId(scope, clientIp);
 
@@ -103,5 +120,8 @@ export async function consumePublicWriteBudget(
     update: { attempts: { increment: 1 } },
   });
 
-  return { limited: isPublicWriteRateLimited(attempt.attempts), attemptId };
+  return {
+    limited: isPublicWriteRateLimited(attempt.attempts, opts?.maxAttempts),
+    attemptId,
+  };
 }

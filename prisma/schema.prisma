@@ -92,7 +92,8 @@ model OrderProcessing {
   customerInfo     String
   /// Order total in USD (base currency)
   totalAmount      Float
-  /// Cash, MTN MoMo, M-Pesa, Airtel Money, Bank Transfer
+  /// MTN MoMo | M-Pesa | Airtel Money | Bank Transfer (legacy rows may hold
+  /// "Cash on Delivery" — retired with the pay-before-dispatch model)
   paymentMethod    String
   /// new_order | processing | shipped | delivered | returned | cancelled
   status           String    @default("new_order")
@@ -132,19 +133,29 @@ model OrderProcessing {
   /// bus_operator | standard
   freightSource    String    @default("standard")
   notes            String?
+  /// Client-generated key (crypto.randomUUID()) — one per checkout attempt.
+  /// A retry with the same key replays the ORIGINAL order instead of
+  /// creating (and double-decrementing stock for) a second one. Unique;
+  /// NULL on rows placed before the key existed.
+  idempotencyKey   String?   @unique
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
   // ---- payment (round 31) ----
-  // This store takes no money on the site; payment is arranged by hand. These
-  // fields are the owner's record of what actually arrived, so "who has paid"
-  // is answerable from the dashboard instead of from memory.
+  // The store takes no money through a gateway: the customer pays the FULL
+  // amount before dispatch (see order-payment.ts). These fields are the
+  // owner's record of what actually arrived, so "who has paid" is
+  // answerable from the dashboard instead of from memory.
   // Derived from PaymentRecord rows inside a transaction — never edited alone.
   /// unpaid | partial | paid
   paymentStatus    String    @default("unpaid")
   paidAt           DateTime?
   /// USD received so far (sum of PaymentRecord.amountUsd)
   paidAmountUsd    Float     @default(0)
+  /// Placement time + PAYMENT_WINDOW_HOURS (24). After it passes, the
+  /// expire-unpaid-orders cron cancels the order and restocks — part-paid
+  /// orders are never auto-cancelled. NULL on legacy rows (never expires).
+  paymentDueAt     DateTime?
 
   payments PaymentRecord[]
 
@@ -275,7 +286,8 @@ model OrderEvent {
 model PaymentRecord {
   id         String   @id @default(cuid())
   orderNumber String
-  /// MTN MoMo | M-Pesa | Airtel Money | Bank Transfer | Cash on Delivery | Other
+  /// MTN MoMo | M-Pesa | Airtel Money | Bank Transfer | Other (legacy rows
+  /// may hold "Cash on Delivery")
   method     String
   /// Transaction / receipt reference quoted by the payer
   reference  String?

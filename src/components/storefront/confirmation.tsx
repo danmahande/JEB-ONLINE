@@ -2,6 +2,12 @@
 
 import { fmt } from "@/lib/format";
 import { useRegion } from "@/lib/store";
+import {
+  PAYMENT_FALLBACK_INSTRUCTIONS,
+  paymentInstructionsFor,
+} from "@/lib/site";
+import { PAYMENT_WINDOW_HOURS } from "@/lib/order-payment";
+import { paymentMethodLabel } from "@/lib/payment-methods";
 import type { PlacedOrder, RegionConfig } from "@/lib/types";
 
 export default function Confirmation({
@@ -18,6 +24,18 @@ export default function Confirmation({
   const active = regions.find((r) => r.region === order.region);
   const regionHasHydrated = useRegion((s) => s.hasHydrated);
   const local = active && regionHasHydrated ? fmt(order.totalAmount, active) : `$${order.totalAmount.toFixed(2)}`;
+
+  /* Pay-before-dispatch: the steps for the chosen method when the owner has
+     filled them in, the honest fallback ("we will contact you") until then.
+     Either way the order number is the payment reference. */
+  const steps = paymentInstructionsFor(order.paymentMethod);
+  const instructionLine = steps
+    ? steps
+    : `${PAYMENT_FALLBACK_INSTRUCTIONS} Use ${order.orderNumber} as your payment reference.`;
+  const dueAt = order.paymentDueAt ? new Date(order.paymentDueAt) : null;
+  const dueLine = dueAt
+    ? `Pay by ${dueAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`
+    : `Pay within ${PAYMENT_WINDOW_HOURS} hours of placing the order`;
 
   return (
     <section className="px-4 md:px-8 py-10 md:py-14" aria-label="Order confirmation">
@@ -49,8 +67,8 @@ export default function Confirmation({
               <span className="text-hush">DISPATCH:</span>{" "}
               <b>{order.operatorName ? `VIA ${order.operatorName.toUpperCase()}` : "STANDARD FREIGHT"}</b>
             </p>
-            <p><span className="text-hush">PAYMENT:</span> <b>{order.paymentMethod}</b></p>
-            <p><span className="text-hush">TOTAL DUE:</span> <b>{local}</b> <span className="text-hush">(${order.totalAmount.toFixed(2)})</span></p>
+            <p><span className="text-hush">PAYMENT:</span> <b>{paymentMethodLabel(order.paymentMethod)}</b></p>
+            <p><span className="text-hush">AMOUNT TO PAY:</span> <b>{local}</b> <span className="text-hush">(${order.totalAmount.toFixed(2)})</span></p>
           </div>
 
           {order.receiverName && (
@@ -58,20 +76,35 @@ export default function Confirmation({
               <p className="ms-label text-hush mb-2">TERMINAL COLLECTION</p>
               <p className="leading-relaxed">
                 <b>{order.receiverName}</b> ({order.receiverPhone}) collects the
-                consignment at the destination bus terminal under the operator&apos;s
-                waybill. They may be asked for ID matching this name.
+                order at the destination bus terminal. They may be asked for ID
+                matching this name.
               </p>
             </div>
           )}
 
-          <div className="p-4 space-y-1.5 text-sm">
-            <p className="ms-label text-hush mb-2">PAYMENT</p>
+          {/* Pay-before-dispatch, stated plainly: the amount, the deadline,
+              the steps. This panel is the customer's single task after the
+              order exists — it must not hide behind a phone call. */}
+          <div className="p-4 space-y-2 text-sm border-b border-line">
+            <p className="ms-label text-hush mb-2">PAY NEXT</p>
             <p className="leading-relaxed">
-              Nothing was charged online. Our team will contact you with payment
-              instructions for <b>{order.paymentMethod}</b>. Quote your order
-              number <b className="whitespace-nowrap">{order.orderNumber}</b> as
-              the payment reference on every transfer.
+              Nothing was charged online. Pay the full amount — <b>{local}</b>{" "}
+              <span className="text-hush">(${order.totalAmount.toFixed(2)})</span> —{" "}
+              with <b>{paymentMethodLabel(order.paymentMethod)}</b>.{" "}
+              <b>{dueLine}</b> to keep your order; after that it is cancelled
+              and the goods go back to stock.
             </p>
+            <p className="leading-relaxed">{instructionLine}</p>
+            {order.email === null || order.email === "" ? (
+              <p className="leading-relaxed text-hush">
+                No email was given, so keep your order number safe — our team
+                will call you about payment.
+              </p>
+            ) : (
+              <p className="leading-relaxed text-hush">
+                A copy of these steps was emailed to {order.email}.
+              </p>
+            )}
           </div>
 
           <div className="p-4 space-y-1.5 text-sm border-t border-line">
@@ -101,18 +134,63 @@ export default function Confirmation({
         </div>
 
         <div className="flex flex-wrap gap-2 mt-8">
-          <button onClick={onTrack} className="ms-label bg-brand text-white px-8 py-4 hover:bg-brand-dark transition-colors">
+          <button onClick={onTrack} className="ms-label bg-brand text-white min-h-11 px-8 py-4 hover:bg-brand-dark transition-colors">
             TRACK THIS ORDER →
           </button>
-          <button onClick={onContinue} className="ms-label border border-line bg-white px-8 py-4 hover:bg-ink hover:text-white transition-colors">
+          <button onClick={onContinue} className="ms-label border border-line bg-white min-h-11 px-8 py-4 hover:bg-ink hover:text-white transition-colors">
             CONTINUE SHOPPING
           </button>
         </div>
 
         <p className="ms-label text-hush mt-6 leading-relaxed">
           YOUR ORDER IS CONFIRMED AS “{order.status.toUpperCase()}” — OUR WAREHOUSE
-          TEAM PICKS, PACKS AND DISPATCHES FROM HERE.
+          TEAM PICKS AND PACKS IT, AND IT IS DISPATCHED WHEN YOUR PAYMENT ARRIVES.
         </p>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Friendly "we could not find your order" panel — shown when the
+ * confirmation view is opened without the order in memory AND without the
+ * jeb-last-order record in this tab (a refresh on another device, a cleared
+ * tab, or a deep link). Before this existed the view rendered nothing at
+ * all, right after a customer had committed to pay.
+ */
+export function OrderNotFoundPanel({
+  onContinue,
+  onTrack,
+}: {
+  onContinue: () => void;
+  onTrack: () => void;
+}) {
+  return (
+    <section className="px-4 md:px-8 py-16" aria-label="Order not found">
+      <div className="mx-auto max-w-xl rounded-lg border border-line bg-white p-6 md:p-8 text-center">
+        <h2 className="ms-display mb-3 text-2xl normal-case">We can&apos;t find your order on this device</h2>
+        <p className="mb-2 text-sm leading-relaxed text-hush">
+          This page shows the order you just placed in this tab. If you placed
+          an order, it is safe — nothing is lost.
+        </p>
+        <p className="mb-6 text-sm leading-relaxed text-hush">
+          Check the SMS or email we sent you, or track it with your order
+          number (it starts with DS) or your phone number.
+        </p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <button
+            onClick={onTrack}
+            className="ms-label bg-brand text-white min-h-11 px-8 py-4 hover:bg-brand-dark transition-colors"
+          >
+            TRACK MY ORDER →
+          </button>
+          <button
+            onClick={onContinue}
+            className="ms-label border border-line bg-white min-h-11 px-8 py-4 hover:bg-ink hover:text-white transition-colors"
+          >
+            CONTINUE SHOPPING
+          </button>
+        </div>
       </div>
     </section>
   );

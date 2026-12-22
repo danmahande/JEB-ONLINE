@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  ORDER_ATTEMPTS_PER_IP,
+  ORDER_ATTEMPTS_PER_PHONE,
   PUBLIC_WRITE_MAX_ATTEMPTS,
   PUBLIC_WRITE_RETRY_AFTER_SECONDS,
   PUBLIC_WRITE_WINDOW_MS,
@@ -23,6 +25,20 @@ describe("public write throttle policy", () => {
     assert.equal(isPublicWriteRateLimited(PUBLIC_WRITE_MAX_ATTEMPTS - 1), false);
     assert.equal(isPublicWriteRateLimited(PUBLIC_WRITE_MAX_ATTEMPTS), true);
     assert.equal(isPublicWriteRateLimited(PUBLIC_WRITE_MAX_ATTEMPTS + 5), true);
+  });
+
+  it("tightens to the order budgets when the caller passes them", () => {
+    // Order placement holds stock for 24 hours, so it gets its own, tighter
+    // budgets (5/IP, 3/phone) instead of the generic 10.
+    assert.equal(ORDER_ATTEMPTS_PER_IP, 5);
+    assert.equal(ORDER_ATTEMPTS_PER_PHONE, 3);
+    assert.equal(isPublicWriteRateLimited(4, ORDER_ATTEMPTS_PER_IP), false);
+    assert.equal(isPublicWriteRateLimited(5, ORDER_ATTEMPTS_PER_IP), true);
+    assert.equal(isPublicWriteRateLimited(2, ORDER_ATTEMPTS_PER_PHONE), false);
+    assert.equal(isPublicWriteRateLimited(3, ORDER_ATTEMPTS_PER_PHONE), true);
+    // the generic default is unchanged
+    assert.equal(isPublicWriteRateLimited(6), false);
+    assert.equal(isPublicWriteRateLimited(10), true);
   });
 
   it("advertises a Retry-After consistent with the window", () => {
@@ -173,6 +189,54 @@ describe("consumePublicWriteBudget", () => {
     );
     assert.equal(
       (await consumePublicWriteBudget(db, "subscribe", "2.2.2.2", now)).limited,
+      false
+    );
+  });
+
+  it("enforces the tighter order budgets and keeps IP and phone apart", async () => {
+    // The two order buckets are keyed differently (raw hashed IP vs the
+    // NORMALISED phone), so exhausting one must not touch the other — a
+    // shared office NAT must not block a single handset, and one handset
+    // spamming must not block the office.
+    const db = fakeDb();
+    const now = new Date("2026-10-07T12:00:00.000Z");
+    const ip = "203.0.113.9";
+    const phone = "+256772123456";
+
+    // phone budget: 3rd attempt in one window is refused
+    assert.equal(
+      (await consumePublicWriteBudget(db, "orders-phone", phone, now, { maxAttempts: ORDER_ATTEMPTS_PER_PHONE })).limited,
+      false
+    );
+    assert.equal(
+      (await consumePublicWriteBudget(db, "orders-phone", phone, now, { maxAttempts: ORDER_ATTEMPTS_PER_PHONE })).limited,
+      false
+    );
+    assert.equal(
+      (await consumePublicWriteBudget(db, "orders-phone", phone, now, { maxAttempts: ORDER_ATTEMPTS_PER_PHONE })).limited,
+      true
+    );
+    // a different phone on the same device is unaffected
+    assert.equal(
+      (await consumePublicWriteBudget(db, "orders-phone", "+256772999999", now, { maxAttempts: ORDER_ATTEMPTS_PER_PHONE })).limited,
+      false
+    );
+
+    // ip budget: 5th attempt in one window is refused
+    for (let i = 0; i < ORDER_ATTEMPTS_PER_IP - 1; i += 1) {
+      assert.equal(
+        (await consumePublicWriteBudget(db, "orders-ip", ip, now, { maxAttempts: ORDER_ATTEMPTS_PER_IP })).limited,
+        false
+      );
+    }
+    assert.equal(
+      (await consumePublicWriteBudget(db, "orders-ip", ip, now, { maxAttempts: ORDER_ATTEMPTS_PER_IP })).limited,
+      true
+    );
+    // the exhausted IP bucket never touched the phone bucket and vice versa
+    assert.equal(
+      publicWriteAttemptId("orders-ip", ip) ===
+        publicWriteAttemptId("orders-phone", phone),
       false
     );
   });

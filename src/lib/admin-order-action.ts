@@ -26,12 +26,19 @@ export type OrderActionInput = {
   trackingNumber?: string;
   /** The note typed inside the dispatch form. */
   dispatchNote?: string;
+  /**
+   * Why an unpaid / part-paid order is being sent anyway. Required by the
+   * order API for advance-to-shipped and dispatch while money is
+   * outstanding; recorded with the order event.
+   */
+  paymentOverrideReason?: string;
 };
 
 export type OrderActionBody = {
   action: OrderAction;
   note?: string;
   trackingNumber?: string;
+  paymentOverrideReason?: string;
 };
 
 function trimmed(value: string | undefined): string | undefined {
@@ -50,6 +57,7 @@ export function buildOrderActionBody(
   if (action === "dispatch") {
     const trackingNumber = trimmed(input.trackingNumber);
     const note = trimmed(input.dispatchNote);
+    const paymentOverrideReason = trimmed(input.paymentOverrideReason);
     // Keys are omitted rather than set to undefined, so the returned object is
     // exactly what goes over the wire (JSON.stringify drops undefined, which
     // otherwise makes the object and the payload disagree).
@@ -57,6 +65,7 @@ export function buildOrderActionBody(
       action,
       ...(trackingNumber ? { trackingNumber } : {}),
       ...(note ? { note } : {}),
+      ...(paymentOverrideReason ? { paymentOverrideReason } : {}),
     };
   }
 
@@ -66,7 +75,18 @@ export function buildOrderActionBody(
   }
 
   // advance + cancel: status transitions only. A note sitting in the box is not
-  // an instruction to publish it.
+  // an instruction to publish it. The payment override reason is the one
+  // deliberate exception, and only for advance — advance-to-shipped on an
+  // unpaid order must carry the owner's typed reason or the API refuses the
+  // transition. Cancel never needs one: cancelling an unpaid order is the
+  // normal, encouraged outcome.
+  if (action === "advance") {
+    const paymentOverrideReason = trimmed(input.paymentOverrideReason);
+    return {
+      action,
+      ...(paymentOverrideReason ? { paymentOverrideReason } : {}),
+    };
+  }
   return { action };
 }
 

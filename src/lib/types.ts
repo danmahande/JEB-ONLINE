@@ -119,6 +119,10 @@ export interface PlacedOrder {
   freightSource: string;
   receiverName: string | null;
   receiverPhone: string | null;
+  /** Whether a confirmation email was sent (null = no email given). */
+  email?: string | null;
+  /** Placement + 24h — "Pay within 24 hours to keep your order". */
+  paymentDueAt?: string | null;
 }
 
 export interface TrackedOrder {
@@ -136,6 +140,9 @@ export interface TrackedOrder {
   /** Round 27 — dispatch carrier shown on the tracking rail (name only, no tariff detail) */
   operatorName?: string | null;
   freightSource?: string;
+  /** Pay-before-dispatch: the buyer's own payment state + deadline. */
+  paymentStatus?: string;
+  paymentDueAt?: string | null;
 }
 
 export interface OrderLine {

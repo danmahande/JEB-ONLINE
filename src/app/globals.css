@@ -1060,7 +1060,9 @@ body {
 
 .ms-hsearch {
   align-items: center;
-  height: 38px;
+  /* 44px: a thumb-sized touch channel for first-time buyers on phones
+     (the old 38px sat under every mobile-touch guideline) */
+  height: 44px;
   padding-left: 6px;
   border: 1px solid var(--color-line);
   border-radius: 6px;
@@ -1116,12 +1118,13 @@ body {
 }
 
 /* GO key — a machined key set into the channel's right end.
-   Doubled class specificity so it re-sizes .ms-key cleanly. */
+   Doubled class specificity so it re-sizes .ms-key cleanly. 38px inside
+   the 44px channel: near-thumb-size without eating the input well. */
 .ms-hsearch .ms-hsearch-key {
   flex: 0 0 auto;
-  height: 28px;
+  height: 38px;
   margin-right: 3px;
-  padding: 0 13px;
+  padding: 0 16px;
   font-size: 11px;
   letter-spacing: 0.08em;
 }

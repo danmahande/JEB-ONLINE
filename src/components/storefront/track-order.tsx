@@ -1,7 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { ORDER_STAGES, type OrderEvent, type OrderLine, type TrackedOrder } from "@/lib/types";
+import {
+  ORDER_STAGES,
+  type OrderEvent,
+  type OrderLine,
+  type TrackedOrder,
+} from "@/lib/types";
+import {
+  PAYMENT_WINDOW_HOURS,
+  paymentStatusLabel,
+} from "@/lib/order-payment";
+import { paymentMethodLabel } from "@/lib/payment-methods";
 
 export default function TrackOrder() {
   const [query, setQuery] = useState("");
@@ -91,6 +101,42 @@ export default function TrackOrder() {
               </div>
             </div>
 
+            {/* pay-before-dispatch banner — the buyer's own tracking page
+                is where “awaiting payment” is most useful: it names the
+                amount and the deadline in plain words. */}
+            {order.paymentStatus && order.paymentStatus !== "paid" && order.status !== "cancelled" && order.status !== "returned" && (
+              <div className="p-5 border-b border-line bg-brand/5">
+                <p className="text-sm font-bold text-ink">
+                  {order.paymentStatus === "unpaid"
+                    ? "Payment not received yet"
+                    : "Part payment received"}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-hush">
+                  {order.paymentStatus === "unpaid" ? (
+                    <>
+                      Pay the full amount (
+                      <b className="text-ink">${order.totalAmount.toFixed(2)}</b>
+                      {order.currency !== "USD" && order.fxRate && (
+                        <> ≈ {order.currency} {Math.round(order.totalAmount * order.fxRate).toLocaleString()}</>
+                      )}
+                      ) with {paymentMethodLabel(order.paymentMethod)}
+                      {order.paymentDueAt
+                        ? ` by ${new Date(order.paymentDueAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`
+                        : ` within ${PAYMENT_WINDOW_HOURS} hours of placing the order`}
+                      . After that the order is cancelled and the goods go back to stock.
+                    </>
+                  ) : (
+                    <>
+                      Status: {paymentStatusLabel(order.paymentStatus)} — our team
+                      will call you about the remaining balance.
+                    </>
+                  )}{" "}
+                  Use <b className="text-ink">{order.orderNumber}</b> as your
+                  payment reference.
+                </p>
+              </div>
+            )}
+
             {/* timeline */}
             <div className="p-5 border-b border-line">
               <div className="relative">
@@ -157,7 +203,7 @@ export default function TrackOrder() {
               </div>
               <div className="p-5 space-y-1.5">
                 <p className="ms-label text-hush mb-2">PAYMENT</p>
-                <p className="text-sm"><b>METHOD:</b> {order.paymentMethod}</p>
+                <p className="text-sm"><b>METHOD:</b> {paymentMethodLabel(order.paymentMethod)}</p>
                 <p className="text-sm">
                   <b>TOTAL:</b> ${order.totalAmount.toFixed(2)}
                   {order.currency !== "USD" && order.fxRate && (

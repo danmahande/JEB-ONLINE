@@ -17,10 +17,41 @@ import {
 import { MINIMUM_ORDER_WEIGHT_KG } from "@/lib/format";
 import { getCustomerSession } from "@/lib/admin-auth";
 import { prismaErrorCode } from "@/lib/prisma-error";
+import { clientIpFromHeaders } from "@/lib/client-ip";
+import {
+  ORDER_ATTEMPTS_PER_IP,
+  ORDER_ATTEMPTS_PER_PHONE,
+  PUBLIC_WRITE_RETRY_AFTER_SECONDS,
+  consumePublicWriteBudget,
+} from "@/lib/public-write-rate-limit";
+import {
+  normalizeIdempotencyKey,
+  validateOrderRequest,
+} from "@/lib/order-request";
+import {
+  CUSTOMER_CALLING_CODE,
+  REGION_CALLING_CODES,
+  normalizePhone,
+} from "@/lib/phone";
+import { paymentDueAtFromPlacement } from "@/lib/order-payment";
 
 type CartLine = { productId: string; variantLabel?: string; qty: number };
 
 class StockConflictError extends Error {}
+
+/** Plain 429 for an over-eager device — the checkout toast shows it verbatim. */
+function tooManyOrdersResponse() {
+  return NextResponse.json(
+    {
+      success: false,
+      error: "Too many orders from this device. Please wait a few minutes or call us.",
+    },
+    {
+      status: 429,
+      headers: { "Retry-After": String(PUBLIC_WRITE_RETRY_AFTER_SECONDS) },
+    }
+  );
+}
 
 /**
  * GET /api/orders?orderNumber=DS100001
@@ -32,6 +63,10 @@ class StockConflictError extends Error {}
  * | address), customerName, customerId, notes and account linkage are no
  * longer readable by anonymous callers. The tracking UI never displayed
  * these — the leak was response-only.
+ *
+ * paymentStatus / paymentDueAt joined the whitelist with the
+ * pay-before-dispatch model: the buyer's own tracking page tells them
+ * "Awaiting payment" and the 24-hour deadline. Neither is third-party PII.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -66,6 +101,8 @@ export async function GET(req: NextRequest) {
       status: order.status,
       totalAmount: order.totalAmount,
       paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
+      paymentDueAt: order.paymentDueAt,
       currency: order.currency,
       fxRate: order.fxRate,
       region: order.region,
@@ -112,9 +149,18 @@ export async function GET(req: NextRequest) {
  * Creates an order in upstream-ERP-compatible shape:
  *  - OrderProcessing (orderNumber "DS100001" convention, trackingNumber)
  *  - OrderLineItem rows
- *  - Customer upsert (by phone contact, per ERP behavior)
+ *  - Customer upsert (by phone contact, per ERP behavior — the phone is
+ *    normalised through src/lib/phone.ts first so every shape a buyer
+ *    types lands on the same stored number)
  *  - Stock decrement inside a transaction
  * Pricing is recomputed server-side from the catalog — client cart is never trusted.
+ *
+ * Abuse limits (no payment is taken on the site, so unchecked order
+ * placement is a free way to hold stock): 5 attempts per IP and 3 per phone
+ * number per 10 minutes, plus an idempotency key so a retry after a dropped
+ * connection replays the original order instead of double-decrementing
+ * stock. Cash on Delivery is no longer accepted — customers pay the full
+ * amount before dispatch.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -132,6 +178,7 @@ export async function POST(req: NextRequest) {
       receiverName, // Round 27 — person collecting at the destination bus terminal
       receiverPhone,
       operatorId, // BusOperator id — required when the region is served by operators
+      idempotencyKey: rawIdempotencyKey, // one per checkout attempt (crypto.randomUUID())
       cart, // CartLine[]
     } = body as {
       customerName?: string;
@@ -145,38 +192,80 @@ export async function POST(req: NextRequest) {
       receiverName?: string;
       receiverPhone?: string;
       operatorId?: string;
+      idempotencyKey?: string;
       cart?: CartLine[];
     };
 
-    // ---------- validation ----------
-    if (!customerName?.trim() || !contact?.trim()) {
+    // ---------- throttle: 5 order attempts per IP per 10 minutes ----------
+    const ipThrottle = await consumePublicWriteBudget(
+      db,
+      "orders-ip",
+      clientIpFromHeaders(req.headers),
+      new Date(),
+      { maxAttempts: ORDER_ATTEMPTS_PER_IP }
+    );
+    if (ipThrottle.limited) return tooManyOrdersResponse();
+
+    // ---------- request shape (pure, tested in order-request.test.ts) ----------
+    const shape = validateOrderRequest(body);
+    if (!shape.ok) {
       return NextResponse.json(
-        { success: false, error: "Customer name and phone contact are required" },
+        { success: false, error: shape.error },
         { status: 400 }
       );
     }
-    if (!country) {
+    // validateOrderRequest guarantees these are non-empty strings; the
+    // locals keep that narrowing for the rest of the handler.
+    const countryValue = (country ?? "").trim();
+    const paymentMethodValue = (paymentMethod ?? "").trim();
+    const customerNameTrimmed = (customerName ?? "").trim();
+
+    // ---------- phone normalisation (customers match on the same number) ----------
+    const customerPhone = normalizePhone(
+      contact ?? "",
+      CUSTOMER_CALLING_CODE
+    );
+    if (!customerPhone.ok) {
       return NextResponse.json(
-        { success: false, error: "Destination country is required" },
+        {
+          success: false,
+          error: "Enter a valid phone number, for example 0772 123 456",
+        },
         { status: 400 }
       );
     }
-    if (!paymentMethod?.trim()) {
-      return NextResponse.json(
-        { success: false, error: "Payment method is required" },
-        { status: 400 }
-      );
-    }
-    if (!Array.isArray(cart) || cart.length === 0) {
-      return NextResponse.json(
-        { success: false, error: "Cart is empty" },
-        { status: 400 }
-      );
+
+    // ---------- throttle: 3 order attempts per phone per 10 minutes ----------
+    const phoneThrottle = await consumePublicWriteBudget(
+      db,
+      "orders-phone",
+      customerPhone.value,
+      new Date(),
+      { maxAttempts: ORDER_ATTEMPTS_PER_PHONE }
+    );
+    if (phoneThrottle.limited) return tooManyOrdersResponse();
+
+    const idempotencyKey = normalizeIdempotencyKey(rawIdempotencyKey);
+
+    // ---------- idempotent replay ----------
+    // A retry of the same checkout attempt (dropped connection, double tap)
+    // must return the order that already exists, not a second one.
+    if (idempotencyKey) {
+      const existing = await db.orderProcessing.findUnique({
+        where: { idempotencyKey },
+        include: { lineItems: true },
+      });
+      if (existing) {
+        const regionCfg = await db.regionConfig.findUnique({
+          where: { region: existing.region },
+        });
+        if (regionCfg) return replayedOrderResponse(existing, regionCfg);
+      }
     }
 
     // Convert with the freshest stored rate (refreshed upstream, TTL-gated).
     await refreshFxRatesIfStale();
-    const regionCfg = await db.regionConfig.findUnique({ where: { region: country } });
+    const regionCfg = await db.regionConfig.findUnique({ where: { region: countryValue } });
     if (!regionCfg) {
       return NextResponse.json(
         { success: false, error: "Unsupported destination" },
@@ -186,13 +275,13 @@ export async function POST(req: NextRequest) {
 
     // ---------- bus cargo operator (Round 27) ----------
     // Regions with an active operator fleet MUST be shipped via one of them —
-    // freight is quoted from the chosen operator's tariff, the consignment is
-    // booked under that operator's waybill, and a receiver must be named for
-    // terminal collection. INTL (and any region whose fleet is deactivated)
-    // keeps the standard forwarder math. The operator is resolved SERVER-SIDE
-    // from the catalog: the client sends an id, never money.
+    // freight is quoted from the chosen operator's tariff, the goods are
+    // booked under a receipt in that operator's name, and a receiver must be
+    // named for terminal collection. INTL (and any region whose fleet is
+    // deactivated) keeps the standard delivery math. The operator is resolved
+    // SERVER-SIDE from the catalog: the client sends an id, never money.
     const activeOperators = await db.busOperator.findMany({
-      where: { regionCode: country, isActive: true },
+      where: { regionCode: countryValue, isActive: true },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     });
 
@@ -212,7 +301,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             success: false,
-            error: `The selected bus operator does not serve ${regionCfg.countryName} — pick one from the list.`,
+            error: `The selected bus company does not serve ${regionCfg.countryName} — pick one from the list.`,
           },
           { status: 400 }
         );
@@ -221,12 +310,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "Select a bus cargo operator for this destination.",
+          error: "Select a bus company for this destination.",
         },
         { status: 400 }
       );
     }
 
+    let receiverPhoneValue: string | null = null;
     if (selectedOperator) {
       if (!receiverName?.trim() || !receiverPhone?.trim()) {
         return NextResponse.json(
@@ -238,12 +328,22 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      if (receiverName.trim().length > 80 || receiverPhone.trim().length > 40) {
+      // Receiver phones are local to the DESTINATION country.
+      const receiverCheck = normalizePhone(
+        receiverPhone,
+        REGION_CALLING_CODES[countryValue] ?? CUSTOMER_CALLING_CODE
+      );
+      if (!receiverCheck.ok) {
         return NextResponse.json(
-          { success: false, error: "Receiver name or phone is too long." },
+          {
+            success: false,
+            error:
+              "Enter a valid phone number for the person collecting, for example 0772 123 456",
+          },
           { status: 400 }
         );
       }
+      receiverPhoneValue = receiverCheck.value;
     }
 
     // ---------- server-side pricing ----------
@@ -265,7 +365,7 @@ export async function POST(req: NextRequest) {
     const resolved: Resolved[] = [];
     const insufficient: string[] = [];
 
-    for (const line of cart) {
+    for (const line of cart!) {
       if (!line?.productId || !Number.isFinite(line.qty) || line.qty <= 0) continue;
       const qty = Math.floor(line.qty);
       const p = await db.product.findUnique({ where: { productId: line.productId } });
@@ -364,7 +464,7 @@ export async function POST(req: NextRequest) {
       .reduce((s, l) => s + subtotal * l.rate, 0);
     const dutyAmount = subtotal * regionCfg.dutyRate;
     const vatAmount = (subtotal + dutyAmount + leviesInVatBase) * regionCfg.vatRate;
-    // Freight: bus operator tariff (per-kg with a per-consignment minimum)
+    // Delivery: bus company tariff (per-kg with a per-consignment minimum)
     // when an operator is chosen; the standard region math otherwise.
     const shippingAmount = selectedOperator
       ? Math.max(
@@ -374,8 +474,8 @@ export async function POST(req: NextRequest) {
       : regionCfg.shippingBase + totalWeightKg * regionCfg.shippingPerKg;
     const totalAmount = subtotal + dutyAmount + leviesAmount + vatAmount + shippingAmount;
 
-    const customerNameValue = customerName.trim();
-    const contactValue = contact.trim();
+    const customerNameValue = customerNameTrimmed;
+    const contactValue = customerPhone.value;
     const customerInfo = [
       customerNameValue,
       contactValue,
@@ -419,7 +519,7 @@ export async function POST(req: NextRequest) {
               totalOrderValue: existing.totalOrderValue + totalAmount,
               address: address?.trim() || existing.address,
               email: email?.trim() || existing.email,
-              country: country,
+              country: countryValue,
             },
           });
           customerId = existing.customerId;
@@ -431,7 +531,7 @@ export async function POST(req: NextRequest) {
               contact: baseContact,
               email: email?.trim() || null,
               address: [address?.trim(), city?.trim()].filter(Boolean).join(", ") || null,
-              country: country,
+              country: countryValue,
               createdBy: "STOREFRONT",
               totalOrders: 1,
               totalOrderValue: totalAmount,
@@ -448,20 +548,20 @@ export async function POST(req: NextRequest) {
             customerName: customerNameValue,
             customerInfo,
             totalAmount: Math.round(totalAmount * 100) / 100,
-            paymentMethod,
+            paymentMethod: paymentMethodValue,
             status: "new_order",
             trackingNumber,
             createdBy: "STOREFRONT",
             currency: regionCfg.currency,
             fxRate: regionCfg.rateToUsd,
-            region: country,
+            region: countryValue,
             destination: regionCfg.countryName,
             dutyAmount: Math.round(dutyAmount * 100) / 100,
             vatAmount: Math.round(vatAmount * 100) / 100,
             shippingAmount: Math.round(shippingAmount * 100) / 100,
             totalWeightKg: Math.round(totalWeightKg * 100) / 100,
             receiverName: selectedOperator ? receiverName!.trim() : null,
-            receiverPhone: selectedOperator ? receiverPhone!.trim() : null,
+            receiverPhone: selectedOperator ? receiverPhoneValue : null,
             operatorName: selectedOperator ? selectedOperator.name : null,
             operatorRatePerKg: selectedOperator
               ? selectedOperator.cargoRatePerKg
@@ -472,6 +572,10 @@ export async function POST(req: NextRequest) {
             freightSource: selectedOperator ? "bus_operator" : "standard",
             notes: notes?.trim() || null,
             customerAccountId: customerSession?.user.id ?? null,
+            idempotencyKey,
+            // Stock is taken at placement — the 24-hour deadline is what
+            // keeps an unpaid order from holding it forever.
+            paymentDueAt: paymentDueAtFromPlacement(now),
             lineItems: {
               create: resolved.map((l) => ({
                 orderNumber,
@@ -547,14 +651,31 @@ export async function POST(req: NextRequest) {
         created = await createOrderAttempt();
         break;
       } catch (error) {
-        // orderNumber and orderId are both @unique and both derive from the
-        // same sequence — a P2002 on either means another checkout claimed it.
-        // (R22 auditor repair: instanceof failed under the production bundle —
-        // see src/lib/prisma-error.ts — so the retry below never fired.)
         const target =
           typeof error === "object" && error !== null
             ? (error as { meta?: { target?: unknown } }).meta?.target
             : undefined;
+        // Same-key race: another request carrying this idempotency key won
+        // the create (unique index) — hand back its order instead of
+        // surfacing a 500. This is what makes "tap Place order again" safe.
+        if (
+          idempotencyKey &&
+          prismaErrorCode(error) === "P2002" &&
+          Array.isArray(target) &&
+          target.includes("idempotencyKey")
+        ) {
+          const winner = await db.orderProcessing.findUnique({
+            where: { idempotencyKey },
+            include: { lineItems: true },
+          });
+          if (winner) return replayedOrderResponse(winner, regionCfg);
+          // The winner row vanished (rolled back?) — fall through and let
+          // the attempt retry, the key is free again.
+        }
+        // orderNumber and orderId are both @unique and both derive from the
+        // same sequence — a P2002 on either means another checkout claimed it.
+        // (R22 auditor repair: instanceof failed under the production bundle —
+        // see src/lib/prisma-error.ts — so the retry below never fired.)
         const isSequenceConflict =
           prismaErrorCode(error) === "P2002" &&
           Array.isArray(target) &&
@@ -563,7 +684,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // ---------- emails (Round 26) ----------
+    // ---------- emails ----------
     // Awaited but individually failure-isolated: a dead mail provider adds
     // at most ~1s and never fails a placed order. Without RESEND_API_KEY
     // both sends are logged to the server console instead (log-only mode).
@@ -574,6 +695,7 @@ export async function POST(req: NextRequest) {
       totalAmount: created.totalAmount,
       paymentMethod: created.paymentMethod,
       destination: created.destination,
+      paymentDueAt: created.paymentDueAt,
       items: resolved.map((l) => ({
         productName: l.productName,
         variant: l.variant,
@@ -614,8 +736,8 @@ export async function POST(req: NextRequest) {
           totalWeightKg: created.totalWeightKg,
           paymentMethod: created.paymentMethod,
           // Effective transit window: the operator's own tariff window when a
-          // bus operator carries the consignment, the region's structured
-          // window next, the seeded string last.
+          // bus company carries the goods, the region's structured window
+          // next, the seeded string last.
           etaDays: selectedOperator
             ? `${selectedOperator.transitDaysMin}-${selectedOperator.transitDaysMax} DAYS`
             : regionCfg.etaDays,
@@ -623,6 +745,10 @@ export async function POST(req: NextRequest) {
           freightSource: created.freightSource,
           receiverName: created.receiverName,
           receiverPhone: created.receiverPhone,
+          // The confirmation panel needs to know whether an email was given
+          // (it shows the "keep your order number" line when none was).
+          email: email?.trim() || null,
+          paymentDueAt: created.paymentDueAt,
         },
       },
       { status: 201 }
@@ -640,4 +766,99 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+/**
+ * The stored fields the replay response needs (a Prisma order row with its
+ * line items satisfies this structurally).
+ */
+type ReplayableOrder = {
+  orderId: string;
+  orderNumber: string;
+  trackingNumber: string | null;
+  status: string;
+  totalAmount: number;
+  currency: string;
+  fxRate: number;
+  region: string;
+  destination: string | null;
+  dutyAmount: number;
+  vatAmount: number;
+  shippingAmount: number;
+  totalWeightKg: number;
+  paymentMethod: string;
+  operatorName: string | null;
+  freightSource: string;
+  receiverName: string | null;
+  receiverPhone: string | null;
+  paymentDueAt: Date | null;
+  customerId: string;
+  lineItems: { lineTotal: number }[];
+};
+
+/**
+ * Rebuild the SUCCESS response for an order that already exists (idempotent
+ * replay) — same shape and 201 status as a fresh create, so the client's
+ * confirmation flow cannot tell the difference. Subtotal and levy lines are
+ * recomputed from the stored line items and the CURRENT region config;
+ * those fields are display-only and were never persisted.
+ */
+async function replayedOrderResponse(
+  order: ReplayableOrder,
+  regionCfg: { region: string; etaDays: string }
+): Promise<NextResponse> {
+  const [customer, operator] = await Promise.all([
+    db.customer.findUnique({
+      where: { customerId: order.customerId },
+      select: { email: true },
+    }),
+    order.operatorName
+      ? db.busOperator.findFirst({
+          where: { regionCode: order.region, name: order.operatorName },
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const subtotal = order.lineItems.reduce((s, li) => s + li.lineTotal, 0);
+  const levyLines = leviesFor(regionCfg.region).map((l) => ({
+    code: l.code,
+    rate: l.rate,
+    amount: Math.round(subtotal * l.rate * 100) / 100,
+  }));
+  const leviesAmount = levyLines.reduce((s, l) => s + l.amount, 0);
+
+  return NextResponse.json(
+    {
+      success: true,
+      order: {
+        orderId: order.orderId,
+        orderNumber: order.orderNumber,
+        trackingNumber: order.trackingNumber,
+        status: order.status,
+        totalAmount: order.totalAmount,
+        currency: order.currency,
+        fxRate: order.fxRate,
+        region: order.region,
+        destination: order.destination,
+        subtotal: Math.round(subtotal * 100) / 100,
+        dutyAmount: order.dutyAmount,
+        leviesAmount: Math.round(leviesAmount * 100) / 100,
+        levyLines,
+        vatAmount: order.vatAmount,
+        shippingAmount: order.shippingAmount,
+        totalWeightKg: order.totalWeightKg,
+        paymentMethod: order.paymentMethod,
+        etaDays: operator
+          ? `${operator.transitDaysMin}-${operator.transitDaysMax} DAYS`
+          : regionCfg.etaDays,
+        operatorName: order.operatorName,
+        freightSource: order.freightSource,
+        receiverName: order.receiverName,
+        receiverPhone: order.receiverPhone,
+        email: customer?.email ?? null,
+        paymentDueAt: order.paymentDueAt,
+      },
+    },
+    { status: 201 }
+  );
 }

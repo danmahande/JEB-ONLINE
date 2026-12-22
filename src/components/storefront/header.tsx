@@ -6,7 +6,7 @@ import { signOut } from "next-auth/react";
 import { useCart, useRegion } from "@/lib/store";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import type { RegionConfig } from "@/lib/types";
 
 /* Owner-directed restoration (Round 23): the navy ticker strip above the
@@ -87,6 +87,7 @@ export default function Header({
   query,
   onQuery,
   onSearchSubmit,
+  regionLocked = false,
 }: {
   regions: RegionConfig[];
   onNavigate: (view: "shop" | "track") => void;
@@ -94,9 +95,17 @@ export default function Header({
   query: string;
   onQuery: (q: string) => void;
   onSearchSubmit?: () => void;
+  /* True while the customer is in checkout: the region (and with it the
+     destination country, freight and currency) is part of the order being
+     placed, so the selector is locked instead of silently re-pricing a
+     half-filled form. */
+  regionLocked?: boolean;
 }) {
   const pathname = usePathname();
-  const cartCount = useCart((s) => s.lines.reduce((sum, l) => sum + l.qty, 0));
+  /* The badge counts LINES, not quantity: a grain line's qty IS kilograms
+     ("50" next to one sack of rice reads as 50 items), so the honest count
+     of “what is in the cart” is the number of distinct lines. */
+  const cartLines = useCart((s) => s.lines);
   const region = useRegion((s) => s.region || '');
   const setRegion = useRegion((s) => s.setRegion);
   const hydrated = useRegion((s) => s.hasHydrated);
@@ -219,36 +228,68 @@ export default function Header({
               before the CART, which keeps the extreme right; the extra ml-8
               opens the space between the two (owner-directed, Round 24) */}
           <div className="flex items-center gap-4">
-            {/* Region selector */}
-            <div className="relative">
-              <select
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                className="ms-label appearance-none bg-transparent py-1.5 pl-3 pr-8 text-ink"
-              >
-                {regions.map((r) => (
-                  <option key={r.region} value={r.region}>
-                    {r.countryName}
-                  </option>
-                ))}
-              </select>
-
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="text-ink"
+            {/* Region selector — the same Radix DropdownMenu family as the
+                account menu (keyboard + touch + screen reader for free), with
+                a 44px trigger for first-time buyers on phones. Locked during
+                checkout: the region is part of the order being placed. */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  disabled={regionLocked}
+                  aria-label={`Delivery country: ${
+                    regions.find((r) => r.region === region)?.countryName ?? "choose"
+                  }${regionLocked ? " (locked while checking out)" : ""}`}
+                  className="group flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 -mx-2 text-left hover:bg-line disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </span>
-            </div>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="shrink-0 text-ink"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M2 12h20" />
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                  </svg>
+                  <span className="ms-label">{regionLocked ? "COUNTRY LOCKED" : (
+                    regions.find((r) => r.region === region)?.countryName ?? "COUNTRY"
+                  )}</span>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="shrink-0 text-ink transition-transform duration-200 group-data-[state=open]:rotate-180"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-[200px] p-2">
+                {regions.map((r) => (
+                  <DropdownMenuItem
+                    key={r.region}
+                    onSelect={() => setRegion(r.region)}
+                    className="ms-label min-h-11 cursor-pointer"
+                    aria-checked={region === r.region}
+                  >
+                    {r.countryName}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             {/* Search — persistent white channel, inline in the bar (md+) */}
             <SearchField
@@ -337,8 +378,8 @@ export default function Header({
             {/* Cart — extreme right, with its name beside it (md+) */}
             <button
               onClick={onOpenCart}
-              className="relative flex items-center gap-2 md:ml-8"
-              aria-label={`Open cart (${cartCount} items)`}
+              className="relative flex min-h-11 items-center gap-2 md:ml-8"
+              aria-label={`Open cart (${cartLines.length} ${cartLines.length === 1 ? "line" : "lines"})`}
             >
               <svg
                 width="24"
@@ -349,21 +390,22 @@ export default function Header({
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                aria-hidden="true"
               >
                 <circle cx="9" cy="21" r="1" />
                 <circle cx="20" cy="21" r="1" />
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
               </svg>
 
-              {/* Cart badge with animation */}
-              {cartCount > 0 && (
+              {/* Cart badge — line count (see cartLines above) */}
+              {cartLines.length > 0 && (
                 <span className="ms-badge-pop absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
-                  {cartCount}
+                  {cartLines.length}
                 </span>
               )}
 
               {/* Cart live indicator when hydrated and has items */}
-              {hydrated && cartCount > 0 && (
+              {hydrated && cartLines.length > 0 && (
                 <span className="ms-cart-live absolute -top-1 -right-1 w-7 h-7 rounded-full opacity-0" />
               )}
 

@@ -61,6 +61,58 @@ describe("buildOrderActionBody — the note-leak rule", () => {
   });
 });
 
+// Pay-before-dispatch: an unpaid / part-paid order leaves the warehouse only
+// with the owner's typed reason (requiresDispatchOverride in
+// src/lib/order-payment.ts). The reason travels with advance-to-shipped and
+// dispatch — and with nothing else, so it can never leak onto a cancel or a
+// plain note.
+describe("buildOrderActionBody — the payment override reason", () => {
+  it("carries the reason with advance", () => {
+    assert.deepEqual(
+      buildOrderActionBody("advance", {
+        paymentOverrideReason: " trusted repeat buyer, paying on delivery run ",
+      }),
+      {
+        action: "advance",
+        paymentOverrideReason: "trusted repeat buyer, paying on delivery run",
+      }
+    );
+  });
+
+  it("carries the reason with dispatch, alongside the waybill", () => {
+    assert.deepEqual(
+      buildOrderActionBody("dispatch", {
+        trackingNumber: "LB-4471",
+        dispatchNote: "Tuesday run",
+        paymentOverrideReason: "half now, half at the terminal",
+      }),
+      {
+        action: "dispatch",
+        trackingNumber: "LB-4471",
+        note: "Tuesday run",
+        paymentOverrideReason: "half now, half at the terminal",
+      }
+    );
+  });
+
+  it("never attaches the reason to cancel or note", () => {
+    assert.deepEqual(
+      buildOrderActionBody("cancel", { paymentOverrideReason: "trusted buyer" }),
+      { action: "cancel" }
+    );
+    assert.deepEqual(
+      buildOrderActionBody("note", { paymentOverrideReason: "trusted buyer" }),
+      { action: "note" }
+    );
+  });
+
+  it("omits a whitespace-only reason rather than sending blank text", () => {
+    assert.deepEqual(buildOrderActionBody("advance", { paymentOverrideReason: "  " }), {
+      action: "advance",
+    });
+  });
+});
+
 describe("dispatchBlockReason", () => {
   it("requires a number", () => {
     assert.match(String(dispatchBlockReason("", "TRK-DS1-UG", true)), /waybill/);

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { Product, RegionConfig } from "@/lib/types";
-import { fmt } from "@/lib/format";
+import { fmt, lineTotalUsd } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { useCart, useRegion } from "@/lib/store";
 import {
@@ -236,8 +236,11 @@ export default function ProductGrid({
               line.productId === p.productId &&
               (isGrain ? line.variantLabel === "KG" : line.variantLabel === variantLabel)
             );
-            const lineTotalUsd = productLines.reduce(
-              (sum, line) => sum + line.unitPriceUsd * line.qty,
+            // A tile's running total — one shared helper with the checkout
+            // review step (src/lib/format.ts), so a line's price can never
+            // read differently on the tile and in the cart.
+            const tileTotalUsd = productLines.reduce(
+              (sum, line) => sum + lineTotalUsd(line),
               0
             );
             const out = stockLimit <= 0 || (isGrain && unitPriceUsd === null);
@@ -370,7 +373,7 @@ export default function ProductGrid({
                   </div>
 
                   <p className="min-h-5 text-sm font-medium text-ink" aria-live="polite">
-                    {quantity > 0 ? `Total: ${active && regionHasHydrated ? fmt(lineTotalUsd, active) : `$${lineTotalUsd.toFixed(2)}`}` : ""}
+                    {quantity > 0 ? `Total: ${active && regionHasHydrated ? fmt(tileTotalUsd, active) : `$${tileTotalUsd.toFixed(2)}`}` : ""}
                   </p>
 
                   {/* restock notify form — sold-out tiles only */}

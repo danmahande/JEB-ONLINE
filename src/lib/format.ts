@@ -62,6 +62,20 @@ export function fmt(usd: number, region: RegionConfig): string {
   return `${region.symbol} ${rounded.toLocaleString("en-US", { maximumFractionDigits: 1 })}`;
 }
 
+/**
+ * One cart line's price in USD — unit price × quantity, rounded to cents.
+ *
+ * For grain lines the quantity IS kilograms (variantLabel "KG"), so this is
+ * the per-kilo price times the kilos; for pack lines it is the pack price
+ * times the pack count. The review step and the cart surfaces must show THIS
+ * number — showing the unit price alone made a 50 kg line look like $2.
+ */
+export function lineTotalUsd(
+  line: Pick<CartLine, "unitPriceUsd" | "qty">
+): number {
+  return Math.round(line.unitPriceUsd * line.qty * 100) / 100;
+}
+
 export function fmtWeight(kg: number): string {
   return kg >= 1000 ? `${(kg / 1000).toFixed(2)}T` : `${Math.round(kg * 10) / 10}KG`;
 }
