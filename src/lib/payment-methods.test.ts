@@ -34,6 +34,14 @@ describe("the shared payment method list", () => {
     assert.equal(NEW_ORDER_PAYMENT_KEYS.includes("Cash on Delivery"), false);
   });
 
+  it("describes the phone-money rail in plain language (M-Pesa is one brand on it)", () => {
+    // Only the description explains the rail — the key is persisted verbatim
+    // by the order API and the label stays the brand the customer dials.
+    const mPesa = CHECKOUT_PAYMENT_METHODS.find((m) => m.key === "M-Pesa");
+    assert.equal(mPesa?.label, "M-Pesa");
+    assert.equal(mPesa?.description, "Mobile money");
+  });
+
   it("accepts exactly the keys it offers", () => {
     for (const key of NEW_ORDER_PAYMENT_KEYS) {
       assert.equal(isAcceptedPaymentMethod(key), true);

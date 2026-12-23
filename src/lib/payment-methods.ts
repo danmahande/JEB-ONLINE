@@ -25,7 +25,7 @@ export type PaymentMethodOption = {
 export const CHECKOUT_PAYMENT_METHODS: readonly PaymentMethodOption[] = [
   { key: "MTN MoMo", label: "MTN MoMo", description: "Mobile money" },
   { key: "Airtel Money", label: "Airtel Money", description: "Mobile money" },
-  { key: "M-Pesa", label: "M-Pesa", description: "M-Pesa" },
+  { key: "M-Pesa", label: "M-Pesa", description: "Mobile money" },
   { key: "Bank Transfer", label: "Bank transfer", description: "Send from your bank" },
 ];
 

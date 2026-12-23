@@ -102,6 +102,7 @@ export default function Storefront() {
   // The reconcile effect must not judge saved lines before this is true.
   const cartHydrated = useCart((s) => s.hasHydrated);
   const region = useRegion((s) => s.region);
+  const setRegion = useRegion((s) => s.setRegion);
   const cartWeightKg = cartLines.reduce(
     (total, line) => total + line.weightKg * line.qty,
     0
@@ -130,6 +131,21 @@ export default function Storefront() {
     useCart.setState({ hasHydrated: true });
     useRegion.setState({ hasHydrated: true });
   }, []);
+
+  // A saved region the catalog no longer serves (stale localStorage, a
+  // removed corridor) must not strand the storefront on a region with no
+  // prices: once the list lands, keep the saved code when it is still
+  // served, otherwise fall back to UG (the shop's home market) or the
+  // first served region. Writes only through the zustand setter (no
+  // setState-in-effect) and guards on the mismatch, so it cannot loop.
+  useEffect(() => {
+    if (regions.length === 0) return;
+    if (regions.some((r) => r.region === region)) return;
+    const fallback = regions.some((r) => r.region === "UG")
+      ? "UG"
+      : regions[0].region;
+    setRegion(fallback);
+  }, [regions, region, setRegion]);
 
   // Reconcile persisted cart lines against one completed live catalog load.
   // Compare before setState to prevent an infinite cart -> effect -> cart loop.

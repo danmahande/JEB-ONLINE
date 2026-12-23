@@ -6,7 +6,9 @@ import { signOut } from "next-auth/react";
 import { useCart, useRegion } from "@/lib/store";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
+import { countryDisplayName, regionDisplayName } from "@/lib/region-display";
 import type { RegionConfig } from "@/lib/types";
 
 /* Owner-directed restoration (Round 23): the navy ticker strip above the
@@ -109,6 +111,30 @@ export default function Header({
   const region = useRegion((s) => s.region || '');
   const setRegion = useRegion((s) => s.setRegion);
   const hydrated = useRegion((s) => s.hasHydrated);
+  const { toast } = useToast();
+
+  /* Same guarded lookup as checkout: `regions` is empty until the catalog
+     fetch lands — never touch regions[0].x bare. A saved region the list no
+     longer serves shows the first served region while the page's fallback
+     effect repairs the store. */
+  const displayRegion = regions.find((r) => r.region === region) ?? regions[0];
+  const currentName = displayRegion ? regionDisplayName(displayRegion) : "";
+
+  /* Picking a DIFFERENT region re-prices the whole storefront — say so,
+     once, in plain words. Re-picking the current region stays silent. */
+  function handleRegionChange(code: string) {
+    if (code === (displayRegion?.region ?? "")) return;
+    const next = regions.find((r) => r.region === code);
+    setRegion(code);
+    if (next) {
+      toast({
+        title: "Prices updated",
+        description: `Prices now in ${next.currency}. Delivery to ${countryDisplayName(
+          next.countryName
+        )}.`,
+      });
+    }
+  }
   // Amazon-pattern account entry: greeting + menu need the customer session.
   // undefined = not yet fetched (render the signed-out look; the cart badge
   // waits for hydration the same way), null = confirmed anonymous.
@@ -162,7 +188,11 @@ export default function Header({
              <div className="md:hidden">
                <DropdownMenu>
                  <DropdownMenuTrigger asChild>
-                   <button className="p-2 rounded-md hover:bg-line">
+                   <button
+                     type="button"
+                     aria-label="Menu"
+                     className="flex size-11 items-center justify-center rounded-md hover:bg-line"
+                   >
                      <svg
                        width="24"
                        height="24"
@@ -183,19 +213,19 @@ export default function Header({
                  <DropdownMenuContent className="w-[200px] p-2">
                    <button
                      onClick={() => onNavigate("shop")}
-                     className="w-full text-left ms-label p-2 rounded hover:bg-line"
+                     className="flex min-h-11 w-full items-center px-2 text-left ms-label rounded hover:bg-line"
                    >
                      CATALOG
                    </button>
                    <button
                      onClick={() => onNavigate("track")}
-                     className="w-full text-left ms-label p-2 rounded hover:bg-line"
+                     className="flex min-h-11 w-full items-center px-2 text-left ms-label rounded hover:bg-line"
                    >
                      TRACK ORDER
                    </button>
                    <Link
                      href="/account"
-                     className="block w-full ms-label p-2 rounded hover:bg-line"
+                     className="flex min-h-11 w-full items-center px-2 ms-label rounded hover:bg-line"
                    >
                      ACCOUNT
                    </Link>
@@ -229,18 +259,23 @@ export default function Header({
               opens the space between the two (owner-directed, Round 24) */}
           <div className="flex items-center gap-4">
             {/* Region selector — the same Radix DropdownMenu family as the
-                account menu (keyboard + touch + screen reader for free), with
-                a 44px trigger for first-time buyers on phones. Locked during
-                checkout: the region is part of the order being placed. */}
+                account menu (keyboard + touch + screen reader for free). The
+                trigger is a 44px two-line control — a 12px caption ("Deliver
+                to", or "Locked during checkout" while checkout is open) over
+                a 14px semibold "Uganda (UGX)" in title case from
+                src/lib/region-display.ts ("DRC" stays "DRC") — sized for
+                first-time buyers on phones. The menu is a radio group: the
+                current region is aria-checked, and picking a different one
+                re-prices the storefront and says so once. Locked during
+                checkout the country + currency stay visible, only the
+                caption explains. */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
                   disabled={regionLocked}
-                  aria-label={`Delivery country: ${
-                    regions.find((r) => r.region === region)?.countryName ?? "choose"
-                  }${regionLocked ? " (locked while checking out)" : ""}`}
-                  className="group flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 -mx-2 text-left hover:bg-line disabled:cursor-not-allowed disabled:opacity-60"
+                  aria-label={`Delivery country: ${currentName}`}
+                  className="group flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 -mx-2 text-left hover:bg-line disabled:cursor-not-allowed disabled:opacity-100"
                 >
                   <svg
                     width="16"
@@ -258,9 +293,14 @@ export default function Header({
                     <path d="M2 12h20" />
                     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
                   </svg>
-                  <span className="ms-label">{regionLocked ? "COUNTRY LOCKED" : (
-                    regions.find((r) => r.region === region)?.countryName ?? "COUNTRY"
-                  )}</span>
+                  <span className="leading-tight">
+                    <span className="block text-xs text-hush">
+                      {regionLocked ? "Locked during checkout" : "Deliver to"}
+                    </span>
+                    <span className="block text-sm font-semibold text-ink">
+                      {currentName || "—"}
+                    </span>
+                  </span>
                   <svg
                     width="14"
                     height="14"
@@ -277,17 +317,21 @@ export default function Header({
                   </svg>
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-[200px] p-2">
-                {regions.map((r) => (
-                  <DropdownMenuItem
-                    key={r.region}
-                    onSelect={() => setRegion(r.region)}
-                    className="ms-label min-h-11 cursor-pointer"
-                    aria-checked={region === r.region}
-                  >
-                    {r.countryName}
-                  </DropdownMenuItem>
-                ))}
+              <DropdownMenuContent align="end" className="w-[240px] p-2">
+                <DropdownMenuRadioGroup
+                  value={displayRegion?.region ?? ""}
+                  onValueChange={handleRegionChange}
+                >
+                  {regions.map((r) => (
+                    <DropdownMenuRadioItem
+                      key={r.region}
+                      value={r.region}
+                      className="min-h-11 cursor-pointer text-sm"
+                    >
+                      {regionDisplayName(r)}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
 
