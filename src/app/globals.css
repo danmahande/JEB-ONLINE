@@ -161,11 +161,10 @@
 }
 
 /* Steel-face paint tokens (Task 59) — one mix, every painted face.
-   The cabinet faces (.ms-tile) and the counter plaques (.ms-plaque) all
-   dip the same sheet: cool slate grey with a hairline grain and
-   machined bevels. Single source so the whole rack can never drift out
-   of tone again. (The hero search channel that also used this paint was
-   retired — Option A.) */
+   The cabinet faces (.ms-tile) dip the same sheet: cool slate grey with
+   a hairline grain and machined bevels. Single source so the whole rack
+   can never drift out of tone again. (The hero search channel that also
+   used this paint was retired — Option A.) */
 :root {
   --ms-steel-grain: repeating-linear-gradient(
     180deg,
@@ -216,6 +215,15 @@ body {
    don't carry a steel box-shadow. */
 :focus-visible {
   outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Footer keyboard focus — white on ink. The site-wide outline above is
+   var(--ring) green, which is ~2.8:1 against the footer's navy and reads
+   as invisible, so every focusable element inside <footer> focuses in
+   white instead (2px ring, 2px offset — same geometry, visible color). */
+footer :focus-visible {
+  outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
 
@@ -511,8 +519,7 @@ body {
   }
   .ms-tile,
   .ms-tile img,
-  .ms-base,
-  .ms-plaque {
+  .ms-base {
     transition: none;
   }
   .ms-root :where(button):active {
@@ -693,8 +700,7 @@ body {
     transparent 65%
   );
 }
-.ms-tile:hover .ms-spot,
-.ms-plaque:hover .ms-spot {
+.ms-tile:hover .ms-spot {
   opacity: 1;
 }
 @media (hover: none) {
@@ -750,8 +756,7 @@ body {
   background-position: 120% 0;
   pointer-events: none;
 }
-.ms-tile:hover .ms-spot::after,
-.ms-plaque:hover .ms-spot::after {
+.ms-tile:hover .ms-spot::after {
   animation: ms-sweep 0.75s ease-out both;
 }
 @keyframes ms-sweep {
@@ -761,8 +766,7 @@ body {
 
 /* Reduced motion: freeze the sweep (entrance handled above) */
 @media (prefers-reduced-motion: reduce) {
-  .ms-tile:hover .ms-spot::after,
-  .ms-plaque:hover .ms-spot::after {
+  .ms-tile:hover .ms-spot::after {
     animation: none;
   }
 }
@@ -776,41 +780,6 @@ body {
 /* recompile trigger: 2026-09-22 two-sided wall (top-left light) */
 
 /* recompile trigger: 2026-09-22 cabinet drawers — slide-out product data (Task 25) */
-
-/* ─── Filing-cabinet hardware (Task 26) ─────────────────────────────────────
-   The brand line becomes the dark-framed label card holder every filing
-   drawer has, with the recessed pull hanging right below it. */
-.ms-file-label {
-  position: relative;
-  align-self: center;
-  max-width: 82%;
-  margin-bottom: 14px;
-  padding: 4px 12px;
-  border: 3px solid #3c3b36;
-  border-radius: 2px;
-  background: var(--color-paper);
-  color: #57554c;
-  font-size: 9px;
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.28),
-    0 1px 0 rgba(255, 255, 255, 0.5);
-}
-.ms-file-label::after {
-  /* the recessed pull under the label holder */
-  content: "";
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: 58%;
-  height: 7px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
-  box-shadow:
-    inset 0 1.5px 2px rgba(0, 0, 0, 0.5),
-    0 1px 0 rgba(255, 255, 255, 0.55);
-  pointer-events: none;
-}
 
 /* recompile trigger: 2026-09-22 vertical filing cabinet (Task 26) */
 
@@ -1258,51 +1227,6 @@ body {
   /* static chips don't change — they're labels, not toggles */
   cursor: default;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
-}
-
-/* Footer rail */
-.ms-footer-rail {
-  border-top: 1px solid var(--color-line);
-  background: var(--color-ink);
-  color: white;
-  padding: 16px 0;
-}
-
-/* Plaque styles */
-.ms-plaque {
-  border-radius: 6px;
-  border: 1px solid var(--color-line);
-  background: white;
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.2s ease;
-}
-.ms-plaque:hover {
-  transform: translateY(-2px);
-}
-.ms-plaque-die {
-  display: inline-block;
-  width: 24px;
-  height: 24px;
-  background: var(--color-brand);
-  border-radius: 4px;
-  color: white;
-  text-align: center;
-  line-height: 24px;
-  font-size: 12px;
-  font-weight: bold;
-}
-.ms-plaque-index {
-  font-size: 10px;
-  font-weight: bold;
-  color: var(--color-hush);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-.ms-plaque-body {
-  color: var(--color-hush);
-  font-size: 13px;
-  line-height: 1.5;
 }
 
 /* Pack rail */

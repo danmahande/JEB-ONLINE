@@ -3,21 +3,25 @@
 import { useState } from "react";
 import Link from "next/link";
 import Reveal from "@/components/storefront/reveal";
-import { CONTACT_EMAIL } from "@/lib/site-config";
+import { CHECKOUT_PAYMENT_METHODS } from "@/lib/payment-methods";
+import { CONTACT_EMAIL, contactMailto } from "@/lib/site-config";
 
-/* Task 58 — the footer joins the design system for real.
-   Material: a machined steel head rail (same paint as the shopfront
-   frame) landing the page onto the ink back-wall. Type: px-exact
-   gauges per the Task 57 regime — Space Grotesk display wordmark,
-   ms-label chrome, 13px Inter body — so the 85% html dial can't
-   shrink any of it.
+/* Footer — the ink block that lands the page. Flat and calm like the tiles
+   above it: sentence case, nothing under 13px, white/70 contrast floor on
+   navy (green on ink is ~2.8:1 and unreadable, so links hover WHITE, never
+   green), 44px tap targets on phones.
 
-   Round 5 corrections (owner decisions): every link and button here
-   is REAL — the newsletter posts to /api/subscribe, the SHOP column
-   carries only destinations that exist (category queries the catalog
-   actually filters), and invented rows (certifications, address,
-   phone, hours) are gone until real ones exist. No fake stats, no
-   fake reviews, no unheld certificates, no dead buttons. */
+   Round 5 corrections (owner decisions), kept short: every link and button
+   here is REAL — the newsletter posts to /api/subscribe, the SHOP column
+   carries only destinations the catalog actually filters, and nothing is
+   invented (no certificates, address, phone, hours, fake stats, fake
+   reviews). */
+
+/* One class string for every footer link: 15px, white/80, hover/focus
+   white + underline. Phones get 44px rows (min-h-11); from md the rows
+   relax to py-1.5. */
+const FOOTER_LINK =
+  "flex min-h-11 items-center text-[15px] text-white/80 transition-colors hover:text-white hover:underline underline-offset-4 md:min-h-0 md:py-1.5";
 
 type SubStatus =
   | { kind: "idle" }
@@ -55,56 +59,85 @@ function NewsletterSignup() {
   };
 
   return (
-    <div className="mt-6 max-w-sm">
+    <div className="mt-8 max-w-sm">
       <label
         htmlFor="footer-newsletter-email"
-        className="ms-label mb-3 block text-white/60"
+        className="block text-sm text-white/80"
       >
-        GET FIRST-ARRIVAL NOTES
+        Get price updates by email (optional)
       </label>
       {status.kind === "done" ? (
         <p
-          className="ms-label flex items-center gap-2.5 text-white"
+          className="mt-3 flex flex-wrap items-center gap-2 text-[15px] text-white"
           role="status"
         >
-          <span className="inline-block h-2 w-2 bg-brand" aria-hidden="true" />
-          YOU&apos;RE ON THE LIST — FIRST NOTE LANDS WITH THE NEXT ARRIVAL
+          <span
+            className="inline-flex h-6 items-center rounded-full bg-brand px-2 text-white"
+            aria-hidden="true"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+          </span>
+          You are on the list. We will send the next price update.
         </p>
       ) : (
-        <form onSubmit={submit} noValidate>
+        <form onSubmit={submit} noValidate className="mt-3">
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
               id="footer-newsletter-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="YOUR@EMAIL.COM"
-              /* Tailwind-only styling on a bare input — the unlayered
-                 .ms-field primitive would beat these utilities and paint
-                 the field solid white on the ink wall (round-5 lesson). */
-              className="w-full flex-1 rounded-md border border-white/25 bg-white/10 px-3 py-2.5 text-footnote text-white outline-none transition-colors placeholder:font-medium placeholder:tracking-wide placeholder:text-white/40 focus:border-brand disabled:opacity-50"
+              placeholder="name@example.com"
+              /* Tailwind-only styling on a bare input — unlayered .ms-field
+                 would beat these utilities and paint the field solid white
+                 on the ink wall (round-5 lesson, kept). 16px text so phones
+                 do not zoom on focus. flex only from sm: in the phone column
+                 a bare flex-1 would set flex-basis 0 on the main axis and
+                 collapse the 44px height to the text minimum. */
+              className="h-11 w-full rounded-lg border border-white/30 bg-white/10 px-3 text-base text-white outline-none transition-colors placeholder:text-white/60 focus:border-white/70 disabled:opacity-50 sm:flex-1"
               disabled={status.kind === "sending"}
             />
             <button
               type="submit"
-              className="ms-key ms-label px-4 py-2.5 whitespace-nowrap disabled:opacity-50"
+              className="h-11 rounded-lg bg-brand px-5 text-base font-semibold text-white transition-colors hover:bg-brand-dark disabled:opacity-50"
               disabled={status.kind === "sending"}
             >
-              {status.kind === "sending" ? "SENDING…" : "SUBSCRIBE"}
+              {status.kind === "sending" ? "Sending…" : "Subscribe"}
             </button>
           </div>
           {status.kind === "error" && (
-            <p className="ms-label mt-2 text-brand" role="alert">
+            <p className="mt-2 text-sm text-red-300" role="alert">
               {status.message}
             </p>
           )}
-          <p className="ms-label mt-2 text-caption text-white/40">
-            FIRST ARRIVALS AND PRICE NOTES. NO SPAM.
+          <p className="mt-2 text-[13px] text-white/70">
+            Price updates only. No spam.
           </p>
         </form>
       )}
     </div>
   );
+}
+
+/* Back to top — jumps instantly under prefers-reduced-motion (the CSS
+   scroll-behavior rule only covers CSS-triggered scrolls, so the media
+   query is checked here too). */
+function backToTop() {
+  const reduce =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
 }
 
 export default function Footer({
@@ -113,155 +146,174 @@ export default function Footer({
   onNavigate: (v: "shop" | "track", q?: string) => void;
 }) {
   return (
-    <footer className="mt-auto bg-ink text-white" aria-label="Footer">
-      {/* the back wall's steel head — bolted on with the shopfront's
-          own frame steel so the dark block reads as store hardware,
-          not an unstyled end-cap */}
-      <div className="ms-footer-rail" aria-hidden="true" />
-
-      <div className="px-4 md:px-8 py-12 md:py-16">
-        <Reveal className="grid gap-10 md:grid-cols-2">
-          {/* brand plate */}
-          <div>
-            <p className="ms-display mb-1 text-display-sm md:text-display">
-              Jeb Online<span className="ml-2 inline-block h-2.5 w-2.5 bg-brand align-middle" aria-hidden="true" />
+    <footer
+      className="mt-auto border-t border-white/10 bg-ink text-white"
+      aria-label="Footer"
+    >
+      {/* the two zones share the storefront body's own horizontal rhythm
+          (px-2 sm:px-3 — the hero and catalog wrapper), so the footer's
+          left edge lines up with the tiles at every width */}
+      <div className="px-2 py-12 sm:px-3 md:py-14">
+        <Reveal className="grid gap-8 lg:grid-cols-12">
+          {/* Left zone — brand, payments, newsletter */}
+          <div className="lg:col-span-5">
+            <p className="text-2xl font-bold text-white">
+              Jeb Online
+              <span
+                className="ml-2 inline-block h-2.5 w-2.5 bg-brand align-middle"
+                aria-hidden="true"
+              />
             </p>
-            <p className="ms-label mb-5 text-white/40">GRAINS &amp; HARDWARE — EST. KAMPALA</p>
-            <p className="max-w-sm text-footnote leading-[21px] text-white/65">
-              East African grains and hardware equipment, sold across borders.
-              Orders are picked and dispatched from our Kampala warehouse with
-              full cross-border documentation — from customs paperwork to
-              last-mile delivery.
+            <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-white/80">
+              Grains and hardware from Kampala, delivered across East Africa.
+              You see the full price, including taxes and delivery, before you
+              pay.
             </p>
+            <div className="mt-6">
+              <p className="text-sm text-white/70">You can pay with</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {CHECKOUT_PAYMENT_METHODS.map((m) => (
+                  <li
+                    key={m.key}
+                    className="rounded-full border border-white/25 px-3 py-1 text-sm text-white/85"
+                  >
+                    {m.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
             <NewsletterSignup />
           </div>
 
-          {/* Shop — every destination is real: the category queries drive
-              the same ?q= filter the search bar uses, so GRAINS lands on
-              the grains rack, not a lie. */}
-          <nav aria-label="Shop">
-            <p className="ms-label mb-4 text-white/40">SHOP</p>
-            <ul className="space-y-2.5">
-              {(
-                [
-                  ["ALL PRODUCTS", "shop", ""],
-                  ["GRAINS", "shop", "grains"],
-                  ["HARDWARE", "shop", "hardware"],
-                  ["TRACK ORDER", "track", ""],
-                ] as const
-              ).map(([label, target, q]) => (
-                <li key={label}>
-                  <button
-                    onClick={() => onNavigate(target, q || undefined)}
-                    className="group ms-label flex items-center gap-2.5 text-white/80 transition-colors hover:text-brand"
-                  >
-                    <span
-                      className="inline-block h-1 w-1 bg-white/30 transition-colors group-hover:bg-brand"
-                      aria-hidden="true"
-                    />
-                    {label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </Reveal>
-
-        {/* Divider */}
-        <div className="my-10 border-t border-white/10"></div>
-
-        {/* The two spec sheets — only rows the store can stand behind
-            today. No certifications (none held), no street address or
-            phone (none published yet), no invented hours. */}
-        <Reveal delay={100}>
-          <div className="md:grid md:grid-cols-3 gap-10">
-            <div>
-              <p className="ms-label mb-4 text-white/40">TRADE SPECIFICATIONS</p>
-              <ul className="space-y-3">
-                {(
-                  [
-                    ["ORIGIN", "KAMPALA, UGANDA"],
-                    ["MARKETS", "UG · SD · TZ · DRC"],
-                    ["INCOTERMS", "DAP / FOB KAMPALA"],
+          {/* Right zone — three link columns. On phones Shop and Help sit
+              side by side and Legal wraps as a row of inline links above
+              the bottom bar, keeping the footer short. */}
+          <div className="lg:col-span-7">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-3 md:gap-x-8">
+              <nav aria-label="Shop">
+                <p className="text-sm font-semibold text-white">Shop</p>
+                <ul className="mt-3">
+                  {(
                     [
-                      "PAYMENT",
-                      "MTN MOMO · M-PESA · AIRTEL MONEY · BANK TRANSFER",
-                    ],
-                    ["SUPPORT", CONTACT_EMAIL.toUpperCase()],
-                  ] as const
-                ).map(([k, v]) => (
-                  <li key={k} className="ms-label flex gap-3 leading-[1.7]">
-                    <span className="w-[110px] shrink-0 text-white/35">{k}</span>
-                    <span className="text-white/75">{v}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                      ["All products", ""],
+                      ["Grains", "grains"],
+                      ["Hardware", "hardware"],
+                    ] as const
+                  ).map(([label, q]) => (
+                    <li key={label}>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate("shop", q || undefined)}
+                        className={FOOTER_LINK}
+                      >
+                        {label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
 
-            <div>
-              <p className="ms-label mb-4 text-white/40">CONTACT</p>
-              <ul className="space-y-3">
-                {(
-                  [
-                    ["EMAIL", CONTACT_EMAIL.toUpperCase()],
-                    ["ORDERS", "PLACED AND TRACKED ON THIS SITE"],
-                  ] as const
-                ).map(([k, v]) => (
-                  <li key={k} className="ms-label flex gap-3 leading-[1.7]">
-                    <span className="w-[110px] shrink-0 text-white/35">{k}</span>
-                    <span className="text-white/75">{v}</span>
-                  </li>
-                ))}
-                <li className="ms-label flex gap-3 leading-[1.7]">
-                  <span className="w-[110px] shrink-0 text-white/35">MORE</span>
-                  <Link
-                    className="text-white/75 underline decoration-white/20 underline-offset-4 transition-colors hover:text-brand"
-                    href="/contact"
-                  >
-                    CONTACT PAGE
-                  </Link>
-                </li>
-              </ul>
-              <button
-                onClick={() => onNavigate("track")}
-                className="ms-key ms-label mt-6 px-5 py-2.5"
-              >
-                TRACK AN ORDER
-              </button>
-            </div>
-
-            <div>
-              <p className="ms-label mb-4 text-white/40">LEGAL</p>
-              <ul className="space-y-3">
-                {(
-                  [
-                    ["PRIVACY POLICY", "/privacy"],
-                    ["TERMS OF SERVICE", "/terms"],
-                    ["SHIPPING POLICY", "/shipping"],
-                  ] as const
-                ).map(([label, href]) => (
-                  <li key={label}>
-                    <Link
-                      href={href}
-                      className="ms-label flex gap-3 leading-[1.7] text-white/75 transition-colors hover:text-brand"
+              <nav aria-label="Help">
+                <p className="text-sm font-semibold text-white">Help</p>
+                <ul className="mt-3">
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("track")}
+                      className={FOOTER_LINK}
                     >
-                      <span className="w-[110px] shrink-0 text-white/35">{label}</span>
+                      Track your order
+                    </button>
+                  </li>
+                  <li>
+                    {/* On the shop view the band exists and the anchor
+                        scrolls to it; from another view, switch to shop
+                        first and scroll once it mounts (double rAF waits
+                        out the view switch). */}
+                    <a
+                      href="#how-it-works"
+                      onClick={(e) => {
+                        if (document.getElementById("how-it-works")) return;
+                        e.preventDefault();
+                        onNavigate("shop");
+                        requestAnimationFrame(() => {
+                          requestAnimationFrame(() => {
+                            document
+                              .getElementById("how-it-works")
+                              ?.scrollIntoView();
+                          });
+                        });
+                      }}
+                      className={FOOTER_LINK}
+                    >
+                      How buying works
+                    </a>
+                  </li>
+                  <li>
+                    <Link href="/contact" className={FOOTER_LINK}>
+                      Contact us
                     </Link>
                   </li>
-                ))}
-              </ul>
+                  <li className="mt-2 md:mt-1">
+                    {/* TODO(owner): add phone / WhatsApp here when published. */}
+                    <a
+                      href={contactMailto}
+                      className="flex min-h-11 items-center break-all text-[15px] text-white underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-white md:min-h-0 md:py-1.5"
+                    >
+                      Email us: {CONTACT_EMAIL}
+                    </a>
+                  </li>
+                </ul>
+              </nav>
+
+              <nav aria-label="Legal" className="col-span-2 md:col-span-1">
+                <p className="text-sm font-semibold text-white">Legal</p>
+                <ul className="mt-3 flex flex-wrap gap-x-6 md:block">
+                  {(
+                    [
+                      ["Privacy policy", "/privacy"],
+                      ["Terms of service", "/terms"],
+                      ["Shipping policy", "/shipping"],
+                    ] as const
+                  ).map(([label, href]) => (
+                    <li key={label}>
+                      <Link href={href} className={FOOTER_LINK}>
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
             </div>
           </div>
         </Reveal>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-4 md:px-8">
-        <p className="ms-label text-white/50">
-          © {new Date().getFullYear()} Jeb Online
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-2 py-4 sm:px-3">
+        <p className="text-sm text-white/70">
+          © {new Date().getFullYear()} Jeb Online · Kampala, Uganda
         </p>
-        <p className="ms-label text-white/50">
-          GRAINS &amp; HARDWARE — SOLD ACROSS BORDERS
-        </p>
+        <button
+          type="button"
+          onClick={backToTop}
+          className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-white/70 transition-colors hover:text-white hover:underline underline-offset-4"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 19V5" />
+            <path d="M5 12l7-7 7 7" />
+          </svg>
+          Back to top
+        </button>
       </div>
     </footer>
   );

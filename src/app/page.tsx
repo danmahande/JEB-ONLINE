@@ -19,12 +19,36 @@ import Reveal from "@/components/storefront/reveal";
 import Footer from "@/components/storefront/footer";
 import ErrorBoundary from "@/components/error-boundary";
 import { loadLastOrder, saveLastOrder } from "@/lib/last-order";
+import { MINIMUM_ORDER_WEIGHT_KG } from "@/lib/format";
 import type { PlacedOrder } from "@/lib/types";
 
 type View = "shop" | "checkout" | "confirmation" | "track";
 
 /* Reviews stay hidden until real, permissioned customer reviews exist. */
 const REVIEWS: { quote: string; author: string; company: string }[] = [];
+
+/* The four buying steps in plain words for first-time buyers. Step 1's
+   minimum weight rides MINIMUM_ORDER_WEIGHT_KG (src/lib/format.ts) — the
+   shared constant, never a hard-coded 100, so the copy cannot drift from
+   the rule the cart bar enforces. */
+const STEPS: { title: string; body: string }[] = [
+  {
+    title: "Choose your grain",
+    body: `Pick what you need and type the kilograms. The smallest order is ${MINIMUM_ORDER_WEIGHT_KG} kg in total.`,
+  },
+  {
+    title: "Enter your details",
+    body: "Tell us your name, phone number and where the goods should go. Choose a bus company if one runs to your town.",
+  },
+  {
+    title: "Pay the full amount",
+    body: "Pay by MTN MoMo, Airtel Money, M-Pesa or bank transfer. You see goods, taxes and delivery before you pay.",
+  },
+  {
+    title: "We deliver",
+    body: "We send your order from Kampala once your payment arrives. Follow it any time with your order number.",
+  },
+];
 
 // Custom hook for managing view state with URL sync
 function useViewState() {
@@ -301,90 +325,85 @@ export default function Storefront() {
                   query={query}
                   onClearQuery={() => setQuery("")}
                 />
-                {/* trust strip — the shop counter (Task 59): three steel service
-                  plaques bolted between the rack and the back wall. Same face
-                  paint as the cabinets (shared tokens), the cabinet drawers'
-                  dark-framed label card as the title, a milled die with the
-                  stamped mark, an orange ink index stamp, and the rack's
-                  cursor sheen crossing the face on hover. */}
-                <section className="border-t border-line bg-mist py-10 md:py-12" aria-label="Trade assurances">
-                  <Reveal className="grid gap-6 sm:grid-cols-3">
-                    {[
-                      {
-                        index: "01",
-                        title: "EAC DUTY-FREE MOVEMENT",
-                        // Fact-checked (Tasks 60/61): intra-EAC zero-duty comes from
-                        // the Customs Union free trade area + EAC Rules of Origin —
-                        // never the CET, which governs goods entering the bloc from
-                        // outside. DR Congo is an EAC member on a transitional
-                        // customs-integration roadmap, so its corridor carries an
-                        // estimated duty quoted transparently at checkout.
-                        body: "Goods originating in Uganda serve Uganda, Sudan, Tanzania and DR Congo. Uganda, Tanzania and the transitional DRC corridor receive regional customs documentation where applicable, while Sudan freight and duties are quoted transparently at checkout.",
-                        icon: (
-                          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M12 3l7 3v5c0 4.6-3 7.6-7 9-4-1.4-7-4.4-7-9V6l7-3z" />
-                            <path d="M9 11.6l2.1 2.1L15.5 9" />
-                          </svg>
-                        ),
-                      },
-                      {
-                        index: "02",
-                        title: "END-TO-END FULFILLMENT",
-                        body: "Every order flows into our warehouse system — stock decrements, picking, driver runsheets and cash-on-delivery reconciliation follow automatically.",
-                        icon: (
-                          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M2.5 6.5h11v9h-11z" />
-                            <path d="M13.5 9.5h4l3 3.2v2.8h-7" />
-                            <circle cx="6.5" cy="17.8" r="1.7" />
-                            <circle cx="16.8" cy="17.8" r="1.7" />
-                          </svg>
-                        ),
-                      },
-                      {
-                        index: "03",
-                        title: "TRANSPARENT CROSS-BORDER PRICING",
-                        body: "Duties, VAT and freight are estimated per destination before payment — no surprise fees at the border.",
-                        icon: (
-                          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M12 2H2v10l9.3 9.3a1.4 1.4 0 0 0 2 0l8-8a1.4 1.4 0 0 0 0-2L12 2z" />
-                            <circle cx="7.2" cy="7.2" r="1.5" />
-                          </svg>
-                        ),
-                      },
-                    ].map((p, i) => (
-                      <div key={p.index} className="ms-plaque flex flex-col p-5">
-                        <div className="mb-4 flex items-start justify-between">
-                          <span className="ms-plaque-die" aria-hidden="true">{p.icon}</span>
-                          <span className="ms-plaque-index" aria-hidden="true">{p.index}</span>
-                        </div>
-                        <p className="ms-file-label">{p.title}</p>
-                        <p className="ms-plaque-body">{p.body}</p>
-                        <span className="ms-spot" aria-hidden="true" />
-                      </div>
-                    ))}
-                  </Reveal>
-                  
-                  {REVIEWS.length > 0 && <div className="mt-16 px-4">
-                    <div className="mx-auto max-w-4xl">
-                      <h2 className="ms-display mb-10 text-center text-2xl">
-                        WHAT OUR CUSTOMERS SAY
+                {/* How buying works — four plain steps for first-time
+                  buyers, in the tiles' flat design language (white cards,
+                  1px line border, 12px radius, sentence case, no hardware
+                  styling). The wrapper uses the product grid's own
+                  horizontal padding (px-2 sm:px-3) so left edges line up
+                  with the tiles. The EAC customs fact-check that used to
+                  live in the plaque copy moved to
+                  docs/eac-customs-facts.md. */}
+                <section
+                  id="how-it-works"
+                  className="border-t border-line bg-white py-12 md:py-16"
+                  aria-label="How buying works"
+                >
+                  <div className="px-2 sm:px-3">
+                    <Reveal>
+                      <h2 className="text-2xl font-semibold text-ink md:text-[28px]">
+                        How buying works
                       </h2>
-                      <div className="grid gap-6 md:grid-cols-2">
-                        {REVIEWS.map((r) => (
-                          <figure key={r.author} className="ms-plaque p-6">
-                            <blockquote className="text-footnote leading-[21px] text-ink">
-                              &ldquo;{r.quote}&rdquo;
-                            </blockquote>
-                            <figcaption className="mt-4">
-                              <p className="ms-label text-ink">{r.author}</p>
-                              <p className="ms-label text-hush">{r.company}</p>
-                            </figcaption>
-                            <span className="ms-spot" aria-hidden="true" />
-                          </figure>
+                      <p className="mt-2 text-base text-slate-600">
+                        Four simple steps. You see the full price before you pay.
+                      </p>
+                      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        {STEPS.map((step, i) => (
+                          <div
+                            key={step.title}
+                            className="rounded-xl border border-line bg-white p-5 transition-colors duration-150 hover:border-slate-300 focus-within:border-slate-300"
+                          >
+                            <span
+                              className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-base font-bold text-white"
+                              aria-hidden="true"
+                            >
+                              {i + 1}
+                            </span>
+                            <h3 className="mt-4 text-[17px] font-semibold text-ink">
+                              {step.title}
+                            </h3>
+                            <p className="mt-2 text-[15px] leading-[1.5] text-slate-600">
+                              {step.body}
+                            </p>
+                          </div>
                         ))}
                       </div>
-                    </div>
-                  </div>}
+                      <button
+                        type="button"
+                        onClick={goTrack}
+                        className="mt-6 inline-flex min-h-11 items-center text-[15px] font-semibold text-brand underline-offset-4 hover:underline"
+                      >
+                        Track an order
+                      </button>
+                    </Reveal>
+
+                    {REVIEWS.length > 0 && (
+                      <div className="mt-12">
+                        <h2 className="text-2xl font-semibold text-ink md:text-[28px]">
+                          What customers say
+                        </h2>
+                        <div className="mt-6 grid gap-4 md:grid-cols-2">
+                          {REVIEWS.map((r) => (
+                            <figure
+                              key={r.author}
+                              className="rounded-xl border border-line bg-white p-5"
+                            >
+                              <blockquote className="text-base text-ink">
+                                &ldquo;{r.quote}&rdquo;
+                              </blockquote>
+                              <figcaption className="mt-4">
+                                <p className="text-sm font-semibold text-ink">
+                                  {r.author}
+                                </p>
+                                <p className="text-sm text-slate-600">
+                                  {r.company}
+                                </p>
+                              </figcaption>
+                            </figure>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </section>
               </>
             )}

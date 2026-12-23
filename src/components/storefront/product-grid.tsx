@@ -98,7 +98,7 @@ export default function ProductGrid({
   return (
     <section
       id="catalog"
-      className="bg-white pb-36 pt-3 md:pt-5"
+      className="bg-mist pb-36 pt-3 md:pt-5"
       aria-label="Catalog"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 pb-2 md:px-5">
