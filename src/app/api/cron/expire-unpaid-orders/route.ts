@@ -4,6 +4,7 @@ import { adminCanCancel } from "@/lib/order-workflow";
 import { isPaymentOverdue } from "@/lib/order-payment";
 import { cancelOrderAndRestock } from "@/lib/order-cancel";
 import { orderStatusUpdateEmail, sendEmail } from "@/lib/mail";
+import { checkCronAuth } from "@/lib/cron-auth";
 
 /**
  * GET /api/cron/expire-unpaid-orders
@@ -15,9 +16,10 @@ import { orderStatusUpdateEmail, sendEmail } from "@/lib/mail";
  * money is attached, so they stay the owner's call. Legacy rows with no
  * paymentDueAt never expire.
  *
- * Auth: Vercel Cron sends `Authorization: Bearer $CRON_SECRET` when the env
- * var is set. Without CRON_SECRET (local development) the route answers to
- * any caller — it only ever cancels orders that are already dead weight.
+ * Auth (src/lib/cron-auth.ts): in production the route requires
+ * `Authorization: Bearer $CRON_SECRET` (constant-time compare); with no
+ * secret configured in production it refuses with 503 instead of running
+ * open; outside production it runs without a secret for local/CI.
  *
  * Schedule (vercel.json): daily at 00:00 UTC = 03:00 Kampala. The window is
  * 24h, so a daily sweep gives every order 24–48h — lag is always in the
@@ -30,12 +32,13 @@ export const dynamic = "force-dynamic";
 const MAX_ORDERS_PER_RUN = 100;
 
 export async function GET(req: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json(
-      { success: false, error: "Unauthorized." },
-      { status: 401 }
-    );
+  const auth = checkCronAuth({
+    secret: process.env.CRON_SECRET,
+    authorizationHeader: req.headers.get("authorization"),
+    isProduction: process.env.NODE_ENV === "production",
+  });
+  if (!auth.ok) {
+    return NextResponse.json(auth.body, { status: auth.status });
   }
 
   const now = new Date();
