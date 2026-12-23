@@ -28,12 +28,13 @@ describe("public write throttle policy", () => {
   });
 
   it("tightens to the order budgets when the caller passes them", () => {
-    // Order placement holds stock for 24 hours, so it gets its own, tighter
-    // budgets (5/IP, 3/phone) instead of the generic 10.
-    assert.equal(ORDER_ATTEMPTS_PER_IP, 5);
+    // Order placement holds stock for 24 hours, so it gets its own budgets
+    // (20/IP — deliberately loose for carrier-grade NAT, 3/phone — the
+    // real abuse limit) instead of the generic 10.
+    assert.equal(ORDER_ATTEMPTS_PER_IP, 20);
     assert.equal(ORDER_ATTEMPTS_PER_PHONE, 3);
-    assert.equal(isPublicWriteRateLimited(4, ORDER_ATTEMPTS_PER_IP), false);
-    assert.equal(isPublicWriteRateLimited(5, ORDER_ATTEMPTS_PER_IP), true);
+    assert.equal(isPublicWriteRateLimited(19, ORDER_ATTEMPTS_PER_IP), false);
+    assert.equal(isPublicWriteRateLimited(20, ORDER_ATTEMPTS_PER_IP), true);
     assert.equal(isPublicWriteRateLimited(2, ORDER_ATTEMPTS_PER_PHONE), false);
     assert.equal(isPublicWriteRateLimited(3, ORDER_ATTEMPTS_PER_PHONE), true);
     // the generic default is unchanged
@@ -222,7 +223,7 @@ describe("consumePublicWriteBudget", () => {
       false
     );
 
-    // ip budget: 5th attempt in one window is refused
+    // ip budget: 20th attempt in one window is refused
     for (let i = 0; i < ORDER_ATTEMPTS_PER_IP - 1; i += 1) {
       assert.equal(
         (await consumePublicWriteBudget(db, "orders-ip", ip, now, { maxAttempts: ORDER_ATTEMPTS_PER_IP })).limited,

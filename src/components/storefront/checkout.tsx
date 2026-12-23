@@ -52,6 +52,15 @@ function focusFirstError(errors: Record<string, string>): void {
   }
 }
 
+/* One fresh idempotency key per checkout attempt. Used on mount AND after a
+   409 ORDER_CHANGED (the server says this key already produced a DIFFERENT
+   order — the cart changed since — so the next tap must not reuse it). */
+function freshIdempotencyKey(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 export default function Checkout({
   regions,
   onPlaced,
@@ -109,10 +118,7 @@ export default function Checkout({
      component and gets a fresh key. */
   const idempotencyKeyRef = useRef<string>("");
   useEffect(() => {
-    idempotencyKeyRef.current =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    idempotencyKeyRef.current = freshIdempotencyKey();
   }, []);
 
   /* Operators follow the region (corridor fleet). Region switches reset the
@@ -278,12 +284,36 @@ export default function Checkout({
         }),
       });
 
-      let data: { success?: boolean; error?: string; order?: PlacedOrder } = {};
+      let data: {
+        success?: boolean;
+        error?: string;
+        order?: PlacedOrder;
+        code?: string;
+        existingOrderNumber?: string;
+      } = {};
       try {
         data = await res.json();
       } catch {
         /* unparseable body — fall through to the generic failure below */
       }
+
+      /* 409 ORDER_CHANGED: this key already produced an order with
+         DIFFERENT items (the cart changed since that attempt). Never show
+         the old confirmation for the new cart — point the customer at the
+         earlier order, hand this checkout a FRESH key so the next tap
+         creates the changed order, and keep the cart exactly as it is. */
+      if (res.status === 409 && data.code === "ORDER_CHANGED") {
+        idempotencyKeyRef.current = freshIdempotencyKey();
+        toast({
+          title: "Order already placed",
+          description: `An earlier attempt from this checkout may already be placed as order ${
+            data.existingOrderNumber ?? ""
+          }. Check Track order. If you still want this order, tap Place order again.`,
+          variant: "destructive",
+        });
+        return;
+      }
+
       if (!res.ok || !data.success || !data.order) {
         throw new Error(data.error || "Could not place the order — try again.");
       }

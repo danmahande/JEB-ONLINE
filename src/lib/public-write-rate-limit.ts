@@ -22,11 +22,14 @@ export const PUBLIC_WRITE_RETRY_AFTER_SECONDS = Math.floor(
 
 /**
  * Order placement is more sensitive than a signup, so /api/orders gets its
- * own, tighter budgets: 5 attempts per IP and 3 per phone number per window.
+ * own budgets: 20 attempts per IP and 3 per phone number per window.
  * No payment is taken on the site, so unchecked order placement is a free
- * way to hold stock.
+ * way to hold stock. The per-IP budget is deliberately loose — carrier-
+ * grade NAT puts many real buyers behind one address — so the per-phone
+ * budget stays the real abuse limit; the IP budget only stops a script
+ * rotating phone numbers from holding stock all day.
  */
-export const ORDER_ATTEMPTS_PER_IP = 5;
+export const ORDER_ATTEMPTS_PER_IP = 20;
 export const ORDER_ATTEMPTS_PER_PHONE = 3;
 
 /** Endpoint namespaces — kept as a union so a typo cannot silently share a bucket. */

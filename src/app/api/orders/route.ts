@@ -28,6 +28,7 @@ import {
   normalizeIdempotencyKey,
   validateOrderRequest,
 } from "@/lib/order-request";
+import { orderFingerprint, replayDecision } from "@/lib/order-fingerprint";
 import {
   CUSTOMER_CALLING_CODE,
   REGION_CALLING_CODES,
@@ -50,6 +51,25 @@ function tooManyOrdersResponse() {
       status: 429,
       headers: { "Retry-After": String(PUBLIC_WRITE_RETRY_AFTER_SECONDS) },
     }
+  );
+}
+
+/**
+ * 409 for a keyed retry whose request no longer matches the order that key
+ * already produced (the cart or another defining field changed between
+ * attempts). Nothing is created; the client shows the stored order number,
+ * drops the key, and the next tap places the changed order fresh.
+ */
+function orderChangedResponse(existingOrderNumber: string) {
+  return NextResponse.json(
+    {
+      success: false,
+      code: "ORDER_CHANGED",
+      existingOrderNumber,
+      error:
+        "We already received an order from this checkout with different items.",
+    },
+    { status: 409 }
   );
 }
 
@@ -156,11 +176,15 @@ export async function GET(req: NextRequest) {
  * Pricing is recomputed server-side from the catalog — client cart is never trusted.
  *
  * Abuse limits (no payment is taken on the site, so unchecked order
- * placement is a free way to hold stock): 5 attempts per IP and 3 per phone
+ * placement is a free way to hold stock): 20 attempts per IP and 3 per phone
  * number per 10 minutes, plus an idempotency key so a retry after a dropped
  * connection replays the original order instead of double-decrementing
- * stock. Cash on Delivery is no longer accepted — customers pay the full
- * amount before dispatch.
+ * stock. The replay lookup runs BEFORE both throttles — a replay is a read,
+ * not a new order, so it must never spend a device's budget. A keyed retry
+ * whose request fingerprint no longer matches the stored order (the cart
+ * changed between attempts) is refused with 409 ORDER_CHANGED instead of
+ * silently handing back the old confirmation. Cash on Delivery is no longer
+ * accepted — customers pay the full amount before dispatch.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -196,7 +220,48 @@ export async function POST(req: NextRequest) {
       cart?: CartLine[];
     };
 
-    // ---------- throttle: 5 order attempts per IP per 10 minutes ----------
+    const idempotencyKey = normalizeIdempotencyKey(rawIdempotencyKey);
+
+    /* Everything that defines WHAT is being bought, hashed once here and
+       stored with the order — compared on every keyed retry (see
+       src/lib/order-fingerprint.ts). Computed from the raw body so it is
+       available before validation, exactly like the replay lookup below. */
+    const requestFingerprint = idempotencyKey
+      ? orderFingerprint({
+          country,
+          paymentMethod,
+          operatorId,
+          contact,
+          cart,
+        })
+      : null;
+
+    // ---------- idempotent replay (BEFORE the throttles — a replay is a
+    // ---------- read, never a new order, so it spends no budget) ----------
+    // A retry of the same checkout attempt (dropped connection, double tap)
+    // must return the order that already exists, not a second one. A legacy
+    // row (fingerprint NULL, placed before the column existed) replays as
+    // before; a retry whose fingerprint DIFFERS means the cart changed since
+    // the first attempt — refuse with 409 ORDER_CHANGED so the customer is
+    // never shown a confirmation for items they no longer want.
+    if (idempotencyKey) {
+      const existing = await db.orderProcessing.findUnique({
+        where: { idempotencyKey },
+        include: { lineItems: true },
+      });
+      if (existing) {
+        const decision = replayDecision(existing, requestFingerprint ?? "");
+        if (decision === "conflict") {
+          return orderChangedResponse(existing.orderNumber);
+        }
+        const regionCfg = await db.regionConfig.findUnique({
+          where: { region: existing.region },
+        });
+        if (regionCfg) return replayedOrderResponse(existing, regionCfg);
+      }
+    }
+
+    // ---------- throttle: 20 order attempts per IP per 10 minutes ----------
     const ipThrottle = await consumePublicWriteBudget(
       db,
       "orders-ip",
@@ -244,24 +309,6 @@ export async function POST(req: NextRequest) {
       { maxAttempts: ORDER_ATTEMPTS_PER_PHONE }
     );
     if (phoneThrottle.limited) return tooManyOrdersResponse();
-
-    const idempotencyKey = normalizeIdempotencyKey(rawIdempotencyKey);
-
-    // ---------- idempotent replay ----------
-    // A retry of the same checkout attempt (dropped connection, double tap)
-    // must return the order that already exists, not a second one.
-    if (idempotencyKey) {
-      const existing = await db.orderProcessing.findUnique({
-        where: { idempotencyKey },
-        include: { lineItems: true },
-      });
-      if (existing) {
-        const regionCfg = await db.regionConfig.findUnique({
-          where: { region: existing.region },
-        });
-        if (regionCfg) return replayedOrderResponse(existing, regionCfg);
-      }
-    }
 
     // Convert with the freshest stored rate (refreshed upstream, TTL-gated).
     await refreshFxRatesIfStale();
@@ -573,6 +620,9 @@ export async function POST(req: NextRequest) {
             notes: notes?.trim() || null,
             customerAccountId: customerSession?.user.id ?? null,
             idempotencyKey,
+            // What this key bought, hashed — compared on every keyed retry
+            // (see src/lib/order-fingerprint.ts). NULL for key-less orders.
+            idempotencyFingerprint: idempotencyKey ? requestFingerprint : null,
             // Stock is taken at placement — the 24-hour deadline is what
             // keeps an unpaid order from holding it forever.
             paymentDueAt: paymentDueAtFromPlacement(now),
@@ -658,6 +708,11 @@ export async function POST(req: NextRequest) {
         // Same-key race: another request carrying this idempotency key won
         // the create (unique index) — hand back its order instead of
         // surfacing a 500. This is what makes "tap Place order again" safe.
+        // The winner carries the same fingerprint contract as the pre-create
+        // replay above: a matching fingerprint (or a legacy NULL row) replays;
+        // a DIFFERENT fingerprint means the two racing requests did not hold
+        // the same cart — the loser hears 409 ORDER_CHANGED, not a stale
+        // confirmation.
         if (
           idempotencyKey &&
           prismaErrorCode(error) === "P2002" &&
@@ -668,7 +723,13 @@ export async function POST(req: NextRequest) {
             where: { idempotencyKey },
             include: { lineItems: true },
           });
-          if (winner) return replayedOrderResponse(winner, regionCfg);
+          if (winner) {
+            const decision = replayDecision(winner, requestFingerprint ?? "");
+            if (decision === "conflict") {
+              return orderChangedResponse(winner.orderNumber);
+            }
+            return replayedOrderResponse(winner, regionCfg);
+          }
           // The winner row vanished (rolled back?) — fall through and let
           // the attempt retry, the key is free again.
         }

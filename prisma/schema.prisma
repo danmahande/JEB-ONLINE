@@ -138,6 +138,14 @@ model OrderProcessing {
   /// creating (and double-decrementing stock for) a second one. Unique;
   /// NULL on rows placed before the key existed.
   idempotencyKey   String?   @unique
+  /// SHA-256 of WHAT the keyed request bought (country, payment method,
+  /// operator, normalised contact, sorted floored cart lines —
+  /// src/lib/order-fingerprint.ts). Compared on every keyed retry: a
+  /// mismatch means the cart changed between attempts, so the retry is
+  /// refused with 409 ORDER_CHANGED instead of being handed the old
+  /// confirmation. NULL on rows placed before the column existed — those
+  /// replay as before, and key-less orders stay NULL.
+  idempotencyFingerprint String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
