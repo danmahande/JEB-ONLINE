@@ -1351,3 +1351,7 @@ body {
 /* Touch target: visually unchanged control, 44x44px hit area (Apple HIG minimum). */
 .ms-tap { position: relative; }
 .ms-tap::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 2.75rem); height: max(100%, 2.75rem); transform: translate(-50%, -50%); }
+
+.toast-progress {
+    display: none;
+  }

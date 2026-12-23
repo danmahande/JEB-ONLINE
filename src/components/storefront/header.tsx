@@ -10,7 +10,6 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRad
 import { useToast } from "@/hooks/use-toast";
 import { countryDisplayName, regionDisplayName } from "@/lib/region-display";
 import type { RegionConfig } from "@/lib/types";
-import { Check } from "lucide-react";
 
 /* Owner-directed restoration (Round 23): the navy ticker strip above the
    bar lived here from 59c01c2 until 8477ce5 deleted it as a drive-by while
@@ -355,11 +354,8 @@ export default function Header({
                     <DropdownMenuRadioItem
                       key={r.region}
                       value={r.region}
-                      className="relative flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border-0 px-3 py-0 text-[15px] font-medium text-ink outline-none transition-colors duration-120 before:absolute before:left-0 before:top-1/2 before:h-6 before:w-[3px] before:-translate-y-1/2 before:origin-center before:scale-y-0 before:rounded-r before:bg-brand before:transition-transform before:duration-120 data-[highlighted]:bg-[#F0F7F2] data-[highlighted]:before:scale-y-100 data-[highlighted]:[&:active]:bg-[#DDEFE3] data-[state=checked]:font-semibold"
+                      className="relative flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border-0 px-3 py-0 pl-10 pr-3 text-[15px] font-medium text-ink outline-none transition-colors duration-120 before:absolute before:left-0 before:top-1/2 before:h-6 before:w-[3px] before:-translate-y-1/2 before:origin-center before:scale-y-0 before:rounded-r before:bg-brand before:transition-transform before:duration-120 data-[highlighted]:bg-[#F0F7F2] data-[highlighted]:before:scale-y-100 data-[highlighted]:[&:active]:bg-[#DDEFE3] data-[state=checked]:font-semibold"
                     >
-                      <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
-                        <span data-region-check="" className="hidden"><Check className="size-[18px] text-brand" /></span>
-                      </span>
                       <span className="min-w-0 flex-1 truncate text-[15px]">{countryDisplayName(r.countryName)}</span>
                       <span className="shrink-0 tabular-nums text-[13px] text-slate-600">{r.currency}</span>
                     </DropdownMenuRadioItem>

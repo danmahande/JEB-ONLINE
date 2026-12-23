@@ -100,10 +100,11 @@ export default function QuantityInput({
   };
 
   const readout = `${value} ${pluralizeUnit(unit, value)}`;
+  const inputTextSize = String(Math.abs(value)).length >= 4 ? "text-sm" : "text-base";
 
   return (
     <div className="min-w-0" role="group" aria-label={`${productLabel} quantity`}>
-      <div className="flex min-w-0 items-center gap-1">
+      <div className="flex min-w-0 items-center gap-0.5">
         <button
           type="button"
           onClick={() => changeBy(-step)}
@@ -126,7 +127,7 @@ export default function QuantityInput({
               onChange(minimum);
             }
           }}
-          className="h-11 min-w-[56px] flex-1 rounded-lg border border-line bg-white px-1 text-center text-lg font-semibold tabular-nums text-ink"
+          className={`h-11 min-w-0 flex-1 rounded-lg border border-line bg-white text-center font-semibold tabular-nums text-ink ${inputTextSize}`}
         />
         <button
           type="button"
