@@ -462,6 +462,35 @@ body {
   transition-duration: 0.07s;
 }
 
+/* Dropdown and toast motion */
+@keyframes dropdown-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes dropdown-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes toast-out {
+  to { opacity: 0; }
+}
+@keyframes toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="dropdown-menu-content"] {
+    animation: none !important;
+  }
+  [data-radix-toast-viewport], [data-radix-toast-announce-exclude], [role="status"] {
+    animation: none !important;
+  }
+}
+
 /* Respect users who opt out of motion */
 @media (prefers-reduced-motion: reduce) {
   .ms-tile-in,
@@ -686,7 +715,6 @@ body {
   box-shadow: 0 0 14px rgba(21, 128, 61, 0.75);
   z-index: 90;
   pointer-events: none;
-  will-change: transform;
 }
 
 /* Freshness chip pulse (grain tiles) */

@@ -6,10 +6,11 @@ import { signOut } from "next-auth/react";
 import { useCart, useRegion } from "@/lib/store";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { countryDisplayName, regionDisplayName } from "@/lib/region-display";
 import type { RegionConfig } from "@/lib/types";
+import { Check } from "lucide-react";
 
 /* Owner-directed restoration (Round 23): the navy ticker strip above the
    bar lived here from 59c01c2 until 8477ce5 deleted it as a drive-by while
@@ -132,6 +133,7 @@ export default function Header({
         description: `Prices now in ${next.currency}. Delivery to ${countryDisplayName(
           next.countryName
         )}.`,
+        variant: "success",
       });
     }
   }
@@ -174,8 +176,24 @@ export default function Header({
     }
   };
 
+  const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+
+    const updateHeaderHeight = () => {
+      document.documentElement.style.setProperty("--header-height", `${Math.ceil(header.getBoundingClientRect().height)}px`);
+    };
+    updateHeaderHeight();
+
+    const observer = new ResizeObserver(updateHeaderHeight);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-white">
+    <header ref={headerRef} className="sticky top-0 z-20 border-b border-line bg-white">
       <div className="container mx-auto px-4 md:px-6">
         <div className="flex items-center justify-between gap-4 py-3">
 {/* Brand */}
@@ -317,7 +335,18 @@ export default function Header({
                   </svg>
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-[240px] p-2">
+              <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                className="w-[260px] min-w-[260px] max-h-[min(480px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
+              >
+                <DropdownMenuLabel className="px-3 pb-2 pt-2 text-hush">
+                  <span className="block text-xs font-medium normal-case tracking-normal">Deliver to</span>
+                  <span className="mt-1 block text-[13px] font-normal leading-5 normal-case tracking-normal text-slate-600">
+                    Prices and delivery change with the country.
+                  </span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="mx-0 mb-1 mt-1 bg-line" />
                 <DropdownMenuRadioGroup
                   value={displayRegion?.region ?? ""}
                   onValueChange={handleRegionChange}
@@ -326,9 +355,13 @@ export default function Header({
                     <DropdownMenuRadioItem
                       key={r.region}
                       value={r.region}
-                      className="min-h-11 cursor-pointer text-sm"
+                      className="relative flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border-0 px-3 py-0 text-[15px] font-medium text-ink outline-none transition-colors duration-120 before:absolute before:left-0 before:top-1/2 before:h-6 before:w-[3px] before:-translate-y-1/2 before:origin-center before:scale-y-0 before:rounded-r before:bg-brand before:transition-transform before:duration-120 data-[highlighted]:bg-[#F0F7F2] data-[highlighted]:before:scale-y-100 data-[highlighted]:[&:active]:bg-[#DDEFE3] data-[state=checked]:font-semibold"
                     >
-                      {regionDisplayName(r)}
+                      <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
+                        <span data-region-check="" className="hidden"><Check className="size-[18px] text-brand" /></span>
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-[15px]">{countryDisplayName(r.countryName)}</span>
+                      <span className="shrink-0 tabular-nums text-[13px] text-slate-600">{r.currency}</span>
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>

@@ -332,7 +332,7 @@ export default function ProductGrid({
                 {/* info panel */}
                 <div className="flex flex-1 flex-col gap-1.5 px-0.5 pt-2">
                   <p className="hidden" title={p.brand ?? undefined}>{p.brand}</p>
-                  <p className="line-clamp-2 min-h-10 text-base font-semibold leading-5 text-ink">
+                  <p className="line-clamp-2 min-h-10 min-w-0 text-base font-semibold leading-5 text-ink" title={p.productLabel}>
                     {p.productLabel}
                   </p>
                   <p className="min-h-5 text-sm text-slate-700">

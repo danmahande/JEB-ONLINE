@@ -101,7 +101,7 @@ export function CartDrawer({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between">
                             <div>
-                              <p className="font-medium">{l.productLabel}</p>
+                              <p className="min-w-0 break-words font-medium" title={l.productLabel}>{l.productLabel}</p>
                               <p className="text-sm text-hush">
                                 {l.variantLabel}
                               </p>

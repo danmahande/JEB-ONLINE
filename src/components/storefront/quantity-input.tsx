@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { pluralizeUnit } from "@/lib/units";
 
 /**
  * What clearing the field (every digit deleted) means for the cart.
@@ -98,46 +99,48 @@ export default function QuantityInput({
     onChange(next);
   };
 
-  const unitLabel = unit === "kg" ? "kg" : unit;
+  const readout = `${value} ${pluralizeUnit(unit, value)}`;
 
   return (
-    <div className="flex items-center gap-1" role="group" aria-label={`${productLabel} quantity`}>
-      <button
-        type="button"
-        onClick={() => changeBy(-step)}
-        disabled={value <= (minimum === 0 ? 0 : minimum)}
-        aria-label={`Decrease ${productLabel} quantity by ${step}${unit === "kg" ? " kg" : ""}`}
-        className="size-11 shrink-0 rounded-lg border border-line text-xl font-semibold text-ink disabled:cursor-not-allowed disabled:text-slate-400"
-      >
-        −
-      </button>
-      <input
-        type="text"
-        inputMode="numeric"
-        aria-label={`${productLabel} quantity${unit === "kg" ? " in kg" : ""}`}
-        placeholder={minimum === 0 ? "0" : undefined}
-        value={text}
-        onChange={(event) => changeText(event.target.value)}
-        onBlur={() => {
-          if (text === "") {
-            setText(minimum > 0 ? String(minimum) : "0");
-            onChange(minimum);
-          }
-        }}
-        className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-white px-1 text-center text-lg font-semibold tabular-nums text-ink"
-      />
-      <span className="w-6 shrink-0 text-xs font-medium text-slate-700" aria-hidden="true">
-        {unitLabel}
-      </span>
-      <button
-        type="button"
-        onClick={() => changeBy(step)}
-        disabled={value >= maxStock}
-        aria-label={`Increase ${productLabel} quantity by ${step}${unit === "kg" ? " kg" : ""}`}
-        className="size-11 shrink-0 rounded-lg border border-line bg-green-700 text-xl font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-200 disabled:text-slate-600"
-      >
-        +
-      </button>
+    <div className="min-w-0" role="group" aria-label={`${productLabel} quantity`}>
+      <div className="flex min-w-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={() => changeBy(-step)}
+          disabled={value <= (minimum === 0 ? 0 : minimum)}
+          aria-label={`Decrease ${productLabel} quantity by ${step}${unit === "kg" ? " kg" : ""}`}
+          className="size-11 shrink-0 rounded-lg border border-line text-xl font-semibold text-ink disabled:cursor-not-allowed disabled:text-slate-400"
+        >
+          −
+        </button>
+        <input
+          type="text"
+          inputMode="numeric"
+          aria-label={`${productLabel} quantity${unit === "kg" ? " in kg" : ""}`}
+          placeholder={minimum === 0 ? "0" : undefined}
+          value={text}
+          onChange={(event) => changeText(event.target.value)}
+          onBlur={() => {
+            if (text === "") {
+              setText(minimum > 0 ? String(minimum) : "0");
+              onChange(minimum);
+            }
+          }}
+          className="h-11 min-w-[56px] flex-1 rounded-lg border border-line bg-white px-1 text-center text-lg font-semibold tabular-nums text-ink"
+        />
+        <button
+          type="button"
+          onClick={() => changeBy(step)}
+          disabled={value >= maxStock}
+          aria-label={`Increase ${productLabel} quantity by ${step}${unit === "kg" ? " kg" : ""}`}
+          className="size-11 shrink-0 rounded-lg border border-line bg-green-700 text-xl font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-200 disabled:text-slate-600"
+        >
+          +
+        </button>
+      </div>
+      <p className="mt-1.5 w-full text-center text-sm leading-5 text-slate-700" aria-live="polite">
+        {readout}
+      </p>
     </div>
   );
 }

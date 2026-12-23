@@ -15,7 +15,7 @@ const ToastViewport = React.forwardRef<
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
-      "fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]",
+      "fixed left-2 right-2 top-[calc(var(--header-height,68px)+8px+env(safe-area-inset-top))] z-[100] flex max-h-screen flex-col gap-2 sm:left-auto sm:right-4 sm:w-[380px]",
       className
     )}
     {...props}
@@ -24,15 +24,14 @@ const ToastViewport = React.forwardRef<
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName
 
 const toastVariants = cva(
-  // MERIDIAN system panel: hairline border, brand signal edge on the left,
-  // 6px corners, NO drop shadow — inset-only elevation, nothing floats
-  "group pointer-events-auto relative flex w-full items-center justify-between space-x-2 overflow-hidden rounded-lg border border-line border-l-2 border-l-brand bg-white p-4 pr-6 transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full",
+  "group pointer-events-auto relative flex w-full items-center gap-3 overflow-hidden rounded-[12px] border border-line bg-white p-[14px] pr-[58px] text-ink shadow-[0_10px_30px_-10px_rgba(15,23,42,0.25)] transition-all duration-160 motion-reduce:animate-none data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-[toast-in_160ms_ease-out] data-[state=closed]:animate-[toast-out_160ms_ease-in] data-[swipe=end]:animate-[toast-out_160ms_ease-in]",
   {
     variants: {
       variant: {
-        default: "text-ink",
-        destructive:
-          "destructive group border-destructive bg-destructive text-destructive-foreground",
+        default: "",
+        success: "",
+        notice: "",
+        destructive: "",
       },
     },
     defaultVariants: {
@@ -45,10 +44,12 @@ const Toast = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Root>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Root> &
   VariantProps<typeof toastVariants>
->(({ className, variant, ...props }, ref) => {
+>(({ className, variant, duration, ...props }, ref) => {
+  const resolvedDuration = duration ?? (variant === "notice" || variant === "destructive" ? 6000 : 4000)
   return (
     <ToastPrimitives.Root
       ref={ref}
+      duration={resolvedDuration}
       className={cn(toastVariants({ variant }), className)}
       {...props}
     />
@@ -78,14 +79,17 @@ const ToastClose = React.forwardRef<
   <ToastPrimitives.Close
     ref={ref}
     className={cn(
-      "ms-label text-hush hover:text-ink absolute right-1 top-1.5 p-1 transition-colors focus:outline-none focus-visible:text-ink",
+      "absolute right-1 top-1 flex size-11 items-center justify-center rounded-lg text-slate-600 transition-colors hover:text-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
       className
     )}
+    aria-label="Dismiss"
     toast-close=""
     {...props}
   >
-    ✕
-    <span className="sr-only">Close</span>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
   </ToastPrimitives.Close>
 ))
 ToastClose.displayName = ToastPrimitives.Close.displayName
@@ -96,7 +100,7 @@ const ToastTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Title
     ref={ref}
-    className={cn("ms-label text-ink [&+div]:mt-1.5", className)}
+    className={cn("text-[15px] font-semibold leading-5 text-ink", className)}
     {...props}
   />
 ))
@@ -108,7 +112,7 @@ const ToastDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Description
     ref={ref}
-    className={cn("text-xs leading-relaxed text-hush", className)}
+    className={cn("mt-0.5 text-sm leading-5 text-slate-600", className)}
     {...props}
   />
 ))

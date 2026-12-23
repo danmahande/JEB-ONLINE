@@ -208,7 +208,7 @@ export default function ProductView({
                   <p className="ms-label text-hush mb-2">
                     {product.brand} · {product.unitSellingPrice > 0 ? product.merchantName : ""}
                   </p>
-                  <h1 className="ms-display text-3xl md:text-4xl mb-4 normal-case tracking-tight">
+                  <h1 className="ms-display min-w-0 break-words text-3xl md:text-4xl mb-4 normal-case tracking-tight" title={product.productLabel}>
                     {product.productLabel}
                   </h1>
 

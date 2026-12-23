@@ -190,7 +190,7 @@ export default function QuickView({
             <p className="ms-label text-hush mb-2">
               {product.brand} · {product.category}
             </p>
-            <h3 className="ms-display text-3xl md:text-4xl mb-4 normal-case">{product.productLabel}</h3>
+            <h3 className="ms-display text-3xl md:text-4xl mb-4 normal-case min-w-0 break-words" title={product.productLabel}>{product.productLabel}</h3>
 
             <p className="text-sm leading-relaxed mb-6 opacity-80">
               {product.description}
