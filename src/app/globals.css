@@ -227,6 +227,47 @@ footer :focus-visible {
   outline-offset: 2px;
 }
 
+/* Announcement bar keyboard focus — white on ink, same geometry and
+   reason as the footer rule above it. */
+.ms-announce :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Footer slanted top edge — decorative wedge cut from the top-left
+   corner; the section above shows through it. --cut grows with the
+   viewport and the footer's top padding adds the same amount so no
+   content or focus outline is ever clipped. */
+.ms-footer {
+  --cut: 28px;
+  clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
+}
+@media (min-width: 768px) {
+  .ms-footer {
+    --cut: 48px;
+  }
+}
+@media (min-width: 1024px) {
+  .ms-footer {
+    --cut: 64px;
+  }
+}
+
+/* Footer column headings — the reference's short uppercase labels on the
+   display face (the body face — Inter is the sole font), tuned for the
+   ink wall: 15px, semibold, 0.06em tracking. Its own rule, not
+   .ms-display + utilities: .ms-display's unlayered weight and tracking
+   would beat any utility layered on top of it. */
+.ms-footer-heading {
+  font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
 .ms-root ::selection {
   background: var(--color-brand);
   color: #ffffff;
@@ -496,6 +537,19 @@ footer :focus-visible {
   }
   [data-radix-toast-viewport], [data-radix-toast-announce-exclude], [role="status"] {
     animation: none !important;
+  }
+  /* .ms-toast = the toast card (ui/toast.tsx). Its arbitrary
+     data-[state=open]:animate-[toast-in…] utility outranks
+     motion-reduce:animate-none in the utilities layer, so the slide
+     is stopped here instead. */
+  .ms-toast {
+    animation: none !important;
+  }
+  /* the toast timer line is motion — under reduced motion it disappears
+     (and the slide in/out stops via the rule above); everyone else
+     sees it again */
+  .toast-progress {
+    display: none;
   }
 }
 
@@ -1275,7 +1329,3 @@ footer :focus-visible {
 /* Touch target: visually unchanged control, 44x44px hit area (Apple HIG minimum). */
 .ms-tap { position: relative; }
 .ms-tap::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 2.75rem); height: max(100%, 2.75rem); transform: translate(-50%, -50%); }
-
-.toast-progress {
-    display: none;
-  }

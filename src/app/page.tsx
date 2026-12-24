@@ -8,6 +8,7 @@ import { reconcileCartLines, shouldReconcileCart } from "@/lib/variants";
 import Header from "@/components/storefront/header";
 import Hero from "@/components/storefront/hero";
 import ProductGrid from "@/components/storefront/product-grid";
+import AnnouncementBar from "@/components/storefront/announcement-bar";
 import { CartDrawer } from "@/components/storefront/cart-drawer";
 import CartBar from "@/components/storefront/cart-bar";
 import Checkout from "@/components/storefront/checkout";
@@ -20,7 +21,12 @@ import Footer from "@/components/storefront/footer";
 import ErrorBoundary from "@/components/error-boundary";
 import { loadLastOrder, saveLastOrder } from "@/lib/last-order";
 import { MINIMUM_ORDER_WEIGHT_KG } from "@/lib/format";
-import type { PlacedOrder } from "@/lib/types";
+import {
+  categoryFromParam,
+  categoryToParam,
+  type CatalogCategory,
+} from "@/lib/catalog-category";
+import type { PlacedOrder, Product } from "@/lib/types";
 
 type View = "shop" | "checkout" | "confirmation" | "track";
 
@@ -118,6 +124,104 @@ function useSearchQuery() {
   return [query, updateQuery] as const;
 }
 
+// Custom hook for the category (?cat=) — the URL's second filter. Every
+// change is a replaceState: switching racks must not litter the Back
+// button's history with every tab tap.
+function useCategoryParam() {
+  const [category, setCategory] = useState<CatalogCategory>(() => {
+    if (typeof window !== "undefined") {
+      return categoryFromParam(
+        new URLSearchParams(window.location.search).get("cat")
+      );
+    }
+    return "ALL";
+  });
+
+  const updateCategory = useCallback((next: CatalogCategory) => {
+    setCategory(next);
+    const params = new URLSearchParams(window.location.search);
+    const param = categoryToParam(next);
+    if (param) {
+      params.set("cat", param);
+    } else {
+      params.delete("cat");
+    }
+    window.history.replaceState(
+      {},
+      "",
+      params.toString() ? `?${params.toString()}` : window.location.pathname
+    );
+  }, []);
+
+  return [category, updateCategory] as const;
+}
+
+/* The category strip — the full-width band directly under the header that
+   replaced the grid's old pill control. Phones: three equal tabs that
+   scroll with the page (the sticky header and the bottom cart bar already
+   own too much of a small screen). From md: left-aligned tabs, sticky
+   below the header while the shop view scrolls. Same horizontal rhythm
+   and ARIA roles the old control had; counts come from the loaded
+   products. */
+const CATEGORY_TABS: { key: CatalogCategory; label: string }[] = [
+  { key: "ALL", label: "All products" },
+  { key: "GRAINS", label: "Grains" },
+  { key: "HARDWARE", label: "Hardware" },
+];
+
+function CategoryStrip({
+  products,
+  category,
+  onChange,
+}: {
+  products: Product[];
+  category: CatalogCategory;
+  onChange: (category: CatalogCategory) => void;
+}) {
+  const counts: Record<CatalogCategory, number> = {
+    ALL: products.length,
+    GRAINS: products.filter((p) => p.category === "GRAINS").length,
+    HARDWARE: products.filter((p) => p.category === "HARDWARE").length,
+  };
+  // No counts until the feed lands — "Grains (0)" would be a lie.
+  const showCounts = products.length > 0;
+  return (
+    <div className="z-10 border-b border-line bg-mist md:sticky md:top-[var(--header-height)]">
+      <div className="px-2 sm:px-3">
+        <div
+          className="grid grid-cols-3 md:flex"
+          role="tablist"
+          aria-label="Category filter"
+        >
+          {CATEGORY_TABS.map((tab) => {
+            const active = category === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onChange(tab.key)}
+                className={
+                  "flex min-h-12 items-center justify-center border-b-[3px] text-base font-medium md:justify-start md:px-6 " +
+                  (active
+                    ? "border-brand text-ink"
+                    : "border-transparent text-slate-700 hover:bg-white")
+                }
+              >
+                {tab.label}
+                {showCounts && (
+                  <span className="ml-1.5 text-hush">({counts[tab.key]})</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Storefront() {
   const { products, regions, loading, error, retry } = useCatalog();
   const cartLines = useCart((s) => s.lines);
@@ -134,6 +238,7 @@ export default function Storefront() {
 
   const [view, setView] = useViewState();
   const [query, setQuery] = useSearchQuery();
+  const [category, setCategory] = useCategoryParam();
   
   const [cartOpen, setCartOpen] = useState(false);
   const { toast } = useToast();
@@ -255,6 +360,53 @@ export default function Storefront() {
     [setView, setQuery, scrollToTop]
   );
 
+  /* Category navigation (the strip's tabs from the footer and the mobile
+     menu): set the category — never the search box — and land on the shop
+     view. Grains / Hardware scroll down to the rack; All products returns
+     to the top. A category click must not add a history entry, and
+     setView pushes one even for a no-op "shop" → "shop", so it only runs
+     when the view actually has to change. */
+  const goShopCategory = useCallback(
+    (next: CatalogCategory) => {
+      if (view !== "shop") setView("shop");
+      setCategory(next);
+      const scrollToCatalog = () =>
+        document
+          .getElementById("catalog")
+          ?.scrollIntoView({ behavior: "smooth" });
+      if (next === "ALL") {
+        scrollToTop();
+        return;
+      }
+      if (document.getElementById("catalog")) {
+        scrollToCatalog();
+        return;
+      }
+      // coming from another view — wait out the switch, then scroll
+      requestAnimationFrame(() => {
+        requestAnimationFrame(scrollToCatalog);
+      });
+    },
+    [view, setView, setCategory, scrollToTop]
+  );
+
+  // "How buying works" (announcement bar + footer): on the shop view the
+  // band exists and the anchor scrolls; from another view, switch to shop
+  // first and scroll once it mounts (double rAF waits out the switch).
+  const goHowItWorks = useCallback(() => {
+    const band = document.getElementById("how-it-works");
+    if (band) {
+      band.scrollIntoView();
+      return;
+    }
+    setView("shop");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById("how-it-works")?.scrollIntoView();
+      });
+    });
+  }, [setView]);
+
   // Header search submit: the header has no seat over the catalog — scroll
   // down to the rack so the query's effect is visible (same as the hero).
   const scrollToCatalog = useCallback(() => {
@@ -295,6 +447,12 @@ export default function Storefront() {
 
   return (
     <div className="ms-root min-h-screen flex flex-col">
+      {/* The slim announcement bar — every view except checkout, where
+          distractions are removed. It scrolls away; only the header
+          sticks. */}
+      {view !== "checkout" && (
+        <AnnouncementBar onHowItWorks={goHowItWorks} />
+      )}
       <Header
         regions={regions}
         onNavigate={(v) => (v === "shop" ? goShop() : goTrack())}
@@ -303,6 +461,7 @@ export default function Storefront() {
         onQuery={setQuery}
         onSearchSubmit={scrollToCatalog}
         regionLocked={view === "checkout"}
+        onSelectCategory={goShopCategory}
       />
 
       <ErrorBoundary>
@@ -311,6 +470,13 @@ export default function Storefront() {
           <div key={view} className="ms-view-in flex-1 flex flex-col">
             {view === "shop" && (
               <>
+                {/* the category strip — directly under the header, above
+                    the hero; the grid and this strip read the same value */}
+                <CategoryStrip
+                  products={products}
+                  category={category}
+                  onChange={setCategory}
+                />
                 <Hero
                   onShop={() => {
                     const catalogElement = document.getElementById("catalog");
@@ -328,6 +494,8 @@ export default function Storefront() {
                   onRetry={retry}
                   query={query}
                   onClearQuery={() => setQuery("")}
+                  category={category}
+                  onCategoryChange={setCategory}
                 />
                 {/* How buying works — four plain steps for first-time
                   buyers, in the tiles' flat design language (white cards,
@@ -444,6 +612,7 @@ export default function Storefront() {
 
       <Footer
         onNavigate={(v, q) => (v === "shop" ? goShopQuery(q) : goTrack())}
+        onSelectCategory={goShopCategory}
       />
 
       {view === "shop" && (

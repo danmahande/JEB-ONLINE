@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRad
 import { Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { countryDisplayName, regionDisplayName } from "@/lib/region-display";
+import type { CatalogCategory } from "@/lib/catalog-category";
 import type { RegionConfig } from "@/lib/types";
 
 /* Owner-directed restoration (Round 23): the navy ticker strip above the
@@ -91,6 +92,7 @@ export default function Header({
   onQuery,
   onSearchSubmit,
   regionLocked = false,
+  onSelectCategory,
 }: {
   regions: RegionConfig[];
   onNavigate: (view: "shop" | "track") => void;
@@ -103,6 +105,10 @@ export default function Header({
      placed, so the selector is locked instead of silently re-pricing a
      half-filled form. */
   regionLocked?: boolean;
+  /* Category navigation (mobile menu's Grains / Hardware): sets the
+     storefront category and lands on the shop view. Optional — the pages
+     that share this header without it simply don't list the two rows. */
+  onSelectCategory?: (category: CatalogCategory) => void;
 }) {
   const pathname = usePathname();
   /* The badge counts LINES, not quantity: a grain line's qty IS kilograms
@@ -182,6 +188,16 @@ export default function Header({
     }
   };
 
+  /* Current-page markers for the desktop nav. The storefront is one
+     route, so "Track order" is current while ?view=track is in the URL
+     (read the same way the old control did), and "Shop" is current on
+     the storefront and product pages otherwise. */
+  const trackActive =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("view") === "track";
+  const shopActive =
+    (pathname === "/" || pathname.startsWith("/p")) && !trackActive;
+
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -204,8 +220,14 @@ export default function Header({
         <div className="flex items-center justify-between gap-4 py-3">
 {/* Brand */}
            <div className="flex items-center gap-6">
-             <Link href="/" className="flex items-center gap-2.5">
-               <span className="text-base font-bold text-ink">Jeb Online</span>
+             {/* Wordmark — 20px bold ink with the same green square the
+                 footer wordmark carries, so the two ends of the page match. */}
+             <Link href="/" className="flex items-center">
+               <span className="text-xl font-bold text-ink">Jeb Online</span>
+               <span
+                 className="ml-2 inline-block h-2.5 w-2.5 bg-brand align-middle"
+                 aria-hidden="true"
+               />
              </Link>
 
              {/* Mobile menu hamburger */}
@@ -235,45 +257,68 @@ export default function Header({
                    </button>
                  </DropdownMenuTrigger>
                  <DropdownMenuContent className="w-[200px] p-2">
+                   {/* sentence case, 16px, 48px rows — first-time buyers on
+                       phones; Grains / Hardware ride the category setter */}
                    <button
                      onClick={() => onNavigate("shop")}
-                     className="flex min-h-11 w-full items-center px-2 text-left ms-label rounded hover:bg-line"
+                     className="flex min-h-12 w-full items-center px-2 text-left text-base rounded hover:bg-line"
                    >
-                     CATALOG
+                     Shop
                    </button>
+                   {onSelectCategory && (
+                     <>
+                       <button
+                         onClick={() => onSelectCategory("GRAINS")}
+                         className="flex min-h-12 w-full items-center px-2 text-left text-base rounded hover:bg-line"
+                       >
+                         Grains
+                       </button>
+                       <button
+                         onClick={() => onSelectCategory("HARDWARE")}
+                         className="flex min-h-12 w-full items-center px-2 text-left text-base rounded hover:bg-line"
+                       >
+                         Hardware
+                       </button>
+                     </>
+                   )}
                    <button
                      onClick={() => onNavigate("track")}
-                     className="flex min-h-11 w-full items-center px-2 text-left ms-label rounded hover:bg-line"
+                     className="flex min-h-12 w-full items-center px-2 text-left text-base rounded hover:bg-line"
                    >
-                     TRACK ORDER
+                     Track order
                    </button>
                    <Link
                      href="/account"
-                     className="flex min-h-11 w-full items-center px-2 ms-label rounded hover:bg-line"
+                     className="flex min-h-12 w-full items-center px-2 text-base rounded hover:bg-line"
                    >
-                     ACCOUNT
+                     Account
                    </Link>
                  </DropdownMenuContent>
                </DropdownMenu>
              </div>
 
-             {/* Navigation */}
-             <nav className="hidden md:flex items-center gap-6 text-sm">
+             {/* Navigation — sentence case, 15px, medium; the current
+                 page's link is brand green with an underline */}
+             <nav className="hidden md:flex items-center gap-6">
                <button
                  onClick={() => onNavigate("shop")}
-                 className={clsx("ms-label", {
-                   "text-brand": pathname === "/" || pathname.startsWith("/p"),
-                 })}
+                 className={clsx(
+                   "text-[15px] font-medium hover:underline underline-offset-4",
+                   /* one color class at a time — stacking text-slate-700 on
+                      text-brand lets the stylesheet order pick the winner */
+                   shopActive ? "text-brand underline" : "text-slate-700"
+                 )}
                >
-                 CATALOG
+                 Shop
                </button>
                <button
                  onClick={() => onNavigate("track")}
-                 className={clsx("ms-label", {
-                   "text-brand": typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'track',
-                 })}
+                 className={clsx(
+                   "text-[15px] font-medium hover:underline underline-offset-4",
+                   trackActive ? "text-brand underline" : "text-slate-700"
+                 )}
                >
-                 TRACK ORDER
+                 Track order
                </button>
              </nav>
            </div>

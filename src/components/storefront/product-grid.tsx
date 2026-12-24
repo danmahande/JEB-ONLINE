@@ -6,6 +6,15 @@ import type { Product, RegionConfig } from "@/lib/types";
 import { fmt, lineTotalUsd } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { useCart, useRegion } from "@/lib/store";
+import { SORT_OPTIONS, sortProducts, type CatalogSortKey } from "@/lib/catalog-sort";
+import type { CatalogCategory } from "@/lib/catalog-category";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu";
 import {
   buildGrainCartLine,
   defaultProductVariant,
@@ -14,12 +23,6 @@ import {
   storedWeightKg,
 } from "@/lib/variants";
 import QuantityInput from "@/components/storefront/quantity-input";
-
-const TABS = [
-  { key: "ALL", label: "ALL" },
-  { key: "GRAINS", label: "GRAINS" },
-  { key: "HARDWARE", label: "HARDWARE" },
-];
 
 function ProductSkeleton({ index }: { index: number }) {
   return (
@@ -44,6 +47,8 @@ export default function ProductGrid({
   onRetry,
   query,
   onClearQuery,
+  category,
+  onCategoryChange,
 }: {
   products: Product[];
   regions: RegionConfig[];
@@ -55,8 +60,12 @@ export default function ProductGrid({
   onRetry?: () => void;
   query: string;
   onClearQuery: () => void;
+  /** the category the header strip and this grid share — owned by the
+      storefront page (and the ?cat= URL parameter), not local state */
+  category: CatalogCategory;
+  onCategoryChange: (category: CatalogCategory) => void;
 }) {
-  const [tab, setTab] = useState("ALL");
+  const [sortKey, setSortKey] = useState<CatalogSortKey>("featured");
   const [notifyOpen, setNotifyOpen] = useState<string | null>(null);
   const [notifyEmail, setNotifyEmail] = useState("");
   const [notifyDone, setNotifyDone] = useState<Set<string>>(new Set());
@@ -71,20 +80,24 @@ export default function ProductGrid({
   const setLine = useCart((s) => s.setLine);
 
   const q = query.trim().toLowerCase();
-  const orderedProducts = [...products].sort((a, b) => {
-    if (a.category !== b.category) return a.category === "GRAINS" ? -1 : 1;
-    return a.productLabel.localeCompare(b.productLabel);
-  });
-  const filtered = orderedProducts.filter((p) => {
-    if (tab !== "ALL" && p.category !== tab) return false;
-    if (!q) return true;
-    return (
-      p.productLabel.toLowerCase().includes(q) ||
-      (p.brand || "").toLowerCase().includes(q) ||
-      p.category.toLowerCase().includes(q) ||
-      (p.description || "").toLowerCase().includes(q)
-    );
-  });
+  /* Filter (category + search), then sort — sortProducts keeps grains
+     before hardware in every order and compares prices only inside a
+     rack (grain is per kg, hardware per piece). */
+  const filtered = sortProducts(
+    products.filter((p) => {
+      if (category !== "ALL" && p.category !== category) return false;
+      if (!q) return true;
+      return (
+        p.productLabel.toLowerCase().includes(q) ||
+        (p.brand || "").toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        (p.description || "").toLowerCase().includes(q)
+      );
+    }),
+    sortKey
+  );
+  const activeSort =
+    SORT_OPTIONS.find((o) => o.key === sortKey) ?? SORT_OPTIONS[0];
 
   function productQuantity(product: Product, variantLabel: string) {
     const line = cartLines.find(
@@ -101,49 +114,97 @@ export default function ProductGrid({
       className="bg-mist pb-36 pt-3 md:pt-5"
       aria-label="Catalog"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-3 pb-2 md:px-5">
-        <div className="min-w-0">
-          <p key={loading ? "loading" : error ? "error" : `${tab}|${q}|${filtered.length}`} className="text-sm font-medium text-slate-700">
-            {loading
-              ? "Loading stock"
-              : error
-                ? "Stock unavailable"
-                : `${filtered.length} ${filtered.length === 1 ? "item" : "items"} in stock`}
-          </p>
-          <h2 className="text-lg font-semibold leading-6 text-ink">Shop grains and hardware</h2>
-        </div>
-        <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Category filter">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              role="tab"
-              aria-selected={tab === t.key}
-              onClick={() => setTab(t.key)}
-              className={`min-h-10 rounded-md px-3 text-sm font-semibold transition-colors ${
-                tab === t.key ? "bg-white text-ink shadow-sm" : "text-slate-700 hover:bg-white/70"
-              }`}
-            >
-              {t.label === "ALL" ? "All" : t.label === "GRAINS" ? "Grains" : "Hardware"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* search status strip — continues the fascia down to the frame */}
-      {q && (
-        <div className="flex flex-wrap items-center gap-3 px-3 py-2">
-          <p className="text-sm text-slate-700">
-            Showing <span className="font-bold text-ink">{filtered.length}</span> result
-            {filtered.length === 1 ? "" : "s"} for &ldquo;{query.trim()}&rdquo;
-          </p>
-          <button
-            onClick={onClearQuery}
-            className="min-h-11 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-slate-50"
+      {/* Toolbar — the catalog's count on the left, the sort on the
+          right; same horizontal rhythm as the grid and the strip above. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-2 pb-3 sm:px-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <p
+            key={
+              loading
+                ? "loading"
+                : error
+                  ? "error"
+                  : `${category}|${q}|${filtered.length}`
+            }
+            className="text-sm text-slate-700"
           >
-            Clear search
-          </button>
+            {loading ? (
+              "Loading stock"
+            ) : error ? (
+              "Stock unavailable"
+            ) : q ? (
+              <>
+                Showing{" "}
+                <span className="font-semibold text-ink">{filtered.length}</span>{" "}
+                {filtered.length === 1 ? "result" : "results"} for
+                &ldquo;{query.trim()}&rdquo;
+              </>
+            ) : (
+              <>
+                Showing{" "}
+                <span className="font-semibold text-ink">{filtered.length}</span>{" "}
+                {filtered.length === 1 ? "product" : "products"}
+              </>
+            )}
+          </p>
+          {q && !loading && !error && (
+            <button
+              onClick={onClearQuery}
+              className="min-h-11 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-slate-50"
+            >
+              Clear search
+            </button>
+          )}
         </div>
-      )}
+        {/* Sort — the same Radix dropdown family and visual style as the
+            region menu: white panel, flat 44px rows, a green check on the
+            selected row. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="Sort products"
+              className="group flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink transition-colors hover:bg-slate-50"
+            >
+              Sort: {activeSort.label}
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            sideOffset={8}
+            className="w-[240px] min-w-[240px] rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
+          >
+            <DropdownMenuRadioGroup
+              value={sortKey}
+              onValueChange={(value) => setSortKey(value as CatalogSortKey)}
+            >
+              {SORT_OPTIONS.map((option) => (
+                <DropdownMenuRadioItem
+                  key={option.key}
+                  value={option.key}
+                  className="min-h-11 rounded-lg border-0 px-3 py-0 pl-10 pr-3 text-[15px] font-medium text-ink transition-colors duration-120 data-[highlighted]:bg-[#F0F7F2] data-[highlighted]:[&:active]:bg-[#DDEFE3] data-[state=checked]:font-semibold"
+                >
+                  {option.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
       <div className="px-2 sm:px-3">
       {loading ? (
@@ -203,12 +264,16 @@ export default function ProductGrid({
         /* a category rack with nothing on it — not a search miss, so the
            fix is switching racks, not clearing a query */
         <div className="rounded-lg border border-line bg-white px-6 py-16 text-center">
-          <p className="font-bold text-lg mb-2">Nothing in {tab} yet.</p>
+          <p className="font-bold text-lg mb-2">
+            Nothing in{" "}
+            {category === "GRAINS" ? "Grains" : category === "HARDWARE" ? "Hardware" : "this rack"}{" "}
+            yet.
+          </p>
           <p className="text-sm text-hush mb-6">
             The other shelves have stock — browse the full catalog.
           </p>
           <button
-            onClick={() => setTab("ALL")}
+            onClick={() => onCategoryChange("ALL")}
             className="ms-label ms-key px-6 py-3"
           >
             SHOW EVERYTHING
@@ -216,7 +281,7 @@ export default function ProductGrid({
         </div>
       ) : (
         <div
-          key={`${tab}|${q}`}
+          key={`${category}|${q}|${sortKey}`}
           className="grid auto-rows-fr grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3.5"
         >
           {filtered.map((p, i) => {
