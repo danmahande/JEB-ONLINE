@@ -15,6 +15,7 @@ import {
   normalizePhone,
 } from "@/lib/phone";
 import { CHECKOUT_PAYMENT_METHODS } from "@/lib/payment-methods";
+import { resolveCheckoutRegion } from "@/lib/checkout-region";
 import { PAYMENT_WINDOW_HOURS } from "@/lib/order-payment";
 import {
   hasStepOneError,
@@ -72,12 +73,31 @@ export default function Checkout({
 }) {
   const lines = useCart((s) => s.lines);
   const clear = useCart((s) => s.clear);
-  const region = useRegion((s) => s.region);
+  const lockRegion = useRegion((s) => s.lockRegion);
+  const unlockRegion = useRegion((s) => s.unlockRegion);
   const { toast } = useToast();
 
-  /* Single guarded lookup. `regions` is empty while the catalog fetch is in
-     flight — never touch `regions[0].x` bare (round-3 Blocker 1 crash). */
-  const displayRegion = regions.find((r) => r.region === region) ?? regions[0];
+  /* The country is pinned the moment checkout opens, and the region store
+     is locked for this component's lifetime (Part 1 + Part 2 of the
+     checkout region lock): the quote, the operator fetch, the payment
+     copy, the receiver calling code and the country in the order body all
+     ride the pinned value — nothing in checkout reads the live store
+     region after mount, so no code path can re-price an order in
+     progress. The cleanup also runs after an order is placed (the
+     checkout view unmounts for the confirmation). */
+  const [pinnedRegion] = useState(() => useRegion.getState().region);
+
+  useEffect(() => {
+    lockRegion();
+    return () => unlockRegion();
+  }, [lockRegion, unlockRegion]);
+
+  /* Single guarded lookup against the PINNED country — never a fallback
+     to another region. `regions` is empty while the catalog fetch is in
+     flight (loading); a pinned country the list no longer serves is
+     "unavailable" and stops the checkout with a plain explanation. */
+  const resolution = resolveCheckoutRegion(regions, pinnedRegion);
+  const displayRegion = resolution.status === "ok" ? resolution.region : null;
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [placing, setPlacing] = useState(false);
@@ -265,7 +285,11 @@ export default function Checkout({
           email: customer.email.trim() || undefined,
           address: customer.address.trim(),
           city: customer.city.trim(),
-          country: displayRegion.region,
+          // The pinned country (identical to displayRegion.region whenever
+          // the form renders — resolveCheckoutRegion matched it) — sent
+          // straight from the pin so the order body can never drift from
+          // the country the customer entered checkout with.
+          country: pinnedRegion,
           paymentMethod,
           receiverName: operatorRequired ? receiver.name.trim() : undefined,
           receiverPhone:
@@ -378,8 +402,39 @@ export default function Checkout({
     );
   }
 
-  if (!displayRegion || !q) {
+  if (resolution.status === "loading") {
     // regions still loading — show a panel, never crash
+    return (
+      <div className="container mx-auto flex items-center justify-center gap-3 px-4 py-24 md:px-6">
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+        <span className="ms-label text-hush">LOADING REGIONS…</span>
+      </div>
+    );
+  }
+
+  if (resolution.status === "unavailable") {
+    // The pinned country left the served list mid-checkout (an admin
+    // switched the corridor off). Never quote another country — say what
+    // happened and send the customer back to pick a served one. The cart
+    // is untouched.
+    return (
+      <div className="container mx-auto px-4 py-16 text-center md:px-6">
+        <h2 className="mb-3 text-2xl font-bold text-ink">
+          We can no longer deliver to {pinnedRegion} from this checkout
+        </h2>
+        <p className="mb-6 text-base text-slate-700">
+          Go back, choose another country, and start checkout again.
+        </p>
+        <button onClick={onBack} className="min-h-11 rounded-lg bg-green-700 px-6 text-base font-bold text-white hover:bg-green-800">
+          Back to products
+        </button>
+      </div>
+    );
+  }
+
+  if (!displayRegion || !q) {
+    // Unreachable after the status guards above (a resolved region always
+    // quotes) — kept so the narrowing below stays honest. Same treatment.
     return (
       <div className="container mx-auto flex items-center justify-center gap-3 px-4 py-24 md:px-6">
         <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
@@ -567,11 +622,22 @@ export default function Checkout({
                   value={displayRegion.countryName}
                   readOnly
                   className="ms-field w-full bg-muted"
-                  aria-describedby="customer-country-hint"
                 />
-                <p id="customer-country-hint" className="mt-1 text-sm text-hush">
-                  Follows the region picked in the header.
-                </p>
+                {/* The header control is locked while checkout is open —
+                    this button is the way out. The cart is kept, so
+                    nothing is lost. */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    toast({
+                      title: "Choose your country in the top bar, then tap Checkout again.",
+                    });
+                    onBack();
+                  }}
+                  className="mt-1 min-h-11 text-sm font-semibold text-brand underline-offset-4 hover:underline"
+                >
+                  Change country
+                </button>
               </div>
             </div>
 

@@ -7,6 +7,7 @@ import { useCart, useRegion } from "@/lib/store";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { countryDisplayName, regionDisplayName } from "@/lib/region-display";
 import type { RegionConfig } from "@/lib/types";
@@ -111,6 +112,12 @@ export default function Header({
   const region = useRegion((s) => s.region || '');
   const setRegion = useRegion((s) => s.setRegion);
   const hydrated = useRegion((s) => s.hasHydrated);
+  /* The store lock is set while checkout is mounted (checkout pins its
+     country) — same disabled state as the regionLocked prop, so the
+     control cannot open even if this header renders outside the
+     storefront view that owns the prop. */
+  const regionStoreLocked = useRegion((s) => s.locked);
+  const regionControlLocked = regionLocked || regionStoreLocked;
   const { toast } = useToast();
 
   /* Same guarded lookup as checkout: `regions` is empty until the catalog
@@ -284,14 +291,16 @@ export default function Header({
                 first-time buyers on phones. The menu is a radio group: the
                 current region is aria-checked, and picking a different one
                 re-prices the storefront and says so once. Locked during
-                checkout the country + currency stay visible, only the
-                caption explains. */}
+                checkout (prop or store) the country + currency stay visible,
+                the chevron becomes a lock, and the title names the way out. */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  disabled={regionLocked}
+                  disabled={regionControlLocked}
                   aria-label={`Delivery country: ${currentName}`}
+                  title={regionControlLocked ? "Country is locked during checkout. Go back to products to change it." : undefined}
+                  aria-disabled={regionControlLocked || undefined}
                   className="group flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 -mx-2 text-left hover:bg-line disabled:cursor-not-allowed disabled:opacity-100"
                 >
                   <svg
@@ -312,26 +321,34 @@ export default function Header({
                   </svg>
                   <span className="leading-tight">
                     <span className="block text-xs text-hush">
-                      {regionLocked ? "Locked during checkout" : "Deliver to"}
+                      {regionControlLocked ? "Locked during checkout" : "Deliver to"}
                     </span>
                     <span className="block text-sm font-semibold text-ink">
                       {currentName || "—"}
                     </span>
                   </span>
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="shrink-0 text-ink transition-transform duration-200 group-data-[state=open]:rotate-180"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
+                  {regionControlLocked ? (
+                    <Lock
+                      size={14}
+                      aria-hidden="true"
+                      className="shrink-0 text-ink"
+                    />
+                  ) : (
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="shrink-0 text-ink transition-transform duration-200 group-data-[state=open]:rotate-180"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  )}
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent

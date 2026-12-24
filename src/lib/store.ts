@@ -79,18 +79,37 @@ export const useCart = create<CartState>()(
 interface RegionState {
   region: string;
   hasHydrated: boolean;
+  /* True only while checkout is mounted: the country is pinned there, so
+     setRegion becomes a no-op (see checkout.tsx). Never persisted — a page
+     reload must always start unlocked. */
+  locked: boolean;
   setRegion: (r: string) => void;
+  lockRegion: () => void;
+  unlockRegion: () => void;
 }
 
 export const useRegion = create<RegionState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       region: "UG",
       hasHydrated: false,
-      setRegion: (region) => set({ region }),
+      locked: false,
+      setRegion: (region) => {
+        // The checkout country must not change underneath an order in
+        // progress — the country decides currency, duty, levies, VAT,
+        // freight and bus companies.
+        if (get().locked) return;
+        set({ region });
+      },
+      lockRegion: () => set({ locked: true }),
+      unlockRegion: () => set({ locked: false }),
     }),
     {
       name: "meridian-region",
+      // Only the region code is persisted: `locked` is a per-visit checkout
+      // guard and hasHydrated is re-derived by the root effect (see the
+      // cart store note above).
+      partialize: (state) => ({ region: state.region }),
       // hasHydrated flips in a root useEffect (src/app/page.tsx) — see cart
       // store note above.
     }

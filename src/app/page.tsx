@@ -162,14 +162,18 @@ export default function Storefront() {
   // served, otherwise fall back to UG (the shop's home market) or the
   // first served region. Writes only through the zustand setter (no
   // setState-in-effect) and guards on the mismatch, so it cannot loop.
+  // While checkout is open the region is locked (checkout pins its own
+  // country) — this repair waits until checkout unmounts and unlocks.
+  const regionLocked = useRegion((s) => s.locked);
   useEffect(() => {
+    if (regionLocked) return;
     if (regions.length === 0) return;
     if (regions.some((r) => r.region === region)) return;
     const fallback = regions.some((r) => r.region === "UG")
       ? "UG"
       : regions[0].region;
     setRegion(fallback);
-  }, [regions, region, setRegion]);
+  }, [regions, region, setRegion, regionLocked]);
 
   // Reconcile persisted cart lines against one completed live catalog load.
   // Compare before setState to prevent an infinite cart -> effect -> cart loop.
