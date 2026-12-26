@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/admin/products", label: "Products" },
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/operators", label: "Operators" },
+  { href: "/admin/rates", label: "Exchange rates" },
 ];
 
 /* Shared admin chrome — one nav bar for every /admin page. The old
@@ -35,17 +36,17 @@ export function AdminNav() {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <Link
             href="/admin/products"
-            className="text-xs font-bold uppercase tracking-[0.18em] text-brand"
+            className="text-sm font-bold text-brand"
           >
             Jeb Online · Admin
           </Link>
-          <nav aria-label="Admin sections" className="flex items-center gap-5">
+          <nav aria-label="Admin sections" className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 aria-current={isActive(link.href) ? "page" : undefined}
-                className={`border-b-2 pb-0.5 text-xs font-semibold uppercase tracking-wide transition-colors ${
+                className={`flex min-h-11 items-center border-b-2 pb-0.5 text-sm font-semibold transition-colors ${
                   isActive(link.href)
                     ? "border-brand text-ink"
                     : "border-transparent text-hush hover:text-ink"
@@ -59,7 +60,7 @@ export function AdminNav() {
         <div className="flex items-center gap-4">
           <a
             href="/"
-            className="text-xs font-semibold uppercase tracking-wide text-hush transition-colors hover:text-ink"
+            className="flex min-h-11 items-center text-sm font-semibold text-hush transition-colors hover:text-ink"
           >
             View store
           </a>

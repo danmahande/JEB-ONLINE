@@ -24,8 +24,17 @@ type ErApiPayload = {
   rates?: Record<string, number>;
 };
 
-/** Refresh all region rates from the FX API. Resolves true if applied. */
+/** Refresh all automatically-managed region rates from the FX API.
+ *  Resolves true if applied. Regions with autoRefresh false are skipped — the
+ *  home market's rate is the owner's to change in /admin/rates, not the
+ *  live feed's. */
 export async function refreshFxRates(): Promise<boolean> {
+  const regions = await db.regionConfig.findMany({
+    where: { autoRefresh: true },
+    select: { region: true, currency: true, rateToUsd: true },
+  });
+  if (regions.length === 0) return false;
+
   const res = await fetch(FX_API_URL, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     cache: "no-store",
@@ -36,9 +45,6 @@ export async function refreshFxRates(): Promise<boolean> {
     throw new Error("FX API returned an unexpected payload");
   }
 
-  const regions = await db.regionConfig.findMany({
-    select: { region: true, currency: true, rateToUsd: true },
-  });
   const now = new Date();
   const updates = regions
     .map((r) => {
@@ -72,7 +78,10 @@ export async function refreshFxRates(): Promise<boolean> {
  */
 export async function refreshFxRatesIfStale(): Promise<void> {
   try {
+    const autoCount = await db.regionConfig.count({ where: { autoRefresh: true } });
+    if (autoCount === 0) return;
     const freshest = await db.regionConfig.findFirst({
+      where: { autoRefresh: true },
       orderBy: { fxUpdatedAt: { sort: "desc", nulls: "last" } },
       select: { fxUpdatedAt: true },
     });

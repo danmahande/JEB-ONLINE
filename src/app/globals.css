@@ -293,6 +293,16 @@ footer :focus-visible {
   text-transform: uppercase;
 }
 
+/* Admin surfaces use plain, readable button labels. The storefront's
+   .ms-label is 11px uppercase; a shop owner on a phone needs 14px sentence
+   case, so the admin scope overrides it without touching the primitive. */
+.admin-ui .ms-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 /* Marketplace price numerals — using Amazon-style font */
 .ms-price {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;

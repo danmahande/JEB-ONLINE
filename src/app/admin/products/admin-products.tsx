@@ -1,52 +1,25 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { ProductVariant } from "@/lib/types";
+import type { RegionConfig } from "@/lib/types";
+import {
+  priceUnitLabel,
+  productLocalPrice,
+  usdUnitPriceForLocalProductPrice,
+} from "@/lib/admin-pricing";
+import { countryDisplayName } from "@/lib/region-display";
 import { ProductImageField } from "./product-image-field";
-
-type ManagedProduct = {
-  id: string;
-  productId: string;
-  productLabel: string;
-  description: string | null;
-  brand: string | null;
-  variant: string | null;
-  category: "GRAINS" | "HARDWARE" | string;
-  unit: string;
-  weight: string | null;
-  minStock: number;
-  unitCost: number;
-  unitSellingPrice: number;
-  currentStock: number;
-  currentStockKg?: number | null;
-  isActive: boolean;
-  slug: string;
-  image: string | null;
-  hsCode: string | null;
-  originCountry: string;
-  variants: ProductVariant[];
-};
+import { ProductList } from "./product-list";
+import type { ManagedProduct } from "./product-types";
+import { QuickAddForm } from "./quick-add-form";
 
 type VariantDraft = {
   label: string;
   priceDelta: string;
   weightKg: string;
-};
-
-type StockMovementRow = {
-  id: string;
-  productId: string;
-  delta: number;
-  resultingStock: number;
-  unit?: string | null;
-  reason: string;
-  note: string | null;
-  createdBy: string;
-  createdAt: string;
 };
 
 type ProductDraft = {
@@ -61,6 +34,9 @@ type ProductDraft = {
   minStock: string;
   unitCost: string;
   unitSellingPrice: string;
+  /** Owner-facing price in the home currency (UGX per kg/unit). Kept beside
+   *  the stored dollar price so the full form can speak shillings. */
+  unitSellingPriceLocal: string;
   openingStock: string;
   image: string;
   hsCode: string;
@@ -97,6 +73,7 @@ const emptyDraft: ProductDraft = {
   minStock: "10",
   unitCost: "0",
   unitSellingPrice: "0",
+  unitSellingPriceLocal: "",
   openingStock: "0",
   image: "",
   hsCode: "",
@@ -104,12 +81,11 @@ const emptyDraft: ProductDraft = {
   variants: [],
 };
 
-const currency = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
-
-function draftFromProduct(product: ManagedProduct): ProductDraft {
+function draftFromProduct(
+  product: ManagedProduct,
+  region?: { currency: string; rateToUsd: number } | null
+): ProductDraft {
+  const localPrice = region ? productLocalPrice(product, region) : null;
   return {
     productId: product.productId,
     productLabel: product.productLabel,
@@ -122,6 +98,7 @@ function draftFromProduct(product: ManagedProduct): ProductDraft {
     minStock: String(product.minStock),
     unitCost: String(product.unitCost),
     unitSellingPrice: String(product.unitSellingPrice),
+    unitSellingPriceLocal: localPrice === null ? "" : String(localPrice),
     openingStock: String(product.currentStock),
     image: product.image ?? "",
     hsCode: product.hsCode ?? "",
@@ -153,6 +130,9 @@ export function AdminProducts() {
   // the form starts COLLAPSED — the inventory list is the daily surface;
   // a ~700px always-open form pushed it below the fold
   const [formOpen, setFormOpen] = useState(false);
+  const [quickFormOpen, setQuickFormOpen] = useState(false);
+  const [regions, setRegions] = useState<RegionConfig[]>([]);
+  const [showUsd, setShowUsd] = useState(false);
   const [filter, setFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
@@ -161,46 +141,40 @@ export function AdminProducts() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  // ---- stock adjustment (Round 26) ----
-  const [adjustingId, setAdjustingId] = useState<string | null>(null);
-  const [adjustDelta, setAdjustDelta] = useState("");
-  const [adjustReason, setAdjustReason] = useState("receipt");
-  const [adjustNote, setAdjustNote] = useState("");
-  const [adjustBusy, setAdjustBusy] = useState(false);
-  const [adjustError, setAdjustError] = useState("");
-  const [movements, setMovements] = useState<StockMovementRow[]>([]);
+  const loadProducts = useCallback(
+    async (signal?: AbortSignal, silent = false): Promise<boolean> => {
+      if (!silent) setLoading(true);
+      setError("");
 
-  const loadProducts = useCallback(async (signal?: AbortSignal): Promise<boolean> => {
-    setLoading(true);
-    setError("");
+      try {
+        const response = await fetch("/api/admin/products", {
+          cache: "no-store",
+          signal,
+        });
+        const result = (await response.json()) as ProductResponse;
 
-    try {
-      const response = await fetch("/api/admin/products", {
-        cache: "no-store",
-        signal,
-      });
-      const result = (await response.json()) as ProductResponse;
+        if (response.status === 401) {
+          router.replace("/admin/login");
+          return false;
+        }
+        if (!response.ok || !result.success || !Array.isArray(result.products)) {
+          setError(result.error ?? "Products could not be loaded.");
+          return false;
+        }
 
-      if (response.status === 401) {
-        router.replace("/admin/login");
+        setProducts(result.products);
+        return true;
+      } catch {
+        if (!signal?.aborted) {
+          setError("Products could not be loaded. Check your connection and retry.");
+        }
         return false;
+      } finally {
+        if (!signal?.aborted && !silent) setLoading(false);
       }
-      if (!response.ok || !result.success || !Array.isArray(result.products)) {
-        setError(result.error ?? "Products could not be loaded.");
-        return false;
-      }
-
-      setProducts(result.products);
-      return true;
-    } catch {
-      if (!signal?.aborted) {
-        setError("Products could not be loaded. Check your connection and retry.");
-      }
-      return false;
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, [router]);
+    },
+    [router]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -212,6 +186,37 @@ export function AdminProducts() {
       controller.abort();
     };
   }, [loadProducts]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/fx", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data: { success?: boolean; regions?: RegionConfig[] }) => {
+        if (!cancelled && data.success && Array.isArray(data.regions)) {
+          setRegions(data.regions);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const ugRegion = useMemo(
+    () => regions.find((region) => region.region === "UG") ?? null,
+    [regions]
+  );
+
+  const reloadFromRow = useCallback(
+    async (message?: string) => {
+      setError("");
+      const refreshed = await loadProducts(undefined, true);
+      if (message) {
+        setNotice(refreshed ? message : "Saved, but the product list could not refresh.");
+      }
+    },
+    [loadProducts]
+  );
 
   const visibleProducts = useMemo(() => {
     const query = filter.trim().toLowerCase();
@@ -231,9 +236,50 @@ export function AdminProducts() {
   const lowStockCount = products.filter(
     (product) => product.isActive && product.currentStock <= product.minStock
   ).length;
+  const editingProduct =
+    editingId === null ? null : products.find((product) => product.id === editingId) ?? null;
+  const editingLocalPrice =
+    editingProduct && ugRegion ? productLocalPrice(editingProduct, ugRegion) : null;
+  const effectiveLocalPrice =
+    draft.unitSellingPriceLocal ||
+    (editingLocalPrice === null ? "" : String(editingLocalPrice));
 
   function updateDraft<K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  /** The full form asks for shillings, but the catalog stores dollars. Keep
+   *  both in the draft: the local string is what the owner sees, the dollar
+   *  string is what PATCH sends. */
+  function updateLocalPrice(value: string) {
+    setDraft((current) => {
+      const parsed = Number(value.replace(/,/g, "").trim());
+      const variants = current.variants
+        .filter((variant) => variant.label.trim())
+        .map((variant) => ({
+          label: variant.label.trim(),
+          priceDelta: Number(variant.priceDelta) || 0,
+          weightKg: Number(variant.weightKg) || 0,
+        }));
+      const usdPrice =
+        ugRegion && Number.isFinite(parsed) && parsed >= 0
+          ? usdUnitPriceForLocalProductPrice({
+              product: {
+                category: current.category,
+                unitSellingPrice: 0,
+                variants,
+                weight: current.weight,
+              },
+              local: parsed,
+              rateToUsd: ugRegion.rateToUsd,
+            })
+          : null;
+      return {
+        ...current,
+        unitSellingPriceLocal: value,
+        unitSellingPrice: usdPrice === null ? "" : String(usdPrice),
+      };
+    });
   }
 
   /**
@@ -250,7 +296,7 @@ export function AdminProducts() {
 
   function beginEdit(product: ManagedProduct) {
     if (imageUploading) return;
-    const next = draftFromProduct(product);
+    const next = draftFromProduct(product, ugRegion);
     setEditingId(product.id);
     setDraft(next);
     draftBaselineRef.current = JSON.stringify(next);
@@ -279,11 +325,11 @@ export function AdminProducts() {
      collapsed form has rendered, so the imperative same-tick DOM lookup would
      miss. The effect fires after render on every open or edit-target change. */
   useEffect(() => {
-    if (!formOpen) return;
+    if (!formOpen && !quickFormOpen) return;
     const heading = document.getElementById("product-form-heading");
     heading?.scrollIntoView({ behavior: "smooth", block: "start" });
     heading?.focus();
-  }, [formOpen, editingId]);
+  }, [formOpen, quickFormOpen, editingId]);
 
   function updateVariant(index: number, field: keyof VariantDraft, value: string) {
     setDraft((current) => ({
@@ -412,74 +458,12 @@ export function AdminProducts() {
         return;
       }
 
-      await loadProducts();
+      await loadProducts(undefined, true);
       setNotice(product.isActive ? "Product hidden from the storefront." : "Product is live again.");
     } catch {
       setError("Product status could not be changed. Check your connection and retry.");
     } finally {
       setTogglingIds((current) => current.filter((id) => id !== product.id));
-    }
-  }
-
-  /* ---- stock adjustment (Round 26) ------------------------------------
-     Stock used to be display-only here BY DESIGN — there was no audited
-     place for corrections to land. The StockMovement ledger is that place:
-     every change is a signed delta with a reason, so warehouse stock and
-     DB stock can be reconciled without touching order history. */
-  function openAdjust(product: ManagedProduct) {
-    setAdjustingId(product.id);
-    setAdjustDelta("");
-    setAdjustReason("receipt");
-    setAdjustNote("");
-    setAdjustError("");
-    setMovements([]);
-    void fetch(`/api/admin/stock?productId=${encodeURIComponent(product.productId)}&take=8`, {
-      cache: "no-store",
-    })
-      .then((r) => (r.ok ? r.json() : { success: false }))
-      .then((d: { success: boolean; movements?: StockMovementRow[] }) => {
-        if (d.success && Array.isArray(d.movements)) setMovements(d.movements);
-      })
-      .catch(() => undefined);
-  }
-
-  async function submitAdjustment(product: ManagedProduct) {
-    const delta = Number(adjustDelta);
-    if (!Number.isInteger(delta) || delta === 0) {
-      setAdjustError("Enter a non-zero whole number (+ receipts, − shrinkage).");
-      return;
-    }
-    setAdjustBusy(true);
-    setAdjustError("");
-    try {
-      const response = await fetch("/api/admin/stock", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productId: product.productId,
-          delta,
-          reason: adjustReason,
-          note: adjustNote.trim() || undefined,
-        }),
-      });
-      const result = (await response.json()) as { success: boolean; error?: string };
-      if (response.status === 401) {
-        router.replace("/admin/login");
-        return;
-      }
-      if (!response.ok || !result.success) {
-        setAdjustError(result.error ?? "The adjustment failed. Try again.");
-        return;
-      }
-      setNotice(
-        `Stock adjusted for ${product.productLabel} (${delta > 0 ? "+" : ""}${delta}).`
-      );
-      setAdjustingId(null);
-      await loadProducts();
-    } catch {
-      setAdjustError("The adjustment failed. Check your connection and retry.");
-    } finally {
-      setAdjustBusy(false);
     }
   }
 
@@ -502,15 +486,15 @@ export function AdminProducts() {
         className="mt-6 grid gap-3 sm:grid-cols-3"
       >
         <div className="rounded-md border border-line bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-hush">Products</p>
+          <p className="text-sm font-medium text-hush">Products</p>
           <p className="mt-2 text-2xl font-semibold text-ink">{products.length}</p>
         </div>
         <div className="rounded-md border border-line bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-hush">Live in store</p>
+          <p className="text-sm font-medium text-hush">Live in store</p>
           <p className="mt-2 text-2xl font-semibold text-ink">{activeCount}</p>
         </div>
         <div className="rounded-md border border-line bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-hush">At/below minimum stock</p>
+          <p className="text-sm font-medium text-hush">At or below the warn level</p>
           <p className="mt-2 text-2xl font-semibold text-ink">{lowStockCount}</p>
         </div>
       </section>
@@ -519,14 +503,58 @@ export function AdminProducts() {
         aria-label="Product form"
         className="mt-8 rounded-md border border-line bg-white p-5 sm:p-7"
       >
-        {formOpen ? (
+        {quickFormOpen ? (
+          <div>
+            <div className="flex flex-col gap-2 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-hush">Quick add</p>
+                <h2
+                  className="mt-1 text-2xl font-semibold tracking-tight text-ink"
+                  id="product-form-heading"
+                  tabIndex={-1}
+                >
+                  Add a product
+                </h2>
+              </div>
+              <Button onClick={() => setQuickFormOpen(false)} type="button" variant="outline">
+                Close
+              </Button>
+            </div>
+            <div className="mt-6">
+              {ugRegion ? (
+                <QuickAddForm
+                  existingCodes={products.map((product) => product.productId)}
+                  onCancel={() => setQuickFormOpen(false)}
+                  onOpenFullForm={() => {
+                    setQuickFormOpen(false);
+                    setEditingId(null);
+                    setDraft(emptyDraft);
+                    draftBaselineRef.current = JSON.stringify(emptyDraft);
+                    setFormOpen(true);
+                    setError("");
+                    setNotice("");
+                  }}
+                  onSaved={async () => {
+                    await loadProducts(undefined, true);
+                  }}
+                  regions={regions}
+                  ugRegion={ugRegion}
+                />
+              ) : (
+                <p className="text-sm text-hush" role="status">
+                  Loading the Uganda exchange rate...
+                </p>
+              )}
+            </div>
+          </div>
+        ) : formOpen ? (
         <div className="flex flex-col gap-2 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-hush">
+            <p className="text-sm font-semibold text-hush">
               Catalog details
             </p>
             <h2
-              className="mt-1 text-xl font-semibold leading-none tracking-tight text-ink"
+              className="mt-1 text-2xl font-semibold leading-none tracking-tight text-ink"
               id="product-form-heading"
               tabIndex={-1}
             >
@@ -546,35 +574,56 @@ export function AdminProducts() {
         ) : (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-hush">
-                Catalog details
+              <p className="text-sm font-semibold text-hush">
+                Add a product
               </p>
               <p className="mt-1 text-sm text-hush">
-                Add a product when the range grows — the form stays out of the way
-                until then.
+                A photo, a name, a type, a price and the stock you have. The rest
+                can wait.
               </p>
             </div>
-            <Button
-              aria-expanded={formOpen}
-              onClick={() => setFormOpen(true)}
-              type="button"
-              className="sm:shrink-0"
-            >
-              + Add a product
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                aria-expanded={quickFormOpen}
+                onClick={() => {
+                  setQuickFormOpen(true);
+                  setError("");
+                  setNotice("");
+                }}
+                type="button"
+                className="sm:shrink-0"
+              >
+                + Add product
+              </Button>
+              <button
+                className="min-h-11 text-sm font-semibold text-brand underline underline-offset-4"
+                onClick={() => {
+                  setEditingId(null);
+                  setDraft(emptyDraft);
+                  draftBaselineRef.current = JSON.stringify(emptyDraft);
+                  setFormOpen(true);
+                  setError("");
+                  setNotice("");
+                }}
+                type="button"
+              >
+                Use the full form
+              </button>
+            </div>
           </div>
         )}
 
-        {formOpen && (
+        {formOpen && !quickFormOpen && (
         <form className="mt-6 space-y-7" onSubmit={handleSubmit}>
           <fieldset className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <legend className="sr-only">Product details</legend>
+            <legend className="text-lg font-semibold text-ink">Basics</legend>
             <div className="space-y-2">
               <label className="block text-sm font-medium text-ink" htmlFor="product-id">
-                Product ID
+                Product code
               </label>
               <Input
                 autoComplete="off"
+                className="h-12 text-base"
                 id="product-id"
                 maxLength={40}
                 onChange={(event) => updateDraft("productId", event.target.value)}
@@ -586,23 +635,24 @@ export function AdminProducts() {
             </div>
             <div className="space-y-2 sm:col-span-2">
               <label className="block text-sm font-medium text-ink" htmlFor="product-name">
-                Product name
+                Name
               </label>
               <Input
+                className="h-12 text-base"
                 id="product-name"
                 maxLength={120}
                 onChange={(event) => updateDraft("productLabel", event.target.value)}
-                placeholder="White maize flour"
+                placeholder="White maize"
                 required
                 value={draft.productLabel}
               />
             </div>
             <div className="space-y-2">
               <label className="block text-sm font-medium text-ink" htmlFor="product-category">
-                Category
+                What is it?
               </label>
               <select
-                className="h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink focus-visible:border-brand"
+                className="h-12 w-full rounded-md border border-line bg-white px-3 text-base text-ink focus-visible:border-brand"
                 id="product-category"
                 onChange={(event) =>
                   updateDraft(
@@ -612,15 +662,16 @@ export function AdminProducts() {
                 }
                 value={draft.category}
               >
-                <option value="GRAINS">Grains</option>
-                <option value="HARDWARE">Hardware</option>
+                <option value="GRAINS">Grain (sold by the kilogram)</option>
+                <option value="HARDWARE">Hardware (sold by the piece)</option>
               </select>
             </div>
             <div className="space-y-2">
               <label className="block text-sm font-medium text-ink" htmlFor="product-brand">
-                Brand
+                Brand (optional)
               </label>
               <Input
+                className="h-12 text-base"
                 id="product-brand"
                 maxLength={120}
                 onChange={(event) => updateDraft("brand", event.target.value)}
@@ -629,9 +680,10 @@ export function AdminProducts() {
             </div>
             <div className="space-y-2">
               <label className="block text-sm font-medium text-ink" htmlFor="product-unit">
-                Selling unit
+                Sold by
               </label>
               <Input
+                className="h-12 text-base"
                 id="product-unit"
                 maxLength={40}
                 onChange={(event) => updateDraft("unit", event.target.value)}
@@ -641,22 +693,11 @@ export function AdminProducts() {
               />
             </div>
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-ink" htmlFor="product-variant">
-                Default variant
-              </label>
-              <Input
-                id="product-variant"
-                maxLength={120}
-                onChange={(event) => updateDraft("variant", event.target.value)}
-                placeholder="25KG BAG"
-                value={draft.variant}
-              />
-            </div>
-            <div className="space-y-2">
               <label className="block text-sm font-medium text-ink" htmlFor="product-weight">
-                Weight / pack size
+                Pack size
               </label>
               <Input
+                className="h-12 text-base"
                 id="product-weight"
                 maxLength={80}
                 onChange={(event) => updateDraft("weight", event.target.value)}
@@ -665,40 +706,28 @@ export function AdminProducts() {
               />
             </div>
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-ink" htmlFor="product-origin">
-                Country of origin (ISO code)
+              <label className="block text-sm font-medium text-ink" htmlFor="product-variant">
+                Default pack
               </label>
               <Input
-                autoCapitalize="characters"
-                id="product-origin"
-                maxLength={2}
-                minLength={2}
-                onChange={(event) => updateDraft("originCountry", event.target.value)}
-                placeholder="UG"
-                required
-                value={draft.originCountry}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-ink" htmlFor="product-hs-code">
-                HS customs code
-              </label>
-              <Input
-                id="product-hs-code"
-                maxLength={40}
-                onChange={(event) => updateDraft("hsCode", event.target.value)}
-                value={draft.hsCode}
+                className="h-12 text-base"
+                id="product-variant"
+                maxLength={120}
+                onChange={(event) => updateDraft("variant", event.target.value)}
+                placeholder="25KG BAG"
+                value={draft.variant}
               />
             </div>
           </fieldset>
 
           <fieldset className="grid gap-5 border-t border-line pt-6 sm:grid-cols-2 lg:grid-cols-4">
-            <legend className="sr-only">Pricing and stock</legend>
+            <legend className="text-lg font-semibold text-ink">Price and stock</legend>
             <div className="space-y-2">
               <label className="block text-sm font-medium text-ink" htmlFor="product-cost">
-                Unit cost (USD)
+                What it costs you (optional, US dollars)
               </label>
               <Input
+                className="h-12 text-base"
                 id="product-cost"
                 min="0"
                 onChange={(event) => updateDraft("unitCost", event.target.value)}
@@ -709,24 +738,48 @@ export function AdminProducts() {
               />
             </div>
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-ink" htmlFor="product-price">
-                Selling price (USD)
-              </label>
-              <Input
-                id="product-price"
-                min="0"
-                onChange={(event) => updateDraft("unitSellingPrice", event.target.value)}
-                required
-                step="0.01"
-                type="number"
-                value={draft.unitSellingPrice}
-              />
+              {ugRegion ? (
+                <>
+                  <label className="block text-sm font-medium text-ink" htmlFor="product-price">
+                    Selling price per {priceUnitLabel(draft)} ({ugRegion.currency})
+                  </label>
+                  <Input
+                    className="h-12 text-base"
+                    id="product-price"
+                    inputMode="decimal"
+                    onChange={(event) => updateLocalPrice(event.target.value)}
+                    required
+                    value={effectiveLocalPrice}
+                  />
+                  <p className="text-sm leading-6 text-hush">
+                    Prices are held in US dollars. Today 1 US dollar ={" "}
+                    {ugRegion.rateToUsd.toLocaleString("en-US")} {ugRegion.currency}.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <label className="block text-sm font-medium text-ink" htmlFor="product-price">
+                    Selling price (US dollars)
+                  </label>
+                  <Input
+                    className="h-12 text-base"
+                    id="product-price"
+                    min="0"
+                    onChange={(event) => updateDraft("unitSellingPrice", event.target.value)}
+                    required
+                    step="0.01"
+                    type="number"
+                    value={draft.unitSellingPrice}
+                  />
+                </>
+              )}
             </div>
             <div className="space-y-2">
               <label className="block text-sm font-medium text-ink" htmlFor="product-min-stock">
-                Low-stock threshold
+                Warn me when stock is below
               </label>
               <Input
+                className="h-12 text-base"
                 id="product-min-stock"
                 min="0"
                 onChange={(event) => updateDraft("minStock", event.target.value)}
@@ -740,9 +793,10 @@ export function AdminProducts() {
               {editingId ? (
                 <>
                   <label className="block text-sm font-medium text-ink" htmlFor="product-current-stock">
-                    Current stock
+                    Stock you have now
                   </label>
                   <Input
+                    className="h-12 text-base"
                     id="product-current-stock"
                     readOnly
                     type="number"
@@ -752,9 +806,10 @@ export function AdminProducts() {
               ) : (
                 <>
                   <label className="block text-sm font-medium text-ink" htmlFor="product-opening-stock">
-                    Opening stock
+                    Stock you have now
                   </label>
                   <Input
+                    className="h-12 text-base"
                     id="product-opening-stock"
                     min="0"
                     onChange={(event) => updateDraft("openingStock", event.target.value)}
@@ -768,130 +823,167 @@ export function AdminProducts() {
             </div>
           </fieldset>
 
-          <fieldset className="space-y-4 border-t border-line pt-6">
-            <legend className="text-sm font-semibold text-ink">
-              Sellable pack variants
-            </legend>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="mt-1 text-sm text-hush">
-                  Add a label, extra price in USD, and weight in kilograms for each pack.
-                </p>
-              </div>
-              <Button onClick={addVariant} type="button" variant="secondary">
-                Add variant
-              </Button>
-            </div>
-            {draft.variants.length ? (
-              <div className="space-y-3">
-                {draft.variants.map((variant, index) => (
-                  <div
-                    className="grid gap-3 rounded-md border border-line bg-mist p-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr_auto]"
-                    key={`variant-${index}`}
-                  >
-                    <div className="space-y-1">
-                      <label
-                        className="block text-xs font-medium text-hush"
-                        htmlFor={`variant-label-${index}`}
-                      >
-                        Pack label
-                      </label>
-                      <Input
-                        id={`variant-label-${index}`}
-                        maxLength={80}
-                        onChange={(event) => updateVariant(index, "label", event.target.value)}
-                        placeholder="25KG BAG"
-                        value={variant.label}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label
-                        className="block text-xs font-medium text-hush"
-                        htmlFor={`variant-price-${index}`}
-                      >
-                        Price difference (USD)
-                      </label>
-                      <Input
-                        id={`variant-price-${index}`}
-                        onChange={(event) =>
-                          updateVariant(index, "priceDelta", event.target.value)
-                        }
-                        step="0.01"
-                        type="number"
-                        value={variant.priceDelta}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label
-                        className="block text-xs font-medium text-hush"
-                        htmlFor={`variant-weight-${index}`}
-                      >
-                        Weight (kg)
-                      </label>
-                      <Input
-                        id={`variant-weight-${index}`}
-                        min="0"
-                        onChange={(event) =>
-                          updateVariant(index, "weightKg", event.target.value)
-                        }
-                        step="0.01"
-                        type="number"
-                        value={variant.weightKg}
-                      />
-                    </div>
-                    <div className="flex items-end">
-                      <Button
-                        aria-label={`Remove variant ${index + 1}`}
-                        className="w-full sm:w-auto"
-                        onClick={() => removeVariant(index)}
-                        type="button"
-                        variant="outline"
-                      >
-                        Remove
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="rounded-md border border-dashed border-line px-4 py-3 text-sm text-hush">
-                No pack variants. The product will use its default unit and price.
-              </p>
-            )}
-          </fieldset>
-
-          <fieldset className="grid gap-5 border-t border-line pt-6 sm:grid-cols-2">
-            <legend className="sr-only">Product description and image</legend>
+          <fieldset className="border-t border-line pt-6">
+            <legend className="text-lg font-semibold text-ink">Photo</legend>
             <ProductImageField
               onChange={(image) => updateDraft("image", image)}
               onUploadingChange={setImageUploading}
               value={draft.image}
             />
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-ink" htmlFor="product-description">
-                Product description
-              </label>
-              <textarea
-                className="min-h-24 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink focus-visible:border-brand"
-                id="product-description"
-                maxLength={4000}
-                onChange={(event) => updateDraft("description", event.target.value)}
-                value={draft.description}
-              />
+          </fieldset>
+
+          <fieldset className="space-y-5 border-t border-line pt-6">
+            <legend className="text-lg font-semibold text-ink">More details</legend>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-ink" htmlFor="product-description">
+                  Description (optional)
+                </label>
+                <textarea
+                  className="min-h-24 w-full rounded-md border border-line bg-white px-3 py-2 text-base text-ink focus-visible:border-brand"
+                  id="product-description"
+                  maxLength={4000}
+                  onChange={(event) => updateDraft("description", event.target.value)}
+                  value={draft.description}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-ink" htmlFor="product-origin">
+                  Country of origin
+                </label>
+                <select
+                  className="h-12 w-full rounded-md border border-line bg-white px-3 text-base text-ink"
+                  id="product-origin"
+                  onChange={(event) => updateDraft("originCountry", event.target.value)}
+                  value={draft.originCountry}
+                >
+                  {regions.map((region) => (
+                    <option key={region.region} value={region.region}>
+                      {countryDisplayName(region.countryName)}
+                    </option>
+                  ))}
+                  {regions.some((region) => region.region === draft.originCountry) ? null : (
+                    <option value={draft.originCountry}>{draft.originCountry}</option>
+                  )}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-ink" htmlFor="product-hs-code">
+                  Customs code (optional)
+                </label>
+                <Input
+                  className="h-12 text-base"
+                  id="product-hs-code"
+                  maxLength={40}
+                  onChange={(event) => updateDraft("hsCode", event.target.value)}
+                  value={draft.hsCode}
+                />
+              </div>
+            </div>
+
+            <div className="border-t border-line pt-5">
+              <p className="text-base font-semibold text-ink">Pack sizes (advanced)</p>
+              <p className="mt-1 text-sm text-hush">
+                Add a label, extra price in US dollars, and weight in kilograms for each pack.
+              </p>
+              <div className="mt-3">
+                <Button onClick={addVariant} type="button" variant="secondary">
+                  Add a pack size
+                </Button>
+              </div>
+              {draft.variants.length ? (
+                <div className="mt-3 space-y-3">
+                  {draft.variants.map((variant, index) => (
+                    <div
+                      className="grid gap-3 rounded-md border border-line bg-mist p-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr_auto]"
+                      key={`variant-${index}`}
+                    >
+                      <div className="space-y-1">
+                        <label
+                          className="block text-sm font-medium text-hush"
+                          htmlFor={`variant-label-${index}`}
+                        >
+                          Pack label
+                        </label>
+                        <Input
+                          className="h-12 text-base"
+                          id={`variant-label-${index}`}
+                          maxLength={80}
+                          onChange={(event) => updateVariant(index, "label", event.target.value)}
+                          placeholder="25KG BAG"
+                          value={variant.label}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          className="block text-sm font-medium text-hush"
+                          htmlFor={`variant-price-${index}`}
+                        >
+                          Price difference (USD)
+                        </label>
+                        <Input
+                          className="h-12 text-base"
+                          id={`variant-price-${index}`}
+                          onChange={(event) =>
+                            updateVariant(index, "priceDelta", event.target.value)
+                          }
+                          step="0.01"
+                          type="number"
+                          value={variant.priceDelta}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          className="block text-sm font-medium text-hush"
+                          htmlFor={`variant-weight-${index}`}
+                        >
+                          Weight (kg)
+                        </label>
+                        <Input
+                          className="h-12 text-base"
+                          id={`variant-weight-${index}`}
+                          min="0"
+                          onChange={(event) =>
+                            updateVariant(index, "weightKg", event.target.value)
+                          }
+                          step="0.01"
+                          type="number"
+                          value={variant.weightKg}
+                        />
+                      </div>
+                      <div className="flex items-end">
+                        <Button
+                          aria-label={`Remove pack size ${index + 1}`}
+                          className="w-full sm:w-auto"
+                          onClick={() => removeVariant(index)}
+                          type="button"
+                          variant="outline"
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 rounded-md border border-dashed border-line px-4 py-3 text-sm text-hush">
+                  No pack sizes. The product will use its default pack and price.
+                </p>
+              )}
             </div>
           </fieldset>
 
-          <div className="border-t border-line pt-5">
-            <p className="text-xs leading-5 text-hush">
-              Opening stock is set only when a product is created. Later stock adjustments
-              need a movement-history workflow; editing product details will not change stock.
+          <div className="sticky bottom-0 -mx-5 border-t border-line bg-white px-5 py-3 sm:static sm:mx-0 sm:px-0">
+            <p className="text-sm leading-6 text-hush">
+              Stock changes are made from the product list. Editing these details
+              does not change stock.
             </p>
             {error ? (
-              <p className="mt-4 text-sm text-destructive" role="alert">
+              <p className="mt-3 text-sm text-destructive" role="alert">
                 {error}
               </p>
             ) : null}
-            <Button className="mt-5" disabled={saving || imageUploading} type="submit">
+            <Button className="mt-3 w-full sm:w-auto" disabled={saving || imageUploading} type="submit">
               {saving ? "Saving..." : imageUploading ? "Uploading image..." : editingId ? "Save product" : "Add product"}
             </Button>
           </div>
@@ -902,11 +994,9 @@ export function AdminProducts() {
       <section aria-labelledby="product-list-heading" className="mt-9">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-hush">
-              Inventory catalog
-            </p>
+            <p className="text-sm font-semibold text-hush">Inventory catalog</p>
             <h2
-              className="mt-1 text-xl font-semibold leading-none tracking-tight text-ink"
+              className="mt-1 text-2xl font-semibold leading-none tracking-tight text-ink"
               id="product-list-heading"
             >
               Products
@@ -914,9 +1004,10 @@ export function AdminProducts() {
           </div>
           <div className="grid gap-3 sm:grid-cols-[minmax(14rem,1fr)_12rem]">
             <label className="sr-only" htmlFor="product-search">
-              Search by product, ID, or brand
+              Search products
             </label>
             <Input
+              className="h-12 text-base"
               id="product-search"
               onChange={(event) => setFilter(event.target.value)}
               placeholder="Search products..."
@@ -927,13 +1018,13 @@ export function AdminProducts() {
               Filter by category
             </label>
             <select
-              className="h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink focus-visible:border-brand"
+              className="h-12 w-full rounded-md border border-line bg-white px-3 text-base text-ink focus-visible:border-brand"
               id="category-filter"
               onChange={(event) => setCategoryFilter(event.target.value)}
               value={categoryFilter}
             >
-              <option value="ALL">All categories</option>
-              <option value="GRAINS">Grains</option>
+              <option value="ALL">All products</option>
+              <option value="GRAINS">Grain</option>
               <option value="HARDWARE">Hardware</option>
             </select>
           </div>
@@ -953,252 +1044,18 @@ export function AdminProducts() {
           </p>
         ) : null}
 
-        {loading ? (
-          <p className="mt-5 rounded-md border border-line bg-white p-5 text-sm text-hush" role="status">
-            Loading products...
-          </p>
-        ) : visibleProducts.length ? (
-          <ul className="mt-5 grid gap-3 lg:grid-cols-2">
-            {visibleProducts.map((product) => {
-              const lowStock = product.currentStock <= product.minStock;
-              return (
-                <li
-                  className="rounded-md border border-line bg-white p-5"
-                  key={product.id}
-                >
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="flex min-w-0 items-start gap-4">
-                      {/* catalog thumbnail — the same image the storefront tile
-                          shows (local /products path or a Vercel Blob URL; the
-                          blob host is allowlisted in next.config remotePatterns) */}
-                      <div className="relative size-12 shrink-0 overflow-hidden rounded-md border border-line bg-mist">
-                        {product.image ? (
-                          <Image
-                            src={product.image}
-                            alt=""
-                            fill
-                            sizes="48px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <span className="flex size-full items-center justify-center text-caption font-semibold uppercase tracking-wide text-hush">
-                            No image
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-base font-semibold text-ink">
-                            {product.productLabel}
-                          </h3>
-                          <span
-                            className={`rounded-sm px-2 py-1 text-xs font-semibold ${
-                              product.isActive
-                                ? "bg-green-50 text-green-800"
-                                : "bg-secondary text-hush"
-                            }`}
-                          >
-                            {product.isActive ? "LIVE" : "HIDDEN"}
-                          </span>
-                          {product.isActive && product.currentStock === 0 ? (
-                            <span className="rounded-sm bg-red-50 px-2 py-1 text-xs font-semibold text-red-800">
-                              SOLD OUT
-                            </span>
-                          ) : product.isActive && lowStock ? (
-                            <span className="rounded-sm bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-800">
-                              LOW STOCK
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="mt-1 text-xs font-medium tracking-wide text-hush">
-                          {product.productId} · {product.category} · {product.unit}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        disabled={imageUploading}
-                        onClick={() => beginEdit(product)}
-                        type="button"
-                        variant="secondary"
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        onClick={() =>
-                          adjustingId === product.id ? setAdjustingId(null) : openAdjust(product)
-                        }
-                        type="button"
-                        variant="secondary"
-                      >
-                        {adjustingId === product.id ? "Close stock" : "Stock"}
-                      </Button>
-                      <Button
-                        disabled={togglingIds.includes(product.id)}
-                        onClick={() => void toggleActive(product)}
-                        type="button"
-                        variant="outline"
-                      >
-                        {togglingIds.includes(product.id)
-                          ? "Working…"
-                          : product.isActive
-                            ? "Hide"
-                            : "Publish"}
-                      </Button>
-                    </div>
-                  </div>
-
-                  <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 sm:grid-cols-4">
-                    <div>
-                      <dt className="text-xs text-hush">Selling price</dt>
-                      <dd className="mt-1 text-sm font-semibold text-ink">
-                        {currency.format(product.unitSellingPrice)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-hush">Unit cost</dt>
-                      <dd className="mt-1 text-sm font-semibold text-ink">
-                        {currency.format(product.unitCost)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-hush">Current stock</dt>
-                      <dd
-                        className={`mt-1 text-sm font-semibold ${
-                          lowStock ? "text-destructive" : "text-ink"
-                        }`}
-                      >
-                        {product.category === "GRAINS"
-                          ? `${product.currentStockKg ?? 0} kg (${product.currentStock} ${product.unit})`
-                          : `${product.currentStock} ${product.unit}`}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-hush">Low-stock threshold</dt>
-                      <dd className="mt-1 text-sm font-semibold text-ink">
-                        {product.minStock} {product.unit}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  {product.variants.length ? (
-                    <p className="mt-4 text-xs leading-5 text-hush">
-                      Packs:{" "}
-                      {product.variants
-                        .map((variant) => `${variant.label} (${variant.weightKg} kg)`)
-                        .join(", ")}
-                    </p>
-                  ) : null}
-
-                  {adjustingId === product.id ? (
-                    <div className="mt-5 rounded-md border border-line bg-mist p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-hush">
-                        Adjust stock — current {product.currentStock} {product.unit}, threshold{" "}
-                        {product.minStock}
-                      </p>
-                      <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                        <div className="space-y-1.5">
-                          <label
-                            className="block text-sm font-medium text-ink"
-                            htmlFor={`adjust-delta-${product.id}`}
-                          >
-                            Change (+ receipt / − shrink)
-                          </label>
-                          <Input
-                            autoComplete="off"
-                            id={`adjust-delta-${product.id}`}
-                            inputMode="numeric"
-                            onChange={(event) => setAdjustDelta(event.target.value)}
-                            placeholder="e.g. 40 or -2"
-                            value={adjustDelta}
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <label
-                            className="block text-sm font-medium text-ink"
-                            htmlFor={`adjust-reason-${product.id}`}
-                          >
-                            Reason
-                          </label>
-                          <select
-                            className="h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink focus-visible:border-brand"
-                            id={`adjust-reason-${product.id}`}
-                            onChange={(event) => setAdjustReason(event.target.value)}
-                            value={adjustReason}
-                          >
-                            <option value="receipt">Stock received</option>
-                            <option value="count_correction">Count correction</option>
-                            <option value="damage">Damage / loss</option>
-                            <option value="adjustment">Other adjustment</option>
-                          </select>
-                        </div>
-                        <div className="space-y-1.5">
-                          <label
-                            className="block text-sm font-medium text-ink"
-                            htmlFor={`adjust-note-${product.id}`}
-                          >
-                            Note (optional)
-                          </label>
-                          <Input
-                            autoComplete="off"
-                            id={`adjust-note-${product.id}`}
-                            maxLength={500}
-                            onChange={(event) => setAdjustNote(event.target.value)}
-                            placeholder="e.g. GRN #2241 from Kasese mill"
-                            value={adjustNote}
-                          />
-                        </div>
-                      </div>
-                      {adjustError ? (
-                        <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-                          {adjustError}
-                        </p>
-                      ) : null}
-                      <div className="mt-3">
-                        <Button
-                          disabled={adjustBusy}
-                          onClick={() => void submitAdjustment(product)}
-                          type="button"
-                        >
-                          {adjustBusy ? "Applying..." : "Apply adjustment"}
-                        </Button>
-                      </div>
-                      {movements.length ? (
-                        <ul className="mt-4 divide-y divide-line border-t border-line pt-2">
-                          {movements.map((m) => (
-                            <li key={m.id} className="flex flex-wrap justify-between gap-2 py-1.5 text-xs text-hush">
-                              <span className="text-ink">
-                                {m.delta > 0 ? `+${m.delta}` : m.delta} · {m.reason.replaceAll("_", " ")} →{" "}
-                                {m.resultingStock} {m.unit ?? product.unit} on shelf
-                                {m.note ? ` · ${m.note}` : ""}
-                              </span>
-                              <span>
-                                {new Date(m.createdAt).toLocaleString("en", {
-                                  dateStyle: "short",
-                                  timeStyle: "short",
-                                })}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="mt-3 text-xs text-hush">
-                          No movements recorded for this product yet.
-                        </p>
-                      )}
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="mt-5 rounded-md border border-dashed border-line bg-white p-6 text-sm text-hush">
-            {products.length
-              ? "No products match these filters."
-              : "No products yet. Add the first product using the form above."}
-          </p>
-        )}
+        <ProductList
+          loading={loading}
+          onError={setError}
+          onEdit={beginEdit}
+          onReload={reloadFromRow}
+          onToggleActive={(product) => void toggleActive(product)}
+          onToggleShowUsd={setShowUsd}
+          products={visibleProducts}
+          region={ugRegion}
+          showUsd={showUsd}
+          togglingIds={togglingIds}
+        />
       </section>
     </main>
   );

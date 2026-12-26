@@ -10,16 +10,43 @@ export const dynamic = "force-dynamic";
 
 const ADJUST_REASONS = ["receipt", "adjustment", "damage", "count_correction"] as const;
 
-const adjustSchema = z.object({
-  productId: z.string().trim().min(1).max(64),
-  delta: z
-    .number()
-    .int("Stock change must be a whole number")
-    .refine((v) => v !== 0, "Stock change cannot be zero")
-    .refine((v) => Math.abs(v) <= 100000, "Stock change is too large"),
-  reason: z.enum(ADJUST_REASONS),
-  note: z.string().trim().max(500).optional(),
-});
+const adjustSchema = z
+  .object({
+    productId: z.string().trim().min(1).max(64),
+    /** Change in sellable units (packs or pieces). The original path. */
+    delta: z
+      .number()
+      .int("Stock change must be a whole number")
+      .refine((v) => v !== 0, "Stock change cannot be zero")
+      .refine((v) => Math.abs(v) <= 100000, "Stock change is too large")
+      .optional(),
+    /** Change in kilograms for grain, so the owner can add exactly the
+     *  kilograms received even when the pack size is 25 kg. */
+    deltaKg: z
+      .number()
+      .finite("Stock change must be a number")
+      .refine((v) => v !== 0, "Stock change cannot be zero")
+      .refine((v) => Math.abs(v) <= 1_000_000, "Stock change is too large")
+      .optional(),
+    reason: z.enum(ADJUST_REASONS),
+    note: z.string().trim().max(500).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.delta === undefined && value.deltaKg === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["delta"],
+        message: "Enter a stock change.",
+      });
+    }
+    if (value.delta !== undefined && value.deltaKg !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["delta"],
+        message: "Send either a unit change or a kilogram change, not both.",
+      });
+    }
+  });
 
 /**
  * GET /api/admin/stock?productId=&take=
@@ -102,7 +129,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const { productId, delta, reason, note } = parsed.data;
+    const { productId, delta, deltaKg, reason, note } = parsed.data;
 
     const product = await db.product.findUnique({ where: { productId } });
     if (!product) {
@@ -117,28 +144,65 @@ export async function POST(req: NextRequest) {
       storedWeightKg(product.weight) ??
       0;
     const isGrain = product.category === "GRAINS";
+    if (deltaKg !== undefined && !isGrain) {
+      return NextResponse.json(
+        { success: false, error: "Kilogram stock changes apply to grain products only." },
+        { status: 400 }
+      );
+    }
+    if (deltaKg !== undefined && basePackWeightKg <= 0) {
+      return NextResponse.json(
+        { success: false, error: "This grain product has no pack weight. Fix its details first." },
+        { status: 400 }
+      );
+    }
+
     const before = product.currentStock;
-    const after = before + delta;
     const beforeKg = isGrain
       ? product.currentStockKg ?? before * basePackWeightKg
       : null;
-    const afterKg = isGrain && beforeKg !== null
-      ? beforeKg + delta * basePackWeightKg
-      : null;
-    if (after < 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Adjustment would take stock negative (${before} on the shelf).`,
-        },
-        { status: 409 }
-      );
-    }
-    if (afterKg !== null && afterKg < 0) {
-      return NextResponse.json(
-        { success: false, error: "Adjustment would take grain stock below zero kilograms." },
-        { status: 409 }
-      );
+    let after: number;
+    let afterKg: number | null = null;
+    let movementDelta: number;
+
+    if (deltaKg !== undefined) {
+      if (beforeKg === null) {
+        return NextResponse.json(
+          { success: false, error: "This product has no kilogram stock to change." },
+          { status: 400 }
+        );
+      }
+      afterKg = beforeKg + deltaKg;
+      if (afterKg < 0) {
+        return NextResponse.json(
+          { success: false, error: "Adjustment would take grain stock below zero kilograms." },
+          { status: 409 }
+        );
+      }
+      after = Math.floor((afterKg + Number.EPSILON) / basePackWeightKg);
+      movementDelta = deltaKg / basePackWeightKg;
+    } else {
+      after = before + (delta ?? 0);
+      afterKg =
+        isGrain && beforeKg !== null
+          ? beforeKg + (delta ?? 0) * basePackWeightKg
+          : null;
+      if (after < 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Adjustment would take stock negative (${before} on the shelf).`,
+          },
+          { status: 409 }
+        );
+      }
+      if (afterKg !== null && afterKg < 0) {
+        return NextResponse.json(
+          { success: false, error: "Adjustment would take grain stock below zero kilograms." },
+          { status: 409 }
+        );
+      }
+      movementDelta = delta ?? 0;
     }
 
     const movement = await db.$transaction(async (tx) => {
@@ -152,9 +216,9 @@ export async function POST(req: NextRequest) {
       return tx.stockMovement.create({
         data: {
           productId,
-          delta,
+          delta: movementDelta,
           resultingStock: updated.currentStock,
-          unit: product.unit,
+          unit: deltaKg !== undefined ? "KG" : product.unit,
           reason,
           note: note || null,
           createdBy: "ADMIN",
