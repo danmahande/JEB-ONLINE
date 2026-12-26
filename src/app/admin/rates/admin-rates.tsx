@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ProductVariant } from "@/lib/types";
 import {
   formatLocalAmount,
   productLocalPrice,
+  rateChangeCheck,
   type PricingRegion,
+  type RateChangeLevel,
 } from "@/lib/admin-pricing";
 import { countryDisplayName } from "@/lib/region-display";
 
@@ -53,6 +55,11 @@ function rateInputValue(rate: number): string {
   return String(Number(rate.toFixed(4)));
 }
 
+/** "900" or "10.5" — a percent the owner can read back. */
+function formatPercent(percent: number): string {
+  return String(Math.round(Math.abs(percent) * 10) / 10);
+}
+
 function priceFor(
   product: ExampleProduct,
   region: PricingRegion
@@ -72,10 +79,27 @@ export function AdminRates() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [confirmRegion, setConfirmRegion] = useState<string | null>(null);
   const [pendingRate, setPendingRate] = useState<number | null>(null);
+  const [confirmLevel, setConfirmLevel] = useState<RateChangeLevel>("ok");
+  const [confirmPercent, setConfirmPercent] = useState(0);
+  const [confirmTick, setConfirmTick] = useState(false);
+  const [undo, setUndo] = useState<{
+    region: string;
+    currency: string;
+    oldRate: number;
+    newRate: number;
+  } | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingRegion, setSavingRegion] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  useEffect(
+    () => () => {
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+    },
+    []
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -137,12 +161,19 @@ export function AdminRates() {
       setError("Enter a rate greater than zero.");
       return;
     }
+    const change = rateChangeCheck(region.rateToUsd, value);
     setPendingRate(value);
     setConfirmRegion(region.region);
+    setConfirmLevel(change.level);
+    setConfirmPercent(change.percent);
+    setConfirmTick(false);
   }
 
   async function saveRate() {
     if (!confirmRegion || pendingRate === null) return;
+    const before = regions.find((item) => item.region === confirmRegion);
+    const oldRate = before?.rateToUsd ?? pendingRate;
+    const currency = before?.currency ?? "";
     setSavingRegion(confirmRegion);
     setError("");
     setNotice("");
@@ -150,7 +181,13 @@ export function AdminRates() {
       const response = await fetch("/api/admin/rates", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ region: confirmRegion, rateToUsd: pendingRate }),
+        // confirmLargeChange goes out only after the owner ticked
+        // "Yes, this rate is correct" on a change the page flagged.
+        body: JSON.stringify({
+          region: confirmRegion,
+          rateToUsd: pendingRate,
+          ...(confirmTick ? { confirmLargeChange: true } : {}),
+        }),
       });
       const result = (await response.json()) as {
         success: boolean;
@@ -177,15 +214,68 @@ export function AdminRates() {
           [updated.region]: rateInputValue(updated.rateToUsd),
         }));
       }
-      setNotice(
-        `1 US dollar is now ${pendingRate.toLocaleString("en-US")} ${
-          regions.find((item) => item.region === confirmRegion)?.currency ?? ""
-        }.`
-      );
+      setUndo({ region: confirmRegion, currency, oldRate, newRate: pendingRate });
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+      undoTimer.current = setTimeout(() => setUndo(null), 30_000);
       setConfirmRegion(null);
       setPendingRate(null);
+      setConfirmTick(false);
     } catch {
       setError("The exchange rate could not be saved. Check your connection and retry.");
+    } finally {
+      setSavingRegion(null);
+    }
+  }
+
+  async function undoRate() {
+    if (!undo) return;
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setSavingRegion(undo.region);
+    setError("");
+    setNotice("");
+    try {
+      // Restoring the old rate is itself a big change whenever the save was
+      // one, so the undo always carries the confirmation.
+      const response = await fetch("/api/admin/rates", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          region: undo.region,
+          rateToUsd: undo.oldRate,
+          confirmLargeChange: true,
+        }),
+      });
+      const result = (await response.json()) as {
+        success: boolean;
+        error?: string;
+        region?: RateRegion;
+      };
+      if (response.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (!response.ok || !result.success) {
+        setError(result.error ?? "The old rate could not be restored. Try again.");
+        return;
+      }
+      if (result.region) {
+        const updated = result.region;
+        setRegions((current) =>
+          current.map((item) =>
+            item.region === updated.region ? updated : item
+          )
+        );
+        setDrafts((current) => ({
+          ...current,
+          [updated.region]: rateInputValue(updated.rateToUsd),
+        }));
+      }
+      setNotice(
+        `Rate changed back to ${undo.oldRate.toLocaleString("en-US")} ${undo.currency}.`
+      );
+      setUndo(null);
+    } catch {
+      setError("The old rate could not be restored. Check your connection and try again.");
     } finally {
       setSavingRegion(null);
     }
@@ -244,6 +334,25 @@ export function AdminRates() {
         </p>
       </header>
 
+      {undo ? (
+        <div
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-green-200 bg-green-50 px-4 py-3"
+          role="status"
+        >
+          <p className="text-sm text-green-900">
+            Rate changed from {undo.oldRate.toLocaleString("en-US")} to{" "}
+            {undo.newRate.toLocaleString("en-US")} {undo.currency}.
+          </p>
+          <button
+            className="min-h-11 rounded-md border border-green-300 bg-white px-4 text-sm font-semibold text-green-900 hover:bg-green-100 disabled:opacity-50"
+            disabled={savingRegion === undo.region}
+            onClick={() => void undoRate()}
+            type="button"
+          >
+            {savingRegion === undo.region ? "Undoing..." : "Undo"}
+          </button>
+        </div>
+      ) : null}
       {notice ? (
         <p
           className="mt-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
@@ -282,9 +391,6 @@ export function AdminRates() {
                     <p className="mt-1 text-sm text-hush">
                       {region.currency} · {region.symbol}
                     </p>
-                    <p className="mt-1 text-sm text-hush">
-                      Last updated: {when(region.fxUpdatedAt)}
-                    </p>
                   </div>
 
                   <div>
@@ -311,6 +417,14 @@ export function AdminRates() {
                         {region.currency}
                       </span>
                     </div>
+                    <p className="mt-1 text-sm leading-6 text-hush">
+                      Current rate: {rateInputValue(region.rateToUsd)} {region.currency}{" "}
+                      per US dollar · Last changed: {when(region.fxUpdatedAt)}
+                    </p>
+                    <p className="text-sm leading-6 text-hush">
+                      Check today&apos;s rate, for example by searching USD to{" "}
+                      {region.currency}.
+                    </p>
                   </div>
 
                   <div className="flex flex-col gap-3">
@@ -369,6 +483,51 @@ export function AdminRates() {
                     <p className="mt-1 text-sm text-ink">
                       This changes the shilling price of every product.
                     </p>
+                    {confirmLevel !== "ok" ? (
+                      <div className="mt-3 rounded-md border border-amber-400 bg-amber-100 p-3">
+                        <p className="text-sm font-semibold text-amber-900">
+                          This is a big change: {formatPercent(confirmPercent)} percent{" "}
+                          {confirmPercent >= 0 ? "higher" : "lower"}.
+                        </p>
+                        {(() => {
+                          const example = examples.find(
+                            (item) => item.before && item.after
+                          );
+                          if (!example || !example.before || !example.after) {
+                            return null;
+                          }
+                          return (
+                            <p className="mt-1 text-sm leading-6 text-amber-900">
+                              For example, {example.product.productLabel} would go
+                              from {formatLocalAmount(example.before.amount, region)}{" "}
+                              to{" "}
+                              {formatLocalAmount(example.after.amount, {
+                                currency: region.currency,
+                                rateToUsd: pendingRate,
+                              })}{" "}
+                              per {example.before.unit}. Check the number before
+                              you save.
+                            </p>
+                          );
+                        })()}
+                        {examples.every((item) => !item.before || !item.after) ? (
+                          <p className="mt-1 text-sm leading-6 text-amber-900">
+                            Check the number before you save.
+                          </p>
+                        ) : null}
+                        <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
+                          <input
+                            checked={confirmTick}
+                            className="size-6 shrink-0 accent-brand"
+                            onChange={(event) => setConfirmTick(event.target.checked)}
+                            type="checkbox"
+                          />
+                          <span className="text-sm font-medium text-ink">
+                            Yes, this rate is correct
+                          </span>
+                        </label>
+                      </div>
+                    ) : null}
                     {examples.length ? (
                       <ul className="mt-3 space-y-2">
                         {examples.map(({ product, before, after }) => (
@@ -405,7 +564,10 @@ export function AdminRates() {
                     <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                       <button
                         className="min-h-11 rounded-md bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
-                        disabled={savingRegion === region.region}
+                        disabled={
+                          savingRegion === region.region ||
+                          (confirmLevel !== "ok" && !confirmTick)
+                        }
                         onClick={() => void saveRate()}
                         type="button"
                       >

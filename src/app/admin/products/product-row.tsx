@@ -447,13 +447,13 @@ export function ProductRow({
                     : formatLocalAmount(localPrice, region ?? { currency: "UGX", rateToUsd: 1 })}
               </span>
               <span className="text-sm text-hush"> / {unit}</span>
-              <span className="block text-sm text-hush">
-                {showUsd
-                  ? localPrice === null
-                    ? "No local price"
-                    : `${formatLocalAmount(localPrice, region ?? { currency: "UGX", rateToUsd: 1 })} per ${unit}`
-                  : `${usd.format(perUnitUsd)} per ${unit}`}
-              </span>
+              {/* Dollars appear only when the owner asked for them with the
+                  "Show US dollars" toggle; the default view is shillings. */}
+              {showUsd && localPrice !== null && region ? (
+                <span className="block text-sm text-hush">
+                  {formatLocalAmount(localPrice, region)} per {unit}
+                </span>
+              ) : null}
             </button>
             {priceNotice && region ? (
               <p

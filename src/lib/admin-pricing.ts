@@ -48,6 +48,12 @@ export function roundLocalAmount(value: number, rateToUsd: number): number {
     : Math.round(value * 10) / 10;
 }
 
+/** Round a dollar amount to the stored four-decimal precision. */
+function toUsdPrecision(value: number): number {
+  const factor = 10 ** USD_PRICE_DECIMALS;
+  return Math.round(value * factor) / factor;
+}
+
 /**
  * The stored dollar unit price that makes the storefront show exactly
  * `localPerKg` for a pack of `packWeightKg` kilograms with `priceDelta`
@@ -77,8 +83,7 @@ export function usdUnitPriceFromLocalPerKg({
     throw new RangeError("packWeightKg must be a positive number");
   }
   const perPackUsd = (localPerKg * packWeightKg) / rateToUsd - priceDelta;
-  const factor = 10 ** USD_PRICE_DECIMALS;
-  return Math.round(perPackUsd * factor) / factor;
+  return toUsdPrecision(perPackUsd);
 }
 
 /**
@@ -126,6 +131,154 @@ export function formatLocalAmount(amount: number, region: PricingRegion): string
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   })}`;
+}
+
+// ---------------------------------------------------------------------
+// Exchange-rate guards — a typo in the rate rewrites every shilling price,
+// so the size of a change gets its own vocabulary.
+// ---------------------------------------------------------------------
+
+export type RateChangeLevel = "ok" | "warn" | "blocked";
+
+/** How different a new rate is from the current one.
+ *
+ *  - "ok"      — at most 10 percent apart: save with the normal preview.
+ *  - "warn"    — above 10 and up to 50 percent: show the amber warning and
+ *                ask the owner to confirm the number.
+ *  - "blocked" — above 50 percent: the server refuses to save unless the
+ *                owner has explicitly confirmed.
+ *
+ *  A non-positive or non-finite OLD rate gives "ok" — a seeded or broken
+ *  rate has nothing to compare with, and any first real value is an
+ *  improvement. A bad NEW rate is rejected by the caller's own validation
+ *  before this matters. */
+export function rateChangeCheck(
+  oldRate: number,
+  newRate: number
+): { percent: number; level: RateChangeLevel } {
+  if (!Number.isFinite(oldRate) || oldRate <= 0 || !Number.isFinite(newRate)) {
+    return { percent: 0, level: "ok" };
+  }
+  const percent = ((newRate - oldRate) / oldRate) * 100;
+  const magnitude = Math.abs(percent);
+  if (magnitude <= 10) return { percent, level: "ok" };
+  if (magnitude <= 50) return { percent, level: "warn" };
+  return { percent, level: "blocked" };
+}
+
+/** The server's decision for a rate PATCH — extracted as a pure function so
+ *  the rule ("blocked changes need an explicit confirmation") is testable
+ *  without a database. changePercent is the signed change, one decimal. */
+export function ratePatchDecision({
+  currentRate,
+  nextRate,
+  confirmLargeChange = false,
+}: {
+  currentRate: number;
+  nextRate: number;
+  confirmLargeChange?: boolean;
+}): { allowed: true } | { allowed: false; changePercent: number } {
+  const check = rateChangeCheck(currentRate, nextRate);
+  if (check.level === "blocked" && !confirmLargeChange) {
+    return {
+      allowed: false,
+      changePercent: Math.round(check.percent * 10) / 10,
+    };
+  }
+  return { allowed: true };
+}
+
+// ---------------------------------------------------------------------
+// Cost — the owner's cost is per kg (grain) or per unit (hardware), but the
+// catalog stores it in US dollars for the product's default pack, exactly
+// like the selling price.
+// ---------------------------------------------------------------------
+
+/** The stored dollar cost for a default pack, from the local cost per kg.
+ *  Cost has no pack difference of its own: it belongs to the default pack. */
+export function usdUnitCostFromLocal({
+  localCost,
+  rateToUsd,
+  packWeightKg,
+}: {
+  localCost: number;
+  rateToUsd: number;
+  packWeightKg: number;
+}): number {
+  if (!Number.isFinite(localCost) || localCost < 0) {
+    throw new RangeError("localCost must be a non-negative number");
+  }
+  if (!Number.isFinite(rateToUsd) || rateToUsd <= 0) {
+    throw new RangeError("rateToUsd must be a positive number");
+  }
+  if (!Number.isFinite(packWeightKg) || packWeightKg <= 0) {
+    throw new RangeError("packWeightKg must be a positive number");
+  }
+  return toUsdPrecision((localCost * packWeightKg) / rateToUsd);
+}
+
+/** The local cost per kg (grain) or per unit (hardware) the owner sees for a
+ *  stored dollar cost. Same rounding as every other local amount. */
+export function localUnitCostFromUsd({
+  unitCost,
+  rateToUsd,
+  packWeightKg,
+}: {
+  unitCost: number;
+  rateToUsd: number;
+  packWeightKg: number;
+}): number {
+  if (
+    !Number.isFinite(unitCost) ||
+    !Number.isFinite(rateToUsd) ||
+    rateToUsd <= 0 ||
+    !Number.isFinite(packWeightKg) ||
+    packWeightKg <= 0
+  ) {
+    return 0;
+  }
+  return roundLocalAmount((unitCost / packWeightKg) * rateToUsd, rateToUsd);
+}
+
+/** The dollar cost to submit. An UNEDITED cost keeps the exact stored value:
+ *  converting a stored dollar cost to shillings and back can drift by a
+ *  rounding step, so the form only converts when the owner actually typed. */
+export function unitCostUsdForSubmit({
+  storedUsd,
+  edited,
+  localCost,
+  rateToUsd,
+  packWeightKg,
+}: {
+  storedUsd: number;
+  edited: boolean;
+  localCost: string;
+  rateToUsd: number;
+  packWeightKg: number;
+}): number {
+  if (!edited) return Number.isFinite(storedUsd) ? storedUsd : 0;
+  const parsed = Number(localCost.replace(/,/g, "").trim());
+  if (!Number.isFinite(parsed) || parsed <= 0) return 0;
+  return usdUnitCostFromLocal({
+    localCost: parsed,
+    rateToUsd,
+    packWeightKg,
+  });
+}
+
+/** Profit from a local price and a local cost, both per kg or per unit.
+ *  Returns null when either side is missing, so the caller shows nothing
+ *  rather than a made-up number. Percent is the profit's share of the
+ *  selling price, one decimal. */
+export function marginSummary(
+  price: number,
+  cost: number
+): { profit: number; percent: number } | null {
+  if (!Number.isFinite(price) || price <= 0) return null;
+  if (!Number.isFinite(cost) || cost <= 0) return null;
+  const profit = price - cost;
+  const percent = Math.round((profit / price) * 1000) / 10;
+  return { profit, percent };
 }
 
 /** The number without its currency code, for "2,000 to 2,150 UGX per kg". */
@@ -181,6 +334,60 @@ export function usdUnitPriceForLocalProductPrice({
     packWeightKg: 1,
     priceDelta: 0,
   });
+}
+
+// ---------------------------------------------------------------------
+// Pack prices — the owner types what a pack COSTS THE BUYER in shillings;
+//  the catalog stores a dollar DIFFERENCE from the main price. These two
+//  functions are the only place that translation happens.
+// ---------------------------------------------------------------------
+
+/** The dollar priceDelta for a pack priced at `packPriceLocal` when the
+ *  product's main (default pack) price is `mainUnitPriceUsd` dollars.
+ *  A cheaper smaller pack gives a negative delta; the owner never sees one. */
+export function priceDeltaUsdFromPackPrice({
+  packPriceLocal,
+  mainUnitPriceUsd,
+  rateToUsd,
+}: {
+  packPriceLocal: number;
+  mainUnitPriceUsd: number;
+  rateToUsd: number;
+}): number {
+  if (!Number.isFinite(packPriceLocal) || packPriceLocal < 0) {
+    throw new RangeError("packPriceLocal must be a non-negative number");
+  }
+  if (!Number.isFinite(mainUnitPriceUsd)) {
+    throw new RangeError("mainUnitPriceUsd must be a number");
+  }
+  if (!Number.isFinite(rateToUsd) || rateToUsd <= 0) {
+    throw new RangeError("rateToUsd must be a positive number");
+  }
+  const packPriceUsd = packPriceLocal / rateToUsd;
+  return toUsdPrecision(packPriceUsd - mainUnitPriceUsd);
+}
+
+/** The shilling price of a pack from its stored dollar difference: the
+ *  number the owner should see next to that pack. Zero inputs read as zero
+ *  rather than throwing, because this also runs while a form is half typed. */
+export function packPriceLocalFromPriceDelta({
+  priceDelta,
+  mainUnitPriceUsd,
+  rateToUsd,
+}: {
+  priceDelta: number;
+  mainUnitPriceUsd: number;
+  rateToUsd: number;
+}): number {
+  if (
+    !Number.isFinite(priceDelta) ||
+    !Number.isFinite(mainUnitPriceUsd) ||
+    !Number.isFinite(rateToUsd) ||
+    rateToUsd <= 0
+  ) {
+    return 0;
+  }
+  return roundLocalAmount((mainUnitPriceUsd + priceDelta) * rateToUsd, rateToUsd);
 }
 
 /** The shilling (or other local) price the storefront shows for a product,
@@ -274,6 +481,15 @@ export function suggestProductCode(
   return `${stem}${counter}`.slice(0, 40);
 }
 
+export type QuickAddPackDraft = {
+  label: string;
+  /** The pack's own price in the home currency. Only used for packs after
+   *  the first: the first pack is the default, whose price is simply the
+   *  main price times its weight (delta 0). */
+  packPriceLocal: number;
+  weightKg: number;
+};
+
 export type QuickAddDraft = {
   name: string;
   category: "GRAINS" | "HARDWARE";
@@ -294,9 +510,10 @@ export type QuickAddDraft = {
   unitCost?: string;
   /** Warn level, in kg (grain) or units (hardware). */
   minStock?: string;
-  /** Advanced pack sizes. When present they become the sellable variants and
-   *  stock is converted to whole packs of the default size. */
-  variants?: ProductVariant[];
+  /** Advanced pack sizes, each with its own price in the home currency.
+   *  When present they become the sellable variants and stock is converted
+   *  to whole packs of the default (first) size. */
+  variants?: QuickAddPackDraft[];
   /** False saves the product hidden (a draft). */
   isActive?: boolean;
 };
@@ -361,24 +578,42 @@ export function buildQuickAddPayload(
   const isActive = draft.isActive ?? true;
 
   if (category === "GRAINS") {
+    const packDrafts = (draft.variants ?? []).filter((pack) => pack.label.trim());
+    // The first pack is the default: its price IS the main price times its
+    // weight (delta 0), which is what makes the typed per-kg price exact.
+    const defaultWeight =
+      packDrafts.length > 0 && packDrafts[0].weightKg > 0
+        ? packDrafts[0].weightKg
+        : 1;
     const variants: ProductVariant[] =
-      draft.variants && draft.variants.length > 0
-        ? draft.variants
+      packDrafts.length > 0
+        ? packDrafts.map((pack, index) => ({
+            label: pack.label.trim(),
+            weightKg: pack.weightKg,
+            priceDelta:
+              index === 0
+                ? 0
+                : priceDeltaUsdFromPackPrice({
+                    packPriceLocal: Math.max(0, pack.packPriceLocal),
+                    mainUnitPriceUsd: usdUnitPriceFromLocalPerKg({
+                      localPerKg: price,
+                      rateToUsd: region.rateToUsd,
+                      packWeightKg: defaultWeight,
+                    }),
+                    rateToUsd: region.rateToUsd,
+                  }),
+          }))
         : [{ label: "1KG", priceDelta: 0, weightKg: 1 }];
-    const defaultVariant = defaultProductVariant(variants) ?? variants[0];
-    const packWeightKg =
-      defaultVariant && defaultVariant.weightKg > 0 ? defaultVariant.weightKg : 1;
+    const packWeightKg = defaultWeight;
     const unitSellingPrice = usdUnitPriceFromLocalPerKg({
       localPerKg: price,
       rateToUsd: region.rateToUsd,
       packWeightKg,
-      priceDelta: defaultVariant?.priceDelta ?? 0,
     });
-    const unitCost = usdUnitPriceFromLocalPerKg({
-      localPerKg: Math.max(0, localNumber(draft.unitCost)),
+    const unitCost = usdUnitCostFromLocal({
+      localCost: Math.max(0, localNumber(draft.unitCost)),
       rateToUsd: region.rateToUsd,
-      packWeightKg: 1,
-      priceDelta: 0,
+      packWeightKg,
     });
 
     return {
@@ -417,11 +652,10 @@ export function buildQuickAddPayload(
     unit,
     weight: null,
     minStock,
-    unitCost: usdUnitPriceFromLocalPerKg({
-      localPerKg: Math.max(0, localNumber(draft.unitCost)),
+    unitCost: usdUnitCostFromLocal({
+      localCost: Math.max(0, localNumber(draft.unitCost)),
       rateToUsd: region.rateToUsd,
       packWeightKg: 1,
-      priceDelta: 0,
     }),
     unitSellingPrice: usdUnitPriceFromLocalPerKg({
       localPerKg: price,

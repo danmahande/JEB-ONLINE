@@ -10,14 +10,17 @@ import {
   HARDWARE_UNITS,
   buildQuickAddPayload,
   formatLocalAmount,
+  formatLocalNumber,
+  marginSummary,
   quickAddPreviewPrice,
+  roundLocalAmount,
   suggestProductCode,
 } from "@/lib/admin-pricing";
 import { countryDisplayName } from "@/lib/region-display";
 import { ProductImageField } from "./product-image-field";
 import type { ManagedProduct } from "./product-types";
 
-type VariantDraft = { label: string; priceDelta: string; weightKg: string };
+type VariantDraft = { label: string; packPrice: string; weightKg: string };
 
 type ProductResponse = {
   success: boolean;
@@ -70,6 +73,7 @@ export function QuickAddForm({
   const stockRef = useRef<HTMLInputElement>(null);
 
   const unitLabel = category === "GRAINS" ? "kg" : unit.toLowerCase();
+  const mainPerKg = Number(price.replace(/,/g, "").trim());
 
   function handleNameChange(value: string) {
     setName(value);
@@ -99,10 +103,13 @@ export function QuickAddForm({
         unitCost,
         minStock,
         variants: variants
-          .filter((variant) => variant.label.trim())
+          .filter(
+            (variant) =>
+              variant.label.trim() || variant.packPrice.trim() || variant.weightKg.trim()
+          )
           .map((variant) => ({
             label: variant.label.trim(),
-            priceDelta: Number(variant.priceDelta) || 0,
+            packPriceLocal: Number(variant.packPrice.replace(/,/g, "").trim()) || 0,
             weightKg: Number(variant.weightKg) || 0,
           })),
         isActive: true,
@@ -167,6 +174,20 @@ export function QuickAddForm({
         next.stock = `Enter how many ${unitLabel} you have now`;
       }
     }
+    // Pack rows: the first pack is the default (its price is the main price
+    // times its weight), so only later rows ask for a price.
+    variants.forEach((variant, index) => {
+      const touched =
+        variant.label.trim() || variant.packPrice.trim() || variant.weightKg.trim();
+      if (!touched) return;
+      if (!variant.label.trim()) next[`pack-${index}-label`] = "Name this pack";
+      if (index > 0 && !(Number(variant.packPrice.replace(/,/g, "").trim()) > 0)) {
+        next[`pack-${index}-price`] = "Enter the price of this pack";
+      }
+      if (!(Number(variant.weightKg.trim()) > 0)) {
+        next[`pack-${index}-weight`] = "Enter the weight in kg";
+      }
+    });
     return next;
   }
 
@@ -222,10 +243,16 @@ export function QuickAddForm({
           unitCost,
           minStock,
           variants: variants
-            .filter((variant) => variant.label.trim())
+            .filter(
+              (variant) =>
+                variant.label.trim() ||
+                variant.packPrice.trim() ||
+                variant.weightKg.trim()
+            )
             .map((variant) => ({
               label: variant.label.trim(),
-              priceDelta: Number(variant.priceDelta) || 0,
+              packPriceLocal:
+                Number(variant.packPrice.replace(/,/g, "").trim()) || 0,
               weightKg: Number(variant.weightKg) || 0,
             })),
           isActive: publish,
@@ -422,18 +449,23 @@ export function QuickAddForm({
             ) : null}
             <div className="space-y-2">
               <label className="block text-base font-medium text-ink" htmlFor="quick-price">
-                {category === "GRAINS" ? "Price per kg" : `Price per ${unit.toLowerCase()}`}{" "}
-                ({ugRegion.currency})
+                {category === "GRAINS" ? "Price per kg" : `Price per ${unit.toLowerCase()}`}
               </label>
-              <input
-                className={inputClass}
-                id="quick-price"
-                inputMode="decimal"
-                onChange={(event) => setPrice(event.target.value)}
-                placeholder="2000"
-                ref={priceRef}
-                value={price}
-              />
+              <div className="flex items-center gap-1">
+                <span className="shrink-0 text-base font-medium text-hush">
+                  {ugRegion.currency}
+                </span>
+                <input
+                  className={inputClass}
+                  id="quick-price"
+                  inputMode="decimal"
+                  onChange={(event) => setPrice(event.target.value)}
+                  placeholder="2000"
+                  ref={priceRef}
+                  value={price}
+                />
+                <span className="shrink-0 text-sm text-hush">per {unitLabel}</span>
+              </div>
               {errors.price ? (
                 <p className="text-sm text-destructive" role="alert">
                   {errors.price}
@@ -542,15 +574,39 @@ export function QuickAddForm({
               </div>
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-ink" htmlFor="quick-cost">
-                  What it costs you ({ugRegion.currency} per {unitLabel})
+                  What it costs you (optional)
                 </label>
-                <input
-                  className={inputClass}
-                  id="quick-cost"
-                  inputMode="decimal"
-                  onChange={(event) => setUnitCost(event.target.value)}
-                  value={unitCost}
-                />
+                <div className="flex items-center gap-1">
+                  <span className="shrink-0 text-sm font-medium text-hush">
+                    {ugRegion.currency}
+                  </span>
+                  <input
+                    className={inputClass}
+                    id="quick-cost"
+                    inputMode="decimal"
+                    onChange={(event) => setUnitCost(event.target.value)}
+                    value={unitCost}
+                  />
+                  <span className="shrink-0 text-sm text-hush">per {unitLabel}</span>
+                </div>
+                {(() => {
+                  const summary = marginSummary(
+                    mainPerKg,
+                    Number(unitCost.replace(/,/g, "").trim())
+                  );
+                  if (!summary) return null;
+                  return summary.profit >= 0 ? (
+                    <p className="text-sm font-medium text-green-800">
+                      Profit: {formatLocalNumber(summary.profit, ugRegion.rateToUsd)}{" "}
+                      {ugRegion.currency} per {unitLabel} ({summary.percent} percent)
+                    </p>
+                  ) : (
+                    <p className="text-sm font-medium text-amber-800">
+                      You would lose {formatLocalNumber(-summary.profit, ugRegion.rateToUsd)}{" "}
+                      {ugRegion.currency} per {unitLabel}
+                    </p>
+                  );
+                })()}
               </div>
               <div className="space-y-2">
                 <label
@@ -569,88 +625,197 @@ export function QuickAddForm({
                 />
               </div>
               {category === "GRAINS" ? (
-                <div className="space-y-2 sm:col-span-2">
-                  <p className="text-sm font-medium text-ink">Pack sizes (advanced)</p>
-                  <p className="text-sm text-hush">
-                    Leave this alone to sell by the kilogram only.
-                  </p>
-                  {variants.map((variant, index) => (
-                    <div
-                      className="grid gap-2 rounded-md border border-line bg-mist p-3 sm:grid-cols-[2fr_1fr_1fr_auto]"
-                      key={`quick-variant-${index}`}
-                    >
-                      <input
-                        aria-label={`Pack ${index + 1} label`}
-                        className={inputClass}
-                        onChange={(event) =>
-                          setVariants((current) =>
-                            current.map((item, itemIndex) =>
-                              itemIndex === index
-                                ? { ...item, label: event.target.value }
-                                : item
-                            )
-                          )
-                        }
-                        placeholder="25KG BAG"
-                        value={variant.label}
-                      />
-                      <input
-                        aria-label={`Pack ${index + 1} price difference in dollars`}
-                        className={inputClass}
-                        inputMode="decimal"
-                        onChange={(event) =>
-                          setVariants((current) =>
-                            current.map((item, itemIndex) =>
-                              itemIndex === index
-                                ? { ...item, priceDelta: event.target.value }
-                                : item
-                            )
-                          )
-                        }
-                        placeholder="Price difference ($)"
-                        value={variant.priceDelta}
-                      />
-                      <input
-                        aria-label={`Pack ${index + 1} weight in kilograms`}
-                        className={inputClass}
-                        inputMode="decimal"
-                        onChange={(event) =>
-                          setVariants((current) =>
-                            current.map((item, itemIndex) =>
-                              itemIndex === index
-                                ? { ...item, weightKg: event.target.value }
-                                : item
-                            )
-                          )
-                        }
-                        placeholder="Weight (kg)"
-                        value={variant.weightKg}
-                      />
+                <div className="sm:col-span-2">
+                  <details
+                    className="rounded-md border border-line bg-white p-3"
+                    open={variants.length > 0}
+                  >
+                    <summary className="cursor-pointer text-sm font-semibold text-ink">
+                      Pack sizes (advanced)
+                    </summary>
+                    <p className="mt-2 text-sm leading-6 text-hush">
+                      Use this only if you sell the same product in different
+                      pack sizes, for example a 10 kg bag and a 50 kg bag.
+                      Grain sold by the kilogram does not need it.
+                    </p>
+                    <div className="mt-3">
                       <button
-                        className="min-h-11 rounded-md border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-mist"
+                        className="min-h-11 rounded-md border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-mist"
                         onClick={() =>
-                          setVariants((current) =>
-                            current.filter((_, itemIndex) => itemIndex !== index)
-                          )
+                          setVariants((current) => [
+                            ...current,
+                            { label: "", packPrice: "", weightKg: "" },
+                          ])
                         }
                         type="button"
                       >
-                        Remove
+                        Add a pack size
                       </button>
                     </div>
-                  ))}
-                  <button
-                    className="min-h-11 rounded-md border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-mist"
-                    onClick={() =>
-                      setVariants((current) => [
-                        ...current,
-                        { label: "", priceDelta: "0", weightKg: "0" },
-                      ])
-                    }
-                    type="button"
-                  >
-                    Add a pack size
-                  </button>
+                    {variants.map((variant, index) => {
+                      const isDefault = index === 0;
+                      const packWeight = Number(variant.weightKg.trim());
+                      const packPriceNumber = Number(
+                        variant.packPrice.replace(/,/g, "").trim()
+                      );
+                      const perKg =
+                        !isDefault && packPriceNumber > 0 && packWeight > 0
+                          ? roundLocalAmount(
+                              packPriceNumber / packWeight,
+                              ugRegion.rateToUsd
+                            )
+                          : null;
+                      const muchDifferent =
+                        perKg !== null &&
+                        mainPerKg > 0 &&
+                        Math.abs(perKg - mainPerKg) / mainPerKg > 0.3;
+                      return (
+                        <div
+                          className="mt-3 rounded-md border border-line bg-mist p-3"
+                          key={`quick-variant-${index}`}
+                        >
+                          <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr_auto]">
+                            <div className="space-y-1">
+                              <label
+                                className="block text-sm font-medium text-hush"
+                                htmlFor={`quick-pack-label-${index}`}
+                              >
+                                Pack name
+                              </label>
+                              <input
+                                className={inputClass}
+                                id={`quick-pack-label-${index}`}
+                                maxLength={80}
+                                onChange={(event) =>
+                                  setVariants((current) =>
+                                    current.map((item, itemIndex) =>
+                                      itemIndex === index
+                                        ? { ...item, label: event.target.value }
+                                        : item
+                                    )
+                                  )
+                                }
+                                placeholder="50 KG BAG"
+                                value={variant.label}
+                              />
+                              {errors[`pack-${index}-label`] ? (
+                                <p className="text-sm text-destructive" role="alert">
+                                  {errors[`pack-${index}-label`]}
+                                </p>
+                              ) : null}
+                            </div>
+                            <div className="space-y-1">
+                              {isDefault ? (
+                                <span className="block text-sm font-medium text-hush">
+                                  Price of this pack
+                                </span>
+                              ) : (
+                                <label
+                                  className="block text-sm font-medium text-hush"
+                                  htmlFor={`quick-pack-price-${index}`}
+                                >
+                                  Price of this pack
+                                </label>
+                              )}
+                              {isDefault ? (
+                                <p className="min-h-12 py-3 text-sm font-medium text-ink">
+                                  Same as the main price
+                                </p>
+                              ) : (
+                                <>
+                                  <div className="flex items-center gap-1">
+                                    <span className="shrink-0 text-sm font-medium text-hush">
+                                      {ugRegion.currency}
+                                    </span>
+                                    <input
+                                      className={inputClass}
+                                      id={`quick-pack-price-${index}`}
+                                      inputMode="decimal"
+                                      onChange={(event) =>
+                                        setVariants((current) =>
+                                          current.map((item, itemIndex) =>
+                                            itemIndex === index
+                                              ? {
+                                                  ...item,
+                                                  packPrice: event.target.value,
+                                                }
+                                              : item
+                                          )
+                                        )
+                                      }
+                                      placeholder="50000"
+                                      value={variant.packPrice}
+                                    />
+                                  </div>
+                                  {errors[`pack-${index}-price`] ? (
+                                    <p className="text-sm text-destructive" role="alert">
+                                      {errors[`pack-${index}-price`]}
+                                    </p>
+                                  ) : null}
+                                </>
+                              )}
+                            </div>
+                            <div className="space-y-1">
+                              <label
+                                className="block text-sm font-medium text-hush"
+                                htmlFor={`quick-pack-weight-${index}`}
+                              >
+                                Weight (kg)
+                              </label>
+                              <input
+                                className={inputClass}
+                                id={`quick-pack-weight-${index}`}
+                                inputMode="decimal"
+                                onChange={(event) =>
+                                  setVariants((current) =>
+                                    current.map((item, itemIndex) =>
+                                      itemIndex === index
+                                        ? { ...item, weightKg: event.target.value }
+                                        : item
+                                    )
+                                  )
+                                }
+                                placeholder="50"
+                                value={variant.weightKg}
+                              />
+                              {errors[`pack-${index}-weight`] ? (
+                                <p className="text-sm text-destructive" role="alert">
+                                  {errors[`pack-${index}-weight`]}
+                                </p>
+                              ) : null}
+                            </div>
+                            <div className="flex items-end">
+                              <button
+                                className="min-h-11 w-full rounded-md border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-mist sm:w-auto"
+                                onClick={() =>
+                                  setVariants((current) =>
+                                    current.filter((_, itemIndex) => itemIndex !== index)
+                                  )
+                                }
+                                type="button"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                          {!isDefault && perKg !== null ? (
+                            <div className="mt-2 space-y-1">
+                              <p className="text-sm text-hush">
+                                That is {formatLocalNumber(perKg, ugRegion.rateToUsd)}{" "}
+                                {ugRegion.currency} per kg.
+                              </p>
+                              {muchDifferent ? (
+                                <p className="text-sm text-amber-800">
+                                  This pack costs a lot more per kg than the main
+                                  pack. Check the price.
+                                </p>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </details>
                 </div>
               ) : null}
             </div>

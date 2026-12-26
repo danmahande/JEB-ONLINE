@@ -4,12 +4,26 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { RegionConfig } from "@/lib/types";
+import type { ProductVariant, RegionConfig } from "@/lib/types";
 import {
+  formatLocalAmount,
+  formatLocalNumber,
+  localUnitCostFromUsd,
+  marginSummary,
+  packPriceLocalFromPriceDelta,
+  priceDeltaUsdFromPackPrice,
   priceUnitLabel,
   productLocalPrice,
+  productPackWeightKg,
+  roundLocalAmount,
+  unitCostUsdForSubmit,
   usdUnitPriceForLocalProductPrice,
 } from "@/lib/admin-pricing";
+import {
+  defaultProductVariant,
+  productPricePerKg,
+  storedWeightKg,
+} from "@/lib/variants";
 import { countryDisplayName } from "@/lib/region-display";
 import { ProductImageField } from "./product-image-field";
 import { ProductList } from "./product-list";
@@ -18,8 +32,18 @@ import { QuickAddForm } from "./quick-add-form";
 
 type VariantDraft = {
   label: string;
-  priceDelta: string;
+  /** The typed pack price in the home currency — meaningful only once the
+   *  owner has edited it (priceEdited). Until then the displayed price is
+   *  derived from the stored dollar difference on every render, so editing
+   *  the main price keeps the display truthful without touching the store. */
+  packPrice: string;
   weightKg: string;
+  /** The stored dollar difference, sent back unchanged while unedited. */
+  priceDelta: number;
+  priceEdited: boolean;
+  /** A row added in this editing session: it has no stored price to keep,
+   *  so it must be priced before it can be saved. */
+  isNew: boolean;
 };
 
 type ProductDraft = {
@@ -32,7 +56,11 @@ type ProductDraft = {
   unit: string;
   weight: string;
   minStock: string;
-  unitCost: string;
+  /** Owner-facing cost in the home currency (UGX per kg/unit). The stored
+   *  dollar cost is submitted from it only when the owner actually edited
+   *  the field, so an untouched cost never drifts through rounding. */
+  unitCostLocal: string;
+  unitCostEdited: boolean;
   unitSellingPrice: string;
   /** Owner-facing price in the home currency (UGX per kg/unit). Kept beside
    *  the stored dollar price so the full form can speak shillings. */
@@ -41,6 +69,8 @@ type ProductDraft = {
   image: string;
   hsCode: string;
   originCountry: string;
+  /** Which loaded pack row is the default (read-only price). -1 = none. */
+  defaultVariantIndex: number;
   variants: VariantDraft[];
 };
 
@@ -71,13 +101,15 @@ const emptyDraft: ProductDraft = {
   unit: "BAG",
   weight: "",
   minStock: "10",
-  unitCost: "0",
+  unitCostLocal: "",
+  unitCostEdited: false,
   unitSellingPrice: "0",
   unitSellingPriceLocal: "",
   openingStock: "0",
   image: "",
   hsCode: "",
   originCountry: "UG",
+  defaultVariantIndex: -1,
   variants: [],
 };
 
@@ -86,6 +118,19 @@ function draftFromProduct(
   region?: { currency: string; rateToUsd: number } | null
 ): ProductDraft {
   const localPrice = region ? productLocalPrice(product, region) : null;
+  // Cost belongs to the default pack, like the selling price: show the owner
+  // the stored cost as shillings per kg (grain) or per unit (hardware).
+  const costPackWeightKg =
+    product.category === "GRAINS" ? productPackWeightKg(product) || 1 : 1;
+  const localCost =
+    region && product.unitCost > 0
+      ? localUnitCostFromUsd({
+          unitCost: product.unitCost,
+          rateToUsd: region.rateToUsd,
+          packWeightKg: costPackWeightKg,
+        })
+      : null;
+  const defaultVariant = defaultProductVariant(product.variants);
   return {
     productId: product.productId,
     productLabel: product.productLabel,
@@ -96,23 +141,53 @@ function draftFromProduct(
     unit: product.unit,
     weight: product.weight ?? "",
     minStock: String(product.minStock),
-    unitCost: String(product.unitCost),
+    unitCostLocal: localCost === null ? "" : String(localCost),
+    unitCostEdited: false,
     unitSellingPrice: String(product.unitSellingPrice),
     unitSellingPriceLocal: localPrice === null ? "" : String(localPrice),
     openingStock: String(product.currentStock),
     image: product.image ?? "",
     hsCode: product.hsCode ?? "",
     originCountry: product.originCountry,
+    defaultVariantIndex: defaultVariant
+      ? product.variants.indexOf(defaultVariant)
+      : -1,
     variants: product.variants.map((variant) => ({
       label: variant.label,
-      priceDelta: String(variant.priceDelta),
+      packPrice: "",
       weightKg: String(variant.weightKg),
+      priceDelta: variant.priceDelta,
+      priceEdited: false,
+      isNew: false,
     })),
   };
 }
 
 function fieldValue(value: string): number {
   return value.trim() === "" ? Number.NaN : Number(value);
+}
+
+/** The draft's pack rows as real variants, for the storefront's own math. */
+function draftVariantsForMath(current: ProductDraft): ProductVariant[] {
+  return current.variants
+    .filter((variant) => variant.label.trim())
+    .map((variant) => ({
+      label: variant.label.trim(),
+      priceDelta: variant.priceDelta,
+      weightKg: Number(variant.weightKg) || 0,
+    }));
+}
+
+/** The pack weight the draft currently prices and stocks by: the default
+ *  pack's weight for grain, one unit for hardware. */
+function draftPackWeightKg(current: ProductDraft): number {
+  if (current.category === "HARDWARE") return 1;
+  return (
+    productPackWeightKg({
+      variants: draftVariantsForMath(current),
+      weight: current.weight,
+    }) || 1
+  );
 }
 
 export function AdminProducts() {
@@ -140,6 +215,8 @@ export function AdminProducts() {
   const [imageUploading, setImageUploading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  /** Per-field validation messages for pack rows, keyed "row:field". */
+  const [packErrors, setPackErrors] = useState<Record<string, string>>({});
 
   const loadProducts = useCallback(
     async (signal?: AbortSignal, silent = false): Promise<boolean> => {
@@ -243,6 +320,20 @@ export function AdminProducts() {
   const effectiveLocalPrice =
     draft.unitSellingPriceLocal ||
     (editingLocalPrice === null ? "" : String(editingLocalPrice));
+  // The storefront's own per-kg price for the draft as it stands — the
+  // yardstick for the "this pack costs a lot more per kg" note.
+  const mainUnitPriceUsd = fieldValue(draft.unitSellingPrice);
+  const mainPerKgLocal = (() => {
+    if (!ugRegion) return null;
+    const perKgUsd = productPricePerKg(
+      mainUnitPriceUsd,
+      draftVariantsForMath(draft),
+      storedWeightKg(draft.weight) ?? 0
+    );
+    return perKgUsd === null || !Number.isFinite(perKgUsd)
+      ? null
+      : roundLocalAmount(perKgUsd * ugRegion.rateToUsd, ugRegion.rateToUsd);
+  })();
 
   function updateDraft<K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -254,20 +345,13 @@ export function AdminProducts() {
   function updateLocalPrice(value: string) {
     setDraft((current) => {
       const parsed = Number(value.replace(/,/g, "").trim());
-      const variants = current.variants
-        .filter((variant) => variant.label.trim())
-        .map((variant) => ({
-          label: variant.label.trim(),
-          priceDelta: Number(variant.priceDelta) || 0,
-          weightKg: Number(variant.weightKg) || 0,
-        }));
       const usdPrice =
         ugRegion && Number.isFinite(parsed) && parsed >= 0
           ? usdUnitPriceForLocalProductPrice({
               product: {
                 category: current.category,
                 unitSellingPrice: 0,
-                variants,
+                variants: draftVariantsForMath(current),
                 weight: current.weight,
               },
               local: parsed,
@@ -280,6 +364,16 @@ export function AdminProducts() {
         unitSellingPrice: usdPrice === null ? "" : String(usdPrice),
       };
     });
+  }
+
+  /** Cost is typed in shillings per kg/unit; the dollar value is derived on
+   *  submit, and only when this field was actually edited. */
+  function updateLocalCost(value: string) {
+    setDraft((current) => ({
+      ...current,
+      unitCostLocal: value,
+      unitCostEdited: true,
+    }));
   }
 
   /**
@@ -331,11 +425,27 @@ export function AdminProducts() {
     heading?.focus();
   }, [formOpen, quickFormOpen, editingId]);
 
-  function updateVariant(index: number, field: keyof VariantDraft, value: string) {
+  function updateVariant(
+    index: number,
+    field: "label" | "weightKg" | "packPrice",
+    value: string
+  ) {
+    // Fixing a field clears that row's validation messages.
+    setPackErrors((current) => {
+      const next = { ...current };
+      delete next[`${index}:label`];
+      delete next[`${index}:price`];
+      delete next[`${index}:weight`];
+      return next;
+    });
     setDraft((current) => ({
       ...current,
       variants: current.variants.map((variant, variantIndex) =>
-        variantIndex === index ? { ...variant, [field]: value } : variant
+        variantIndex === index
+          ? field === "packPrice"
+            ? { ...variant, packPrice: value, priceEdited: true }
+            : { ...variant, [field]: value }
+          : variant
       ),
     }));
   }
@@ -343,14 +453,31 @@ export function AdminProducts() {
   function addVariant() {
     setDraft((current) => ({
       ...current,
-      variants: [...current.variants, { label: "", priceDelta: "0", weightKg: "0" }],
+      variants: [
+        ...current.variants,
+        {
+          label: "",
+          packPrice: "",
+          weightKg: "",
+          priceDelta: 0,
+          priceEdited: false,
+          isNew: true,
+        },
+      ],
     }));
   }
 
   function removeVariant(index: number) {
+    setPackErrors({});
     setDraft((current) => ({
       ...current,
       variants: current.variants.filter((_, variantIndex) => variantIndex !== index),
+      defaultVariantIndex:
+        current.defaultVariantIndex === index
+          ? -1
+          : current.defaultVariantIndex > index
+            ? current.defaultVariantIndex - 1
+            : current.defaultVariantIndex,
     }));
   }
 
@@ -359,6 +486,40 @@ export function AdminProducts() {
     if (imageUploading) return;
     setError("");
     setNotice("");
+
+    // Pack rows: a row the owner started must be complete before anything is
+    // sent. A fully empty row is dropped, as before.
+    const nextPackErrors: Record<string, string> = {};
+    draft.variants.forEach((variant, index) => {
+      const touched =
+        variant.label.trim() || variant.packPrice.trim() || variant.weightKg.trim();
+      if (!touched) return;
+      if (!variant.label.trim()) {
+        nextPackErrors[`${index}:label`] = "Name this pack";
+      }
+      const isDefault = index === draft.defaultVariantIndex;
+      // Only a price the owner must type is checked: an untouched stored row
+      // keeps its stored difference (the derived price is display-only), and
+      // the default pack's price is the main price.
+      const needsTypedPrice =
+        !isDefault && (variant.priceEdited || variant.isNew);
+      if (
+        needsTypedPrice &&
+        !(Number(variant.packPrice.replace(/,/g, "").trim()) > 0)
+      ) {
+        nextPackErrors[`${index}:price`] = "Enter the price of this pack";
+      }
+      if (!(Number(variant.weightKg.trim()) > 0)) {
+        nextPackErrors[`${index}:weight`] = "Enter the weight in kg";
+      }
+    });
+    if (Object.keys(nextPackErrors).length > 0) {
+      setPackErrors(nextPackErrors);
+      setError("Check the pack sizes before saving.");
+      return;
+    }
+    setPackErrors({});
+
     setSaving(true);
 
     const payload = {
@@ -371,16 +532,38 @@ export function AdminProducts() {
       unit: draft.unit,
       weight: draft.weight,
       minStock: fieldValue(draft.minStock),
-      unitCost: fieldValue(draft.unitCost),
+      unitCost: ugRegion
+        ? unitCostUsdForSubmit({
+            storedUsd: editingProduct?.unitCost ?? 0,
+            edited: draft.unitCostEdited,
+            localCost: draft.unitCostLocal,
+            rateToUsd: ugRegion.rateToUsd,
+            packWeightKg: draftPackWeightKg(draft),
+          })
+        : editingProduct?.unitCost ?? 0,
       unitSellingPrice: fieldValue(draft.unitSellingPrice),
       image: draft.image,
       hsCode: draft.hsCode,
       originCountry: draft.originCountry,
       variants: draft.variants
-        .filter((variant) => variant.label.trim())
+        .filter(
+          (variant) =>
+            variant.label.trim() || variant.packPrice.trim() || variant.weightKg.trim()
+        )
         .map((variant) => ({
-          label: variant.label,
-          priceDelta: fieldValue(variant.priceDelta),
+          label: variant.label.trim(),
+          // An untouched pack row keeps its stored dollar difference exactly;
+          // an edited one is converted from the typed shilling pack price.
+          priceDelta:
+            variant.priceEdited && ugRegion
+              ? priceDeltaUsdFromPackPrice({
+                  packPriceLocal: Number(
+                    variant.packPrice.replace(/,/g, "").trim()
+                  ),
+                  mainUnitPriceUsd,
+                  rateToUsd: ugRegion.rateToUsd,
+                })
+              : variant.priceDelta,
           weightKg: fieldValue(variant.weightKg),
         })),
     };
@@ -724,33 +907,52 @@ export function AdminProducts() {
             <legend className="text-lg font-semibold text-ink">Price and stock</legend>
             <div className="space-y-2">
               <label className="block text-sm font-medium text-ink" htmlFor="product-cost">
-                What it costs you (optional, US dollars)
+                What it costs you (optional)
               </label>
-              <Input
-                className="h-12 text-base"
-                id="product-cost"
-                min="0"
-                onChange={(event) => updateDraft("unitCost", event.target.value)}
-                required
-                step="0.01"
-                type="number"
-                value={draft.unitCost}
-              />
+              {ugRegion ? (
+                <div className="flex items-center gap-1">
+                  <span className="shrink-0 text-base font-medium text-hush">
+                    {ugRegion.currency}
+                  </span>
+                  <Input
+                    className="h-12 text-base"
+                    id="product-cost"
+                    inputMode="decimal"
+                    onChange={(event) => updateLocalCost(event.target.value)}
+                    value={draft.unitCostLocal}
+                  />
+                  <span className="shrink-0 text-sm text-hush">
+                    per {priceUnitLabel(draft)}
+                  </span>
+                </div>
+              ) : (
+                <p className="min-h-12 py-3 text-sm text-hush">
+                  Waiting for the Uganda exchange rate...
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               {ugRegion ? (
                 <>
                   <label className="block text-sm font-medium text-ink" htmlFor="product-price">
-                    Selling price per {priceUnitLabel(draft)} ({ugRegion.currency})
+                    Selling price per {priceUnitLabel(draft)}
                   </label>
-                  <Input
-                    className="h-12 text-base"
-                    id="product-price"
-                    inputMode="decimal"
-                    onChange={(event) => updateLocalPrice(event.target.value)}
-                    required
-                    value={effectiveLocalPrice}
-                  />
+                  <div className="flex items-center gap-1">
+                    <span className="shrink-0 text-base font-medium text-hush">
+                      {ugRegion.currency}
+                    </span>
+                    <Input
+                      className="h-12 text-base"
+                      id="product-price"
+                      inputMode="decimal"
+                      onChange={(event) => updateLocalPrice(event.target.value)}
+                      required
+                      value={effectiveLocalPrice}
+                    />
+                    <span className="shrink-0 text-sm text-hush">
+                      per {priceUnitLabel(draft)}
+                    </span>
+                  </div>
                   <p className="text-sm leading-6 text-hush">
                     Prices are held in US dollars. Today 1 US dollar ={" "}
                     {ugRegion.rateToUsd.toLocaleString("en-US")} {ugRegion.currency}.
@@ -758,19 +960,10 @@ export function AdminProducts() {
                 </>
               ) : (
                 <>
-                  <label className="block text-sm font-medium text-ink" htmlFor="product-price">
-                    Selling price (US dollars)
-                  </label>
-                  <Input
-                    className="h-12 text-base"
-                    id="product-price"
-                    min="0"
-                    onChange={(event) => updateDraft("unitSellingPrice", event.target.value)}
-                    required
-                    step="0.01"
-                    type="number"
-                    value={draft.unitSellingPrice}
-                  />
+                  <span className="block text-sm font-medium text-ink">Selling price</span>
+                  <p className="min-h-12 py-3 text-sm text-hush">
+                    Waiting for the Uganda exchange rate...
+                  </p>
                 </>
               )}
             </div>
@@ -821,6 +1014,26 @@ export function AdminProducts() {
                 </>
               )}
             </div>
+            {ugRegion
+              ? (() => {
+                  const summary = marginSummary(
+                    Number(effectiveLocalPrice.replace(/,/g, "").trim()),
+                    Number(draft.unitCostLocal.replace(/,/g, "").trim())
+                  );
+                  if (!summary) return null;
+                  return summary.profit >= 0 ? (
+                    <p className="self-end text-sm font-medium text-green-800 sm:col-span-2 lg:col-span-4">
+                      Profit: {formatLocalNumber(summary.profit, ugRegion.rateToUsd)}{" "}
+                      {ugRegion.currency} per {priceUnitLabel(draft)} ({summary.percent} percent)
+                    </p>
+                  ) : (
+                    <p className="self-end text-sm font-medium text-amber-800 sm:col-span-2 lg:col-span-4">
+                      You would lose {formatLocalNumber(-summary.profit, ugRegion.rateToUsd)}{" "}
+                      {ugRegion.currency} per {priceUnitLabel(draft)}
+                    </p>
+                  );
+                })()
+              : null}
           </fieldset>
 
           <fieldset className="border-t border-line pt-6">
@@ -881,10 +1094,17 @@ export function AdminProducts() {
               </div>
             </div>
 
-            <div className="border-t border-line pt-5">
-              <p className="text-base font-semibold text-ink">Pack sizes (advanced)</p>
-              <p className="mt-1 text-sm text-hush">
-                Add a label, extra price in US dollars, and weight in kilograms for each pack.
+            <details
+              className="rounded-md border border-line bg-white p-3"
+              open={draft.variants.length > 0}
+            >
+              <summary className="cursor-pointer text-base font-semibold text-ink">
+                Pack sizes (advanced)
+              </summary>
+              <p className="mt-2 text-sm leading-6 text-hush">
+                Use this only if you sell the same product in different pack
+                sizes, for example a 10 kg bag and a 50 kg bag. Grain sold by
+                the kilogram does not need it.
               </p>
               <div className="mt-3">
                 <Button onClick={addVariant} type="button" variant="secondary">
@@ -893,84 +1113,185 @@ export function AdminProducts() {
               </div>
               {draft.variants.length ? (
                 <div className="mt-3 space-y-3">
-                  {draft.variants.map((variant, index) => (
-                    <div
-                      className="grid gap-3 rounded-md border border-line bg-mist p-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr_auto]"
-                      key={`variant-${index}`}
-                    >
-                      <div className="space-y-1">
-                        <label
-                          className="block text-sm font-medium text-hush"
-                          htmlFor={`variant-label-${index}`}
-                        >
-                          Pack label
-                        </label>
-                        <Input
-                          className="h-12 text-base"
-                          id={`variant-label-${index}`}
-                          maxLength={80}
-                          onChange={(event) => updateVariant(index, "label", event.target.value)}
-                          placeholder="25KG BAG"
-                          value={variant.label}
-                        />
+                  {draft.variants.map((variant, index) => {
+                    const isDefault = index === draft.defaultVariantIndex;
+                    // The price shown for an untouched row is derived from the
+                    // CURRENT main price plus the stored difference, so it
+                    // stays truthful when the main price is edited.
+                    const displayPackPrice = variant.priceEdited
+                      ? variant.packPrice
+                      : ugRegion
+                        ? String(
+                            packPriceLocalFromPriceDelta({
+                              priceDelta: variant.priceDelta,
+                              mainUnitPriceUsd,
+                              rateToUsd: ugRegion.rateToUsd,
+                            })
+                          )
+                        : "";
+                    const packWeight = Number(variant.weightKg.trim());
+                    const packPriceNumber = Number(
+                      displayPackPrice.replace(/,/g, "").trim()
+                    );
+                    const perKg =
+                      packPriceNumber > 0 && packWeight > 0 && ugRegion
+                        ? roundLocalAmount(
+                            packPriceNumber / packWeight,
+                            ugRegion.rateToUsd
+                          )
+                        : null;
+                    const muchDifferent =
+                      perKg !== null &&
+                      mainPerKgLocal !== null &&
+                      mainPerKgLocal > 0 &&
+                      Math.abs(perKg - mainPerKgLocal) / mainPerKgLocal > 0.3;
+                    return (
+                      <div
+                        className="rounded-md border border-line bg-mist p-3"
+                        key={`variant-${index}`}
+                      >
+                        <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr_auto]">
+                          <div className="space-y-1">
+                            <label
+                              className="block text-sm font-medium text-hush"
+                              htmlFor={`variant-label-${index}`}
+                            >
+                              Pack name
+                            </label>
+                            <Input
+                              className="h-12 text-base"
+                              id={`variant-label-${index}`}
+                              maxLength={80}
+                              onChange={(event) =>
+                                updateVariant(index, "label", event.target.value)
+                              }
+                              placeholder="50 KG BAG"
+                              value={variant.label}
+                            />
+                            {packErrors[`${index}:label`] ? (
+                              <p className="text-sm text-destructive" role="alert">
+                                {packErrors[`${index}:label`]}
+                              </p>
+                            ) : null}
+                          </div>
+                          <div className="space-y-1">
+                            {isDefault ? (
+                              <span className="block text-sm font-medium text-hush">
+                                Price of this pack
+                              </span>
+                            ) : (
+                              <label
+                                className="block text-sm font-medium text-hush"
+                                htmlFor={`variant-price-${index}`}
+                              >
+                                Price of this pack
+                              </label>
+                            )}
+                            {isDefault ? (
+                              <p className="min-h-12 py-3 text-sm font-medium text-ink">
+                                {variant.priceDelta === 0
+                                  ? "Same as the main price"
+                                  : ugRegion
+                                    ? `${formatLocalAmount(
+                                        packPriceLocalFromPriceDelta({
+                                          priceDelta: variant.priceDelta,
+                                          mainUnitPriceUsd,
+                                          rateToUsd: ugRegion.rateToUsd,
+                                        }),
+                                        ugRegion
+                                      )} (this pack keeps its own stored price)`
+                                    : "This pack keeps its own stored price"}
+                              </p>
+                            ) : (
+                              <>
+                                <div className="flex items-center gap-1">
+                                  <span className="shrink-0 text-sm font-medium text-hush">
+                                    {ugRegion?.currency ?? "UGX"}
+                                  </span>
+                                  <Input
+                                    className="h-12 text-base"
+                                    disabled={!ugRegion}
+                                    id={`variant-price-${index}`}
+                                    inputMode="decimal"
+                                    onChange={(event) =>
+                                      updateVariant(
+                                        index,
+                                        "packPrice",
+                                        event.target.value
+                                      )
+                                    }
+                                    value={displayPackPrice}
+                                  />
+                                </div>
+                                {packErrors[`${index}:price`] ? (
+                                  <p className="text-sm text-destructive" role="alert">
+                                    {packErrors[`${index}:price`]}
+                                  </p>
+                                ) : null}
+                              </>
+                            )}
+                          </div>
+                          <div className="space-y-1">
+                            <label
+                              className="block text-sm font-medium text-hush"
+                              htmlFor={`variant-weight-${index}`}
+                            >
+                              Weight (kg)
+                            </label>
+                            <Input
+                              className="h-12 text-base"
+                              id={`variant-weight-${index}`}
+                              inputMode="decimal"
+                              min="0"
+                              onChange={(event) =>
+                                updateVariant(index, "weightKg", event.target.value)
+                              }
+                              step="0.01"
+                              value={variant.weightKg}
+                            />
+                            {packErrors[`${index}:weight`] ? (
+                              <p className="text-sm text-destructive" role="alert">
+                                {packErrors[`${index}:weight`]}
+                              </p>
+                            ) : null}
+                          </div>
+                          <div className="flex items-end">
+                            <Button
+                              aria-label={`Remove pack size ${index + 1}`}
+                              className="w-full sm:w-auto"
+                              onClick={() => removeVariant(index)}
+                              type="button"
+                              variant="outline"
+                            >
+                              Remove
+                            </Button>
+                          </div>
+                        </div>
+                        {!isDefault && perKg !== null && ugRegion ? (
+                          <div className="mt-2 space-y-1">
+                            <p className="text-sm text-hush">
+                              That is{" "}
+                              {formatLocalNumber(perKg, ugRegion.rateToUsd)}{" "}
+                              {ugRegion.currency} per kg.
+                            </p>
+                            {muchDifferent ? (
+                              <p className="text-sm text-amber-800">
+                                This pack costs a lot more per kg than the main
+                                pack. Check the price.
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
-                      <div className="space-y-1">
-                        <label
-                          className="block text-sm font-medium text-hush"
-                          htmlFor={`variant-price-${index}`}
-                        >
-                          Price difference (USD)
-                        </label>
-                        <Input
-                          className="h-12 text-base"
-                          id={`variant-price-${index}`}
-                          onChange={(event) =>
-                            updateVariant(index, "priceDelta", event.target.value)
-                          }
-                          step="0.01"
-                          type="number"
-                          value={variant.priceDelta}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label
-                          className="block text-sm font-medium text-hush"
-                          htmlFor={`variant-weight-${index}`}
-                        >
-                          Weight (kg)
-                        </label>
-                        <Input
-                          className="h-12 text-base"
-                          id={`variant-weight-${index}`}
-                          min="0"
-                          onChange={(event) =>
-                            updateVariant(index, "weightKg", event.target.value)
-                          }
-                          step="0.01"
-                          type="number"
-                          value={variant.weightKg}
-                        />
-                      </div>
-                      <div className="flex items-end">
-                        <Button
-                          aria-label={`Remove pack size ${index + 1}`}
-                          className="w-full sm:w-auto"
-                          onClick={() => removeVariant(index)}
-                          type="button"
-                          variant="outline"
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="mt-3 rounded-md border border-dashed border-line px-4 py-3 text-sm text-hush">
                   No pack sizes. The product will use its default pack and price.
                 </p>
               )}
-            </div>
+            </details>
           </fieldset>
 
           <div className="sticky bottom-0 -mx-5 border-t border-line bg-white px-5 py-3 sm:static sm:mx-0 sm:px-0">

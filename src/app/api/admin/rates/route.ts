@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { ratePatchDecision } from "@/lib/admin-pricing";
 import { db } from "@/lib/db";
 import { parseProductVariants } from "@/lib/variants";
 import { isSameOriginRequest } from "@/lib/request-origin";
@@ -12,6 +13,9 @@ const ratePatchSchema = z
     region: z.string().trim().min(1).max(8),
     rateToUsd: z.number().finite().positive().max(100_000_000).optional(),
     autoRefresh: z.boolean().optional(),
+    /** Sent only after the owner ticks "Yes, this rate is correct" on a
+     *  change the page has already flagged as large. */
+    confirmLargeChange: z.boolean().optional(),
   })
   .strict()
   .refine(
@@ -105,13 +109,36 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const { region, rateToUsd, autoRefresh } = parsed.data;
+    const { region, rateToUsd, autoRefresh, confirmLargeChange } = parsed.data;
     const existing = await db.regionConfig.findUnique({ where: { region } });
     if (!existing) {
       return NextResponse.json(
         { success: false, error: "That region does not exist." },
         { status: 404 }
       );
+    }
+
+    if (rateToUsd !== undefined) {
+      // A typo in the rate rewrites every shilling price at once, so a change
+      // of more than 50 percent is refused unless the owner has explicitly
+      // confirmed it. The rule itself lives in ratePatchDecision (tested).
+      const decision = ratePatchDecision({
+        currentRate: existing.rateToUsd,
+        nextRate: rateToUsd,
+        confirmLargeChange,
+      });
+      if (!decision.allowed) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: "RATE_CHANGE_TOO_LARGE",
+            error:
+              "That rate is more than 50 percent different from the current one. Check the number.",
+            changePercent: decision.changePercent,
+          },
+          { status: 409 }
+        );
+      }
     }
 
     const updated = await db.regionConfig.update({
