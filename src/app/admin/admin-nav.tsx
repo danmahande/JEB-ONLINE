@@ -68,7 +68,6 @@ export function AdminNav() {
             onClick={() => void signOut({ callbackUrl: "/admin/login" })}
             type="button"
             variant="outline"
-            size="sm"
           >
             Sign out
           </Button>

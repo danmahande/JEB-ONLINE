@@ -293,6 +293,7 @@ export function QuickAddForm({
           action: publish ? (
             <ToastAction
               altText="View on shop"
+              className="min-h-11"
               onClick={() =>
                 window.open(`/p/${encodeURIComponent(slug)}`, "_blank", "noopener")
               }
