@@ -29,7 +29,7 @@ export default function CartBar({
   }).format(weightKg);
 
   return (
-    <aside className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white px-3 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.12)] sm:px-5 sm:pt-3">
+    <aside className="fixed inset-x-3 bottom-3 z-40 rounded-2xl bg-white px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] shadow-[0_12px_32px_-8px_rgba(27,42,74,0.35)] sm:inset-x-5 sm:pt-3">
       <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_130px] items-center gap-3">
         <div className="min-w-0">
           <div className="flex items-baseline gap-3">

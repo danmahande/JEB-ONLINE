@@ -427,14 +427,26 @@ footer :focus-visible {
 
 /* --- Interactive-system feedback loops ------------------------------------ */
 
-/* Cart badge pop — remount via key={count} replays it on every change */
+/* Cart badge pop — remount via key={count} replays it on every change;
+   a quick 200 ms scale pulse, off under reduced motion (below) */
 @keyframes ms-badge-pop {
   0% { transform: scale(1); }
   40% { transform: scale(1.4); }
   100% { transform: scale(1); }
 }
 .ms-badge-pop {
-  animation: ms-badge-pop 0.45s cubic-bezier(0.2, 0.6, 0.2, 1);
+  animation: ms-badge-pop 0.2s cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+
+/* Scroll shadow — the storefront header and the sticky filter row
+   traded their hairline border for depth that appears only once the
+   page has moved. A passive scroll listener sets data-scrolled="true"
+   (src/hooks/use-scrolled.ts); 150 ms in, none under reduced motion. */
+.ms-scroll-shadow {
+  transition: box-shadow 150ms ease;
+}
+.ms-scroll-shadow[data-scrolled="true"] {
+  box-shadow: 0 6px 16px -10px rgba(27, 42, 74, 0.35);
 }
 
 /* Cart beacon — while the keycap holds goods it announces itself (the
@@ -565,6 +577,9 @@ footer :focus-visible {
 
 /* Respect users who opt out of motion */
 @media (prefers-reduced-motion: reduce) {
+  .ms-scroll-shadow {
+    transition: none;
+  }
   .ms-tile-in,
   .ms-badge-pop,
   .ms-kenburns,
@@ -627,10 +642,10 @@ footer :focus-visible {
 
 /* Softened corners — low specificity so explicit rounded-* classes can override */
 .ms-root :where(button, input, textarea, select) {
-  border-radius: 6px;
+  border-radius: 12px;
 }
 .ms-root :where(.ms-field) {
-  border-radius: 6px;
+  border-radius: 12px;
 }
 
 /* Square inputs */

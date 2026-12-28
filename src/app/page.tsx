@@ -26,7 +26,7 @@ import {
   categoryToParam,
   type CatalogCategory,
 } from "@/lib/catalog-category";
-import type { PlacedOrder, Product } from "@/lib/types";
+import type { PlacedOrder } from "@/lib/types";
 
 type View = "shop" | "checkout" | "confirmation" | "track";
 
@@ -156,71 +156,10 @@ function useCategoryParam() {
   return [category, updateCategory] as const;
 }
 
-/* The category strip — the full-width band directly under the header that
-   replaced the grid's old pill control. Phones: three equal tabs that
-   scroll with the page (the sticky header and the bottom cart bar already
-   own too much of a small screen). From md: left-aligned tabs, sticky
-   below the header while the shop view scrolls. Same horizontal rhythm
-   and ARIA roles the old control had; counts come from the loaded
-   products. */
-const CATEGORY_TABS: { key: CatalogCategory; label: string }[] = [
-  { key: "ALL", label: "All products" },
-  { key: "GRAINS", label: "Grains" },
-  { key: "HARDWARE", label: "Hardware" },
-];
-
-function CategoryStrip({
-  products,
-  category,
-  onChange,
-}: {
-  products: Product[];
-  category: CatalogCategory;
-  onChange: (category: CatalogCategory) => void;
-}) {
-  const counts: Record<CatalogCategory, number> = {
-    ALL: products.length,
-    GRAINS: products.filter((p) => p.category === "GRAINS").length,
-    HARDWARE: products.filter((p) => p.category === "HARDWARE").length,
-  };
-  // No counts until the feed lands — "Grains (0)" would be a lie.
-  const showCounts = products.length > 0;
-  return (
-    <div className="z-10 border-b border-line bg-mist md:sticky md:top-[var(--header-height)]">
-      <div className="px-2 sm:px-3">
-        <div
-          className="grid grid-cols-3 md:flex"
-          role="tablist"
-          aria-label="Category filter"
-        >
-          {CATEGORY_TABS.map((tab) => {
-            const active = category === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onChange(tab.key)}
-                className={
-                  "flex min-h-12 items-center justify-center border-b-[3px] text-base font-medium md:justify-start md:px-6 " +
-                  (active
-                    ? "border-brand text-ink"
-                    : "border-transparent text-slate-700 hover:bg-white")
-                }
-              >
-                {tab.label}
-                {showCounts && (
-                  <span className="ml-1.5 text-hush">({counts[tab.key]})</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
+/* The category navigation lives in ProductGrid now — one row of pills
+   with the sort control, on the page background (sticky under the
+   header from md). This page still owns the category value (?cat=)
+   and passes it down, exactly as before. */
 
 export default function Storefront() {
   const { products, regions, loading, error, retry } = useCatalog();
@@ -470,13 +409,6 @@ export default function Storefront() {
           <div key={view} className="ms-view-in flex-1 flex flex-col">
             {view === "shop" && (
               <>
-                {/* the category strip — directly under the header, above
-                    the hero; the grid and this strip read the same value */}
-                <CategoryStrip
-                  products={products}
-                  category={category}
-                  onChange={setCategory}
-                />
                 <Hero
                   onShop={() => {
                     const catalogElement = document.getElementById("catalog");
@@ -501,7 +433,7 @@ export default function Storefront() {
                   buyers, in the tiles' flat design language (white cards,
                   1px line border, 12px radius, sentence case, no hardware
                   styling). The wrapper uses the product grid's own
-                  horizontal padding (px-2 sm:px-3) so left edges line up
+                  horizontal padding (px-3) so left edges line up
                   with the tiles. The EAC customs fact-check that used to
                   live in the plaque copy moved to
                   docs/eac-customs-facts.md. */}
@@ -510,7 +442,7 @@ export default function Storefront() {
                   className="border-t border-line bg-white py-12 md:py-16"
                   aria-label="How buying works"
                 >
-                  <div className="px-2 sm:px-3">
+                  <div className="px-3">
                     <Reveal>
                       <h2 className="text-2xl font-semibold text-ink md:text-[28px]">
                         How buying works

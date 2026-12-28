@@ -9,6 +9,7 @@ import { clsx } from "clsx";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useScrolled } from "@/hooks/use-scrolled";
 import { countryDisplayName, regionDisplayName } from "@/lib/region-display";
 import type { CatalogCategory } from "@/lib/catalog-category";
 import type { RegionConfig } from "@/lib/types";
@@ -199,6 +200,10 @@ export default function Header({
     (pathname === "/" || pathname.startsWith("/p")) && !trackActive;
 
   const headerRef = useRef<HTMLElement>(null);
+  /* Depth instead of a hairline: the shadow appears only once the page
+     has moved (data-scrolled + .ms-scroll-shadow in globals.css, no
+     transition under reduced motion). */
+  const scrolled = useScrolled();
 
   useEffect(() => {
     const header = headerRef.current;
@@ -215,15 +220,18 @@ export default function Header({
   }, []);
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-20 border-b border-line bg-white">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="flex items-center justify-between gap-4 py-3">
+    <header ref={headerRef} data-scrolled={scrolled ? "true" : undefined} className="ms-scroll-shadow sticky top-0 z-20 bg-white">
+      <div className="container mx-auto px-3 md:px-6">
+        <div className="flex items-center justify-between gap-1 py-2">
 {/* Brand */}
-           <div className="flex items-center gap-6">
+           <div className="flex items-center gap-1 md:gap-6">
              {/* Wordmark — 20px bold ink with the same green square the
-                 footer wordmark carries, so the two ends of the page match. */}
+                 footer wordmark carries, so the two ends of the page match.
+                 nowrap + 18px below md: at 360 px the row cannot afford the
+                 two-line wrap the old 20px wordmark took (the sticky row
+                 was 72-80 px, not the 60 px the phone budget needs). */}
              <Link href="/" className="flex items-center">
-               <span className="text-xl font-bold text-ink">Jeb Online</span>
+               <span className="text-lg font-bold whitespace-nowrap text-ink md:text-xl">Jeb Online</span>
                <span
                  className="ml-2 inline-block h-2.5 w-2.5 bg-brand align-middle"
                  aria-hidden="true"
@@ -326,7 +334,7 @@ export default function Header({
           {/* Right section — Amazon order: ACCOUNT (greeting + menu) comes
               before the CART, which keeps the extreme right; the extra ml-8
               opens the space between the two (owner-directed, Round 24) */}
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-1 md:gap-4">
             {/* Region selector — the same Radix DropdownMenu family as the
                 account menu (keyboard + touch + screen reader for free). The
                 trigger is a 44px two-line control — a 12px caption ("Deliver
@@ -346,7 +354,7 @@ export default function Header({
                   aria-label={`Delivery country: ${currentName}`}
                   title={regionControlLocked ? "Country is locked during checkout. Go back to products to change it." : undefined}
                   aria-disabled={regionControlLocked || undefined}
-                  className="group flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 -mx-2 text-left hover:bg-line disabled:cursor-not-allowed disabled:opacity-100"
+                  className="group flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-2 -mx-2 text-left hover:bg-line disabled:cursor-not-allowed disabled:opacity-100"
                 >
                   <svg
                     width="16"
@@ -357,18 +365,18 @@ export default function Header({
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="shrink-0 text-ink"
+                    className="hidden shrink-0 text-ink sm:block"
                     aria-hidden="true"
                   >
                     <circle cx="12" cy="12" r="10" />
                     <path d="M2 12h20" />
                     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
                   </svg>
-                  <span className="leading-tight">
+                  <span className="block leading-tight min-w-0">
                     <span className="block text-xs text-hush">
                       {regionControlLocked ? "Locked during checkout" : "Deliver to"}
                     </span>
-                    <span className="block text-sm font-semibold text-ink">
+                    <span className="block truncate text-sm font-semibold text-ink">
                       {currentName || "—"}
                     </span>
                   </span>
@@ -532,9 +540,10 @@ export default function Header({
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
               </svg>
 
-              {/* Cart badge — line count (see cartLines above) */}
+              {/* Cart badge — line count (see cartLines above); keyed by
+                  the count so the 200 ms scale pulse replays on every change */}
               {cartLines.length > 0 && (
-                <span className="ms-badge-pop absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
+                <span key={cartLines.length} className="ms-badge-pop absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
                   {cartLines.length}
                 </span>
               )}
@@ -549,8 +558,12 @@ export default function Header({
           </div>
         </div>
 
-        {/* mobile: the same persistent search as its own full-width row */}
-        <div className="pb-3 md:hidden">
+        {/* sm to md: the same persistent search as its own full-width row.
+            Hidden on phones — the 44 px field plus its padding cost 56 px
+            the first screen cannot afford (the owner's phone budget puts
+            the first tile row within 230 px); search lives in the header
+            row from md up and as this row from sm up. */}
+        <div className="hidden pb-3 sm:block md:hidden">
           <SearchField
             query={query}
             onQuery={onQuery}

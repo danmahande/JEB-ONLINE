@@ -20,7 +20,7 @@ export default function AnnouncementBar({
   onHowItWorks: () => void;
 }) {
   return (
-    <div className="ms-announce bg-ink text-white">
+    <div className="ms-announce hidden bg-ink text-white sm:block">
       <div className="mx-auto flex min-h-[40px] items-center justify-center px-4 py-2 text-center">
         {/* Under 640 px the short sentence — the named rails and the link
             would wrap the bar to three lines on a small phone. */}
