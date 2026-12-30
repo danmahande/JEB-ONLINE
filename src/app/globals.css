@@ -205,10 +205,11 @@ body {
 }
 
 /* Footer keyboard focus — white on ink. The site-wide outline above is
-   var(--ring) green, which is ~2.8:1 against the footer's navy and reads
+   var(--ring) green, which is ~2.8:1 against the footer's forest and reads
    as invisible, so every focusable element inside <footer> focuses in
    white instead (2px ring, 2px offset — same geometry, visible color). */
-footer :focus-visible {
+footer :focus-visible,
+.ms-help-pill:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
@@ -468,9 +469,6 @@ footer :focus-visible {
   }
   html {
     scroll-behavior: auto;
-  }
-  .ms-fresh-dot {
-    animation: none;
   }
   .ms-fly-dot {
     display: none;
