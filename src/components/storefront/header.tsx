@@ -75,7 +75,7 @@ function SearchField({
         onKeyDown={(e) => {
           if (e.key === "Escape") inputRef.current?.blur();
         }}
-        placeholder="SEARCH CATALOG…"
+        placeholder="Search maize, beans, sorghum..."
         className="ms-hsearch-input"
         aria-label="Search products"
       />
@@ -113,6 +113,11 @@ export default function Header({
   onSelectCategory?: (category: CatalogCategory) => void;
 }) {
   const pathname = usePathname();
+  /* Phone search: the compact header carries a search icon (menu, mark,
+     search, cart); tapping it opens the full-width search row under the
+     bar and focuses the field. Closed by default so the first screen
+     keeps its budget (first tile row within 230 px at 360×640). */
+  const [phoneSearchOpen, setPhoneSearchOpen] = useState(false);
   /* The badge counts LINES, not quantity: a grain line's qty IS kilograms
      ("50" next to one sack of rice reads as 50 items), so the honest count
      of “what is in the cart” is the number of distinct lines. */
@@ -176,9 +181,9 @@ export default function Header({
   }, []);
 
   const greeting = (() => {
-    if (!customer) return "HELLO, SIGN IN";
+    if (!customer) return "Hello, sign in";
     const first = (customer.name ?? "").trim().split(/\s+/)[0];
-    return first ? `HELLO, ${first.toUpperCase()}` : "HELLO";
+    return first ? `Hello, ${first}` : "Hello";
   })();
 
   const handleSearchSubmit = () => {
@@ -221,9 +226,9 @@ export default function Header({
   }, []);
 
   return (
-    <header ref={headerRef} data-scrolled={scrolled ? "true" : undefined} className="ms-scroll-shadow sticky top-0 z-20 bg-white">
+    <header ref={headerRef} data-scrolled={scrolled ? "true" : undefined} className="ms-scroll-shadow sticky top-0 z-20 bg-mist">
       <div className="container mx-auto px-3 md:px-6">
-        <div className="flex items-center justify-between gap-1 py-2">
+        <div className="flex items-center justify-between gap-1 py-1.5 md:py-3">
 {/* Brand — the two-leaf BrandMark (wordmark + tagline from md) */}
            <div className="flex items-center gap-1 md:gap-6">
              <Link href="/" aria-label="Jeb Online home" className="flex items-center">
@@ -256,7 +261,7 @@ export default function Header({
                      </svg>
                    </button>
                  </DropdownMenuTrigger>
-                 <DropdownMenuContent className="w-[200px] p-2">
+                 <DropdownMenuContent className="w-[240px] p-2">
                    {/* sentence case, 16px, 48px rows — first-time buyers on
                        phones; Grains / Hardware ride the category setter */}
                    <button
@@ -293,20 +298,48 @@ export default function Header({
                    >
                      Account
                    </Link>
+                   {/* The region pill is md-up only (the phone header row is
+                       menu, mark, search, cart), so the delivery country
+                       lives HERE below md — same setter, same toast, same
+                       checkout lock as the desktop pill. */}
+                   <div className="mt-1 border-t border-line pt-2">
+                     <p className="px-2 pb-1 text-[13px] font-semibold text-hush">
+                       {regionControlLocked ? "Country locked during checkout" : "Deliver to"}
+                     </p>
+                     {regions.map((r) => {
+                       const isCurrent = r.region === (displayRegion?.region ?? "");
+                       return (
+                         <button
+                           key={r.region}
+                           onClick={() => handleRegionChange(r.region)}
+                           disabled={regionControlLocked}
+                           aria-checked={isCurrent}
+                           role="menuitemradio"
+                           className={
+                             "flex min-h-11 w-full items-center justify-between rounded px-2 text-left text-[15px] disabled:cursor-not-allowed disabled:opacity-60 " +
+                             (isCurrent ? "bg-paper font-semibold text-ink" : "text-ink hover:bg-line")
+                           }
+                         >
+                           {countryDisplayName(r.countryName)}
+                           <span className="text-[13px] tabular-nums text-hush">{r.currency}</span>
+                         </button>
+                       );
+                     })}
+                   </div>
                  </DropdownMenuContent>
                </DropdownMenu>
              </div>
 
              {/* Navigation — sentence case, 15px, medium; the current
                  page's link is brand green with an underline */}
-             <nav className="hidden md:flex items-center gap-6">
+             <nav className="hidden xl:flex items-center gap-6">
                <button
                  onClick={() => onNavigate("shop")}
                  className={clsx(
                    "text-[15px] font-medium hover:underline underline-offset-4",
                    /* one color class at a time — stacking text-slate-700 on
                       text-brand lets the stylesheet order pick the winner */
-                   shopActive ? "text-brand underline" : "text-slate-700"
+                   shopActive ? "text-brand underline" : "text-hush"
                  )}
                >
                  Shop
@@ -315,7 +348,7 @@ export default function Header({
                  onClick={() => onNavigate("track")}
                  className={clsx(
                    "text-[15px] font-medium hover:underline underline-offset-4",
-                   trackActive ? "text-brand underline" : "text-slate-700"
+                   trackActive ? "text-brand underline" : "text-hush"
                  )}
                >
                  Track order
@@ -327,6 +360,40 @@ export default function Header({
               before the CART, which keeps the extreme right; the extra ml-8
               opens the space between the two (owner-directed, Round 24) */}
           <div className="flex min-w-0 items-center gap-1 md:gap-4">
+            {/* Phone search toggle — the compact row is menu, mark, search,
+                cart; the field itself opens as a full-width row under the
+                bar (see phoneSearchOpen below). */}
+            <button
+              type="button"
+              onClick={() => setPhoneSearchOpen((open) => !open)}
+              aria-expanded={phoneSearchOpen}
+              aria-label="Search products"
+              className="flex size-11 items-center justify-center rounded-md text-ink hover:bg-line md:hidden"
+            >
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.6-3.6" />
+              </svg>
+            </button>
+
+            {/* Search — the wide white pill with the forest key (md+);
+                the placeholder names what the shop actually sells. */}
+            <SearchField
+              query={query}
+              onQuery={onQuery}
+              onSubmit={handleSearchSubmit}
+              className="hidden md:flex w-[clamp(180px,26vw,560px)]"
+            />
+
             {/* Region selector — the same Radix DropdownMenu family as the
                 account menu (keyboard + touch + screen reader for free). The
                 trigger is a 44px two-line control — a 12px caption ("Deliver
@@ -346,7 +413,7 @@ export default function Header({
                   aria-label={`Delivery country: ${currentName}`}
                   title={regionControlLocked ? "Country is locked during checkout. Go back to products to change it." : undefined}
                   aria-disabled={regionControlLocked || undefined}
-                  className="group flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-2 -mx-2 text-left hover:bg-line disabled:cursor-not-allowed disabled:opacity-100"
+                  className="group hidden min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-[#8C8467] bg-white px-3 text-left transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-100 md:flex"
                 >
                   <svg
                     width="16"
@@ -357,12 +424,11 @@ export default function Header({
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="hidden shrink-0 text-ink sm:block"
+                    className="hidden shrink-0 text-brand sm:block"
                     aria-hidden="true"
                   >
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M2 12h20" />
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                    <circle cx="12" cy="10" r="3" />
                   </svg>
                   <span className="block leading-tight min-w-0">
                     <span className="block text-xs text-hush">
@@ -403,7 +469,7 @@ export default function Header({
               >
                 <DropdownMenuLabel className="px-3 pb-2 pt-2 text-hush">
                   <span className="block text-xs font-medium normal-case tracking-normal">Deliver to</span>
-                  <span className="mt-1 block text-[13px] font-normal leading-5 normal-case tracking-normal text-slate-600">
+                  <span className="mt-1 block text-[13px] font-normal leading-5 normal-case tracking-normal text-hush">
                     Prices and delivery change with the country.
                   </span>
                 </DropdownMenuLabel>
@@ -416,23 +482,15 @@ export default function Header({
                     <DropdownMenuRadioItem
                       key={r.region}
                       value={r.region}
-                      className="relative flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border-0 px-3 py-0 pl-10 pr-3 text-[15px] font-medium text-ink outline-none transition-colors duration-120 before:absolute before:left-0 before:top-1/2 before:h-6 before:w-[3px] before:-translate-y-1/2 before:origin-center before:scale-y-0 before:rounded-r before:bg-brand before:transition-transform before:duration-120 data-[highlighted]:bg-[#F0F7F2] data-[highlighted]:before:scale-y-100 data-[highlighted]:[&:active]:bg-[#DDEFE3] data-[state=checked]:font-semibold"
+                      className="relative flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border-0 px-3 py-0 pl-10 pr-3 text-[15px] font-medium text-ink outline-none transition-colors duration-120 before:absolute before:left-0 before:top-1/2 before:h-6 before:w-[3px] before:-translate-y-1/2 before:origin-center before:scale-y-0 before:rounded-r before:bg-brand before:transition-transform before:duration-120 data-[highlighted]:bg-paper data-[highlighted]:before:scale-y-100 data-[highlighted]:[&:active]:bg-paper-deep data-[state=checked]:font-semibold"
                     >
                       <span className="min-w-0 flex-1 truncate text-[15px]">{countryDisplayName(r.countryName)}</span>
-                      <span className="shrink-0 tabular-nums text-[13px] text-slate-600">{r.currency}</span>
+                      <span className="shrink-0 tabular-nums text-[13px] text-hush">{r.currency}</span>
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-
-            {/* Search — persistent white channel, inline in the bar (md+) */}
-            <SearchField
-              query={query}
-              onQuery={onQuery}
-              onSubmit={handleSearchSubmit}
-              className="hidden md:flex w-[clamp(200px,20vw,320px)]"
-            />
 
             {/* Account — Amazon-pattern entry: small greeting over the label,
                 menu carries what is relevant to the session state. Round 25:
@@ -450,7 +508,7 @@ export default function Header({
                 >
                   <span>
                     <span className="ms-label block text-caption opacity-70">{greeting}</span>
-                    <span className="ms-label block">ACCOUNT</span>
+                    <span className="ms-label block text-ink">Account</span>
                   </span>
                   <svg
                     width="14"
@@ -475,20 +533,20 @@ export default function Header({
                       href="/account/orders"
                       className="block w-full ms-label p-2 rounded hover:bg-line"
                     >
-                      YOUR ORDERS
+                      Your orders
                     </Link>
                     <Link
                       href="/account"
                       className="block w-full ms-label p-2 rounded hover:bg-line"
                     >
-                      YOUR ACCOUNT
+                      Your account
                     </Link>
                     <button
                       type="button"
                       onClick={() => void signOut({ callbackUrl: "/" })}
                       className="block w-full text-left ms-label p-2 rounded hover:bg-line"
                     >
-                      SIGN OUT
+                      Sign out
                     </button>
                   </>
                 ) : (
@@ -497,13 +555,13 @@ export default function Header({
                       href="/account/login"
                       className="block w-full ms-label p-2 rounded hover:bg-line"
                     >
-                      SIGN IN
+                      Sign in
                     </Link>
                     <Link
                       href="/account/signup"
                       className="block w-full ms-label p-2 rounded hover:bg-line"
                     >
-                      CREATE ACCOUNT
+                      Create account
                     </Link>
                   </>
                 )}
@@ -535,7 +593,7 @@ export default function Header({
               {/* Cart badge — line count (see cartLines above); keyed by
                   the count so the 200 ms scale pulse replays on every change */}
               {cartLines.length > 0 && (
-                <span key={cartLines.length} className="ms-badge-pop absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
+                <span key={cartLines.length} className="ms-badge-pop absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-marigold text-xs font-bold text-ink">
                   {cartLines.length}
                 </span>
               )}
@@ -545,24 +603,26 @@ export default function Header({
                 <span className="ms-cart-live absolute -top-1 -right-1 w-7 h-7 rounded-full opacity-0" />
               )}
 
-              <span className="ms-label hidden md:inline">CART</span>
+              <span className="ms-label hidden text-ink md:inline">Cart</span>
             </button>
           </div>
         </div>
 
-        {/* sm to md: the same persistent search as its own full-width row.
-            Hidden on phones — the 44 px field plus its padding cost 56 px
-            the first screen cannot afford (the owner's phone budget puts
-            the first tile row within 230 px); search lives in the header
-            row from md up and as this row from sm up. */}
-        <div className="hidden pb-3 sm:block md:hidden">
-          <SearchField
-            query={query}
-            onQuery={onQuery}
-            onSubmit={handleSearchSubmit}
-            className="flex w-full"
-          />
-        </div>
+        {/* Phones and below md: the search opens from the header's search
+            icon as its own full-width row under the bar. Closed by
+            default — the first screen cannot afford a standing 56 px row
+            (the owner's phone budget puts the first tile row within
+            230 px at 360×640). Escape closes it. */}
+        {phoneSearchOpen && (
+          <div className="pb-3 md:hidden">
+            <SearchField
+              query={query}
+              onQuery={onQuery}
+              onSubmit={handleSearchSubmit}
+              className="flex w-full"
+            />
+          </div>
+        )}
       </div>
     </header>
   );

@@ -84,7 +84,7 @@ export default function TileQuantity({
           placeholder={unit === "kg" ? "kg" : "Qty"}
           value={text}
           onChange={(event) => setText(sanitizeQuantityInput(event.target.value))}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-[#CBD5E1] bg-white text-center text-base font-semibold tabular-nums text-ink"
+          className="h-11 min-w-0 flex-1 rounded-xl border border-[#8C8467] bg-white text-center text-base font-semibold tabular-nums text-ink"
         />
         {/* the calm "✓ Added" state stays in the tab order with
             aria-disabled — a natively disabled button would drop the
@@ -98,18 +98,39 @@ export default function TileQuantity({
           className={
             "h-11 w-[76px] max-[340px]:w-[68px] shrink-0 rounded-xl text-[15px] font-semibold transition-colors duration-150 motion-reduce:transition-none " +
             (state.label === "Added"
-              ? "bg-green-50 text-green-800 ring-1 ring-inset ring-green-600"
-              : "bg-green-700 text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600")
+              ? "bg-paper text-brand ring-1 ring-inset ring-brand"
+              : "bg-brand text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-paper-deep disabled:text-hush")
           }
         >
-          {state.label === "Added" ? "✓ Added" : state.label}
+          {state.label === "Add" ? (
+            <span className="flex items-center justify-center gap-1.5">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
+              Add
+            </span>
+          ) : (
+            <span>{state.label === "Added" ? "✓ Added" : state.label}</span>
+          )}
         </button>
       </div>
       {state.message && (
-        <p className="text-[13px] leading-4 text-amber-800">{state.message}</p>
+        <p className="text-[13px] leading-4 text-marigold-text">{state.message}</p>
       )}
       {cartQty > 0 && (
-        <p className="text-[13px] leading-5 text-slate-700">
+        <p className="text-[13px] leading-5 text-hush">
           {cartQty} {pluralizeUnit(unit, cartQty)} · {lineTotalText}
         </p>
       )}

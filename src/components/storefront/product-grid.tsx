@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowUpDown } from "lucide-react";
 import type { Product, RegionConfig } from "@/lib/types";
@@ -27,30 +28,76 @@ import {
 } from "@/lib/variants";
 import TileQuantity from "@/components/storefront/tile-quantity";
 
+/* Stock pill — the owner switch. Set to false to hide the In stock /
+   Low stock pill on every tile (e.g. before a stock-taking).
+   "Low stock" reads the product's OWN minStock level (stocking units:
+   bags for grain, pieces for hardware); LOW_STOCK_UNITS is only the
+   fallback for products whose minStock is missing or zero. */
+const SHOW_STOCK_PILL = true;
+const LOW_STOCK_UNITS = 10;
+
+/* Category pill icons — the catalog's two racks plus the all-products
+   grid. 16px, currentColor, decorative (the label carries the name). */
+function CategoryIcon({ kind }: { kind: "all" | "grains" | "hardware" }) {
+  if (kind === "grains") {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+        <path d="M2 22 16 8" />
+        <path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z" />
+        <path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z" />
+        <path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z" />
+        <path d="M19 2v2" />
+      </svg>
+    );
+  }
+  if (kind === "hardware") {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+        <path d="m15 12-8.37 8.37a2.12 2.12 0 1 1-3-3L12 9" />
+        <path d="m18 15 4-4" />
+        <path d="m21.5 11.5-1.91 1.91a2.12 2.12 0 1 1-3-3L18.5 8.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      <rect width="7" height="7" x="3" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="14" rx="1" />
+      <rect width="7" height="7" x="3" y="14" rx="1" />
+    </svg>
+  );
+}
+
 function ProductSkeleton({ index }: { index: number }) {
   return (
     <div
       className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)] animate-pulse"
       style={{ animationDelay: `${index * 40}ms` }}
     >
-      <div className="aspect-[4/3] bg-slate-100" />
+      <div className="aspect-[4/3] bg-paper" />
       <div className="flex flex-col gap-2 p-3 max-[340px]:p-2">
-        <div className="h-5 rounded bg-muted/60" />
-        <div className="h-4 w-2/3 rounded bg-muted/60" />
-        <div className="mt-auto h-11 rounded-xl bg-muted/60" />
+        <div className="h-5 rounded bg-paper-deep" />
+        <div className="h-4 w-2/3 rounded bg-paper-deep" />
+        <div className="mt-auto h-11 rounded-xl bg-paper-deep" />
       </div>
     </div>
   );
 }
 
-/* The category pills — the strip and the old toolbar collapsed into one
-   row on the page background. Counts come from the loaded products; no
-   counts until the feed lands ("Grains 0" would be a lie). Same tablist
-   roles and ?cat= behavior the strip always had. */
-const CATEGORY_TABS: { key: CatalogCategory; label: string }[] = [
-  { key: "ALL", label: "All" },
-  { key: "GRAINS", label: "Grains" },
-  { key: "HARDWARE", label: "Hardware" },
+/* The category pills — one row on the page background. Counts come from
+   the loaded products; no counts until the feed lands ("Grains 0" would
+   be a lie). Same tablist roles and ?cat= behavior the strip always had.
+   Icons: a grid for all products, wheat for grains, a hammer for
+   hardware. Sand (paper) at rest, forest fill when active. */
+const CATEGORY_TABS: {
+  key: CatalogCategory;
+  label: string;
+  icon: "all" | "grains" | "hardware";
+}[] = [
+  { key: "ALL", label: "All products", icon: "all" },
+  { key: "GRAINS", label: "Grains", icon: "grains" },
+  { key: "HARDWARE", label: "Hardware", icon: "hardware" },
 ];
 
 export default function ProductGrid({
@@ -154,7 +201,7 @@ export default function ProductGrid({
           at the right end as a 44 px round icon button. */}
       <div
         data-scrolled={scrolled ? "true" : undefined}
-        className="ms-scroll-shadow bg-mist px-3 py-1.5 md:sticky md:top-[var(--header-height)] md:z-10 md:py-2.5"
+        className="ms-scroll-shadow bg-mist px-3 py-0.5 md:sticky md:top-[var(--header-height)] md:z-10 md:py-2.5"
       >
         <div className="flex items-center gap-2">
           <div
@@ -172,12 +219,13 @@ export default function ProductGrid({
                   aria-selected={isActive}
                   onClick={() => onCategoryChange(tab.key)}
                   className={
-                    "flex min-h-11 shrink-0 snap-start items-center rounded-full border px-3 text-[15px] font-semibold transition-colors duration-150 " +
+                    "flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-full border px-4 text-[15px] font-semibold transition-colors duration-150 " +
                     (isActive
                       ? "border-brand bg-brand text-white"
-                      : "border-line bg-white text-slate-700 hover:bg-slate-50")
+                      : "border-transparent bg-paper text-ink hover:bg-paper-deep")
                   }
                 >
+                  <CategoryIcon kind={tab.icon} />
                   {tab.label}
                   {showCounts && ` ${counts[tab.key]}`}
                 </button>
@@ -187,7 +235,7 @@ export default function ProductGrid({
           {/* From md the count is visible before the sort control, as
               today; on phones it lives in the off-screen live region
               below so screen readers still hear it. */}
-          <p className="hidden shrink-0 text-sm text-slate-700 md:block">
+          <p className="hidden shrink-0 text-sm text-hush md:block">
             {loading ? (
               "Loading stock"
             ) : error ? (
@@ -210,7 +258,7 @@ export default function ProductGrid({
           {q && !loading && !error && (
             <button
               onClick={onClearQuery}
-              className="hidden min-h-11 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-slate-50 md:inline-flex"
+              className="hidden min-h-11 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-paper md:inline-flex"
             >
               Clear search
             </button>
@@ -222,7 +270,7 @@ export default function ProductGrid({
               <button
                 type="button"
                 aria-label="Sort products"
-                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:bg-slate-50"
+                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:bg-paper"
               >
                 <ArrowUpDown className="size-5" aria-hidden="true" />
               </button>
@@ -240,7 +288,7 @@ export default function ProductGrid({
                   <DropdownMenuRadioItem
                     key={option.key}
                     value={option.key}
-                    className="min-h-11 rounded-lg border-0 px-3 py-0 pl-10 pr-3 text-[15px] font-medium text-ink transition-colors duration-120 data-[highlighted]:bg-[#F0F7F2] data-[highlighted]:[&:active]:bg-[#DDEFE3] data-[state=checked]:font-semibold"
+                    className="min-h-11 rounded-lg border-0 px-3 py-0 pl-10 pr-3 text-[15px] font-medium text-ink transition-colors duration-120 data-[highlighted]:bg-paper data-[highlighted]:[&:active]:bg-paper-deep data-[state=checked]:font-semibold"
                   >
                     {option.label}
                   </DropdownMenuRadioItem>
@@ -248,6 +296,18 @@ export default function ProductGrid({
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
+          {/* From md: the large-order promo at the right end of the row —
+              the same request-a-quote CTA the reference sites carry,
+              pointed at the contact page with the quote topic prefilled. */}
+          <div className="hidden shrink-0 items-center gap-2 rounded-xl border border-line bg-white px-3 py-1.5 md:flex">
+            <span className="text-[13px] text-hush">Need a large order?</span>
+            <Link
+              href="/contact?topic=quote"
+              className="rounded text-[13px] font-semibold text-brand underline-offset-4 hover:underline"
+            >
+              Request a quote
+            </Link>
+          </div>
         </div>
         <p className="sr-only md:hidden" aria-live="polite">
           {countAnnouncement}
@@ -256,10 +316,37 @@ export default function ProductGrid({
 
       <section
         id="catalog"
-        className="bg-mist pb-36 pt-2 md:pt-5"
+        className="bg-mist pb-36 pt-0.5 md:pt-5"
         aria-label="Catalog"
       >
       <div className="px-3">
+      {/* Section heading (md+): the serif "Our products" with the leaf
+          accent and the one-line promise. Hidden on phones — the tiles
+          start immediately under the pills. */}
+      <div className="mb-4 hidden md:block">
+        <h2 className="ms-serif-display flex items-center gap-2.5 text-[28px] leading-tight text-ink">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="shrink-0 text-brand"
+            aria-hidden="true"
+          >
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+          </svg>
+          Our products
+        </h2>
+        <p className="mt-1.5 text-[15px] text-hush">
+          Choose your amount, add it to your order, and see the full price
+          before you pay.
+        </p>
+      </div>
       {loading ? (
         <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-3.5">
           {Array.from({ length: 12 }).map((_, i) => (
@@ -269,31 +356,29 @@ export default function ProductGrid({
       ) : error ? (
         /* server feed failed — a distinct alarm, worlds apart from an
            empty search result */
-        <div className="rounded-lg border border-line bg-white px-6 py-16 text-center">
-          <p className="ms-display text-2xl md:text-3xl tracking-tight mb-3">
-            CAN&apos;T REACH THE WAREHOUSE
-            <span className="ml-2 inline-block h-2 w-2 bg-red-500 align-middle" aria-hidden="true" />
+        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+          <p className="ms-serif-display mb-3 text-2xl text-ink md:text-3xl">
+            Can&apos;t reach the warehouse
           </p>
-          <p className="text-sm text-hush mb-2">
+          <p className="mb-2 text-sm text-hush">
             The catalog feed failed to load{error ? ` — ${error}` : ""}.
           </p>
-          <p className="text-sm text-hush mb-6">
-            Nothing on the rack is lost — check the connection and pull the
+          <p className="mb-6 text-sm text-hush">
+            Nothing on the shelf is lost — check the connection and pull the
             feed again.
           </p>
-          <button onClick={onRetry} className="ms-label ms-key px-6 py-3">
-            RETRY THE FEED
+          <button onClick={onRetry} className="ms-key min-h-11 px-6">
+            Try the feed again
           </button>
         </div>
       ) : products.length === 0 ? (
         /* the catalog is genuinely empty — the owner has not stocked the
-           store yet. Worlds apart from a failed feed (RACK OFFLINE above)
-           and from a search miss (below): nothing is broken, the shelves
-           are waiting for their first receipts. */
-        <div className="rounded-lg border border-line bg-white px-6 py-16 text-center">
-          <p className="ms-display text-2xl md:text-3xl tracking-tight mb-3">
-            THE RACK IS BEING STOCKED
-            <span className="ml-2 inline-block h-2 w-2 bg-brand align-middle" aria-hidden="true" />
+           store yet. Worlds apart from a failed feed (above) and from a
+           search miss (below): nothing is broken, the shelves are
+           waiting for their first receipts. */
+        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+          <p className="ms-serif-display mb-3 text-2xl text-ink md:text-3xl">
+            The shelves are being stocked
           </p>
           <p className="mx-auto mb-6 max-w-md text-sm text-hush">
             No products are published yet — the warehouse team loads the
@@ -301,23 +386,23 @@ export default function ProductGrid({
           </p>
         </div>
       ) : filtered.length === 0 && q ? (
-        <div className="rounded-lg border border-line bg-white px-6 py-16 text-center">
-          <p className="font-bold text-lg mb-2">No products match &ldquo;{query.trim()}&rdquo;.</p>
+        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+          <p className="font-bold text-lg mb-2 text-ink">No products match &ldquo;{query.trim()}&rdquo;.</p>
           <p className="text-sm text-hush mb-6">
             Try &ldquo;maize&rdquo;, &ldquo;cement&rdquo; or &ldquo;nails&rdquo; — or browse the full catalog.
           </p>
           <button
             onClick={onClearQuery}
-            className="ms-label ms-key px-6 py-3"
+            className="ms-key min-h-11 px-6"
           >
-            SHOW EVERYTHING
+            Show everything
           </button>
         </div>
       ) : filtered.length === 0 ? (
         /* a category rack with nothing on it — not a search miss, so the
            fix is switching racks, not clearing a query */
-        <div className="rounded-lg border border-line bg-white px-6 py-16 text-center">
-          <p className="font-bold text-lg mb-2">
+        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+          <p className="font-bold text-lg mb-2 text-ink">
             Nothing in{" "}
             {category === "GRAINS" ? "Grains" : category === "HARDWARE" ? "Hardware" : "this rack"}{" "}
             yet.
@@ -327,9 +412,9 @@ export default function ProductGrid({
           </p>
           <button
             onClick={() => onCategoryChange("ALL")}
-            className="ms-label ms-key px-6 py-3"
+            className="ms-key min-h-11 px-6"
           >
-            SHOW EVERYTHING
+            Show everything
           </button>
         </div>
       ) : (
@@ -370,21 +455,30 @@ export default function ProductGrid({
                   : `$${unitPriceUsd.toFixed(2)}`;
             const tileUnit = isGrain ? "kg" : p.unit.toLowerCase();
             /* Keep the amount and its unit on one baseline even in the
-               138 px phone tile body: measured against every seeded
-               product in all four regions, the widest pairs ("USh 98,050
-               / carton" = 138.0 px at 14 px) leave no slack, so amounts
-               of 10+ chars (hardware) or 11+ chars (grain) render at
-               13 px (≤ 132 px), 9-char hardware amounts at 15 px, and
-               the common grain prices keep their 17 px. */
-            const amountFontSize = isGrain
-              ? priceText.length >= 11
-                ? "text-[13px]"
-                : "text-[17px]"
-              : priceText.length >= 10
-                ? "text-[13px]"
+               138 px phone tile body: the common grain prices render at
+               18 px, and only the longest pairs step down — 16 px at
+               9–10 chars, 14 px beyond — so nothing ever drops under the
+               14 px customer-readable floor. */
+            const amountFontSize =
+              priceText.length >= 11
+                ? "text-[14px]"
                 : priceText.length >= 9
-                  ? "text-[15px]"
-                  : "text-[17px]";
+                  ? "text-[16px]"
+                  : "text-[18px]";
+            /* The stock pill: green dot + In stock, amber dot + Low stock
+               at or below the product's own minStock level (in its stocking
+               units), nothing when sold out (the out-of-stock state below
+               owns that tile). Gated by the SHOW_STOCK_PILL owner switch at
+               the top of this file. */
+            const pillPackWeightKg = variant?.weightKg ?? fallbackWeightKg;
+            const stockUnits =
+              isGrain && pillPackWeightKg > 0
+                ? stockLimit / pillPackWeightKg
+                : stockLimit;
+            const lowStockUnits =
+              p.minStock && p.minStock > 0 ? p.minStock : LOW_STOCK_UNITS;
+            const lowStock = stockUnits <= lowStockUnits;
+            const showStockPill = SHOW_STOCK_PILL && !out;
 
             const updateQuantity = (nextQuantity: number) => {
               if (isGrain) {
@@ -425,7 +519,7 @@ export default function ProductGrid({
                 key={p.productId}
                 className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)] md:transition-[box-shadow,translate] md:duration-150 md:hover:-translate-y-0.5 md:hover:shadow-[0_1px_2px_rgba(15,61,42,0.06),0_18px_32px_-16px_rgba(15,61,42,0.32)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:transform-none"
               >
-                <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+                <div className="relative aspect-[4/3] overflow-hidden bg-paper">
                     <Image
                       src={p.image || "/products/placeholder.png"}
                       alt={p.productLabel}
@@ -434,6 +528,22 @@ export default function ProductGrid({
                       sizes="(min-width: 768px) 25vw, 50vw"
                       className="h-full w-full object-cover"
                     />
+                    {/* Stock pill — white at 92 percent over the photo,
+                        green dot in stock, amber dot low stock; nothing
+                        when sold out. SHOW_STOCK_PILL at the top of this
+                        file turns it off entirely. */}
+                    {showStockPill && (
+                      <span className="absolute left-2 top-2 z-10 flex items-center gap-1.5 rounded-full bg-white/[0.92] px-2 py-1 text-[13px] font-semibold text-ink">
+                        <span
+                          className={
+                            "h-2 w-2 rounded-full " +
+                            (lowStock ? "bg-amber-500" : "bg-emerald-500")
+                          }
+                          aria-hidden="true"
+                        />
+                        {lowStock ? "Low stock" : "In stock"}
+                      </span>
+                    )}
                     {/* remove — a round × on the photo, only while the
                         product is in the order, so a customer is never
                         forced to tap minus ten times. 32 px visible,
@@ -453,27 +563,6 @@ export default function ProductGrid({
                     )}
                 </div>
 
-                {/* badges — die-cut stickers stuck on the outside of the
-                    glass (Task 39); pointer-events-none so the whole tile
-                    stays the hit target */}
-                <div className="hidden">
-                  <span className="ms-label ms-sticker bg-white px-2 py-1 text-ink">
-                    {p.category}
-                  </span>
-                  {/* duty-free claim only where the quote engine actually
-                     charges 0% — the DRC corridor is transitional (Task 61) */}
-                  {active?.isEac && active.dutyRate === 0 && (
-                    <span className="ms-label ms-sticker bg-emerald-500 text-white px-2 py-1">
-                      0% DUTY
-                    </span>
-                  )}
-                  {p.category === "GRAINS" && !out && (
-                    <span className="ms-label ms-sticker inline-flex items-center gap-1.5 bg-white/90 text-emerald-700 px-2 py-1">
-                      <span className="ms-fresh-dot" aria-hidden="true" />
-                      HARVESTED THIS WEEK
-                    </span>
-                  )}
-                </div>
                 {out && (
                   <span className="sr-only">
                     Out of stock
@@ -490,7 +579,7 @@ export default function ProductGrid({
                     <span className={`${amountFontSize} font-bold leading-6 tabular-nums text-ink`}>
                       {priceText}
                     </span>
-                    <span className="text-[13px] text-slate-600">
+                    <span className="text-[13px] text-hush">
                       / {pluralizeUnit(tileUnit, 1)}
                     </span>
                   </p>
@@ -505,7 +594,7 @@ export default function ProductGrid({
                             setNotifyOpen((o) => (o === p.productId ? null : p.productId));
                           }}
                           aria-expanded={notifyOpen === p.productId}
-                          className="min-h-11 w-full rounded-lg border border-line px-3 text-sm font-semibold text-ink hover:bg-slate-50"
+                          className="min-h-11 w-full rounded-xl border border-[#8C8467] bg-white px-3 text-sm font-semibold text-ink hover:bg-paper"
                         >
                           {notifyOpen === p.productId ? "Close" : "Notify me when available"}
                         </button>
@@ -551,7 +640,7 @@ export default function ProductGrid({
                           setNotifyDone((s) => new Set(s).add(p.productId));
                           setNotifyOpen(null);
                           toast({
-                            title: data.already ? "ALREADY ON THE LIST" : "WE'LL NOTIFY YOU",
+                            title: data.already ? "Already on the list" : "We'll notify you",
                             description: `${p.productLabel} — restock alert set for ${notifyEmail.trim()}.`,
                           });
                           setNotifyEmail("");
@@ -578,7 +667,7 @@ export default function ProductGrid({
                         <button
                           type="submit"
                           disabled={notifyBusy === p.productId}
-                          className="ms-label ms-key ms-key-ink px-3 shrink-0 disabled:opacity-40"
+                          className="ms-key ms-key-ink min-h-11 shrink-0 px-4 disabled:opacity-40"
                         >
                           {notifyBusy === p.productId ? "…" : "→"}
                         </button>

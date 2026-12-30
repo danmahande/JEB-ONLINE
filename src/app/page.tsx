@@ -11,6 +11,7 @@ import ProductGrid from "@/components/storefront/product-grid";
 import AnnouncementBar from "@/components/storefront/announcement-bar";
 import { CartDrawer } from "@/components/storefront/cart-drawer";
 import CartBar from "@/components/storefront/cart-bar";
+import HelpPill from "@/components/storefront/help-pill";
 import Checkout from "@/components/storefront/checkout";
 import Confirmation, {
   OrderNotFoundPanel,
@@ -329,23 +330,6 @@ export default function Storefront() {
     [view, setView, setCategory, scrollToTop]
   );
 
-  // "How buying works" (announcement bar + footer): on the shop view the
-  // band exists and the anchor scrolls; from another view, switch to shop
-  // first and scroll once it mounts (double rAF waits out the switch).
-  const goHowItWorks = useCallback(() => {
-    const band = document.getElementById("how-it-works");
-    if (band) {
-      band.scrollIntoView();
-      return;
-    }
-    setView("shop");
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        document.getElementById("how-it-works")?.scrollIntoView();
-      });
-    });
-  }, [setView]);
-
   // Header search submit: the header has no seat over the catalog — scroll
   // down to the rack so the query's effect is visible (same as the hero).
   const scrollToCatalog = useCallback(() => {
@@ -371,9 +355,9 @@ export default function Storefront() {
             <p className="mb-4">{typeof error === 'string' ? error : 'An error occurred'}</p>
             <button 
               onClick={retry}
-              className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded"
+              className="ms-key min-h-11 px-6"
             >
-              Try Again
+              Try again
             </button>
           </div>
         </main>
@@ -389,9 +373,7 @@ export default function Storefront() {
       {/* The slim announcement bar — every view except checkout, where
           distractions are removed. It scrolls away; only the header
           sticks. */}
-      {view !== "checkout" && (
-        <AnnouncementBar onHowItWorks={goHowItWorks} />
-      )}
+      {view !== "checkout" && <AnnouncementBar onTrack={goTrack} />}
       <Header
         regions={regions}
         onNavigate={(v) => (v === "shop" ? goShop() : goTrack())}
@@ -430,31 +412,45 @@ export default function Storefront() {
                   onCategoryChange={setCategory}
                 />
                 {/* How buying works — four plain steps for first-time
-                  buyers, in the tiles' flat design language (white cards,
-                  1px line border, 12px radius, sentence case, no hardware
-                  styling). The wrapper uses the product grid's own
-                  horizontal padding (px-3) so left edges line up
-                  with the tiles. The EAC customs fact-check that used to
-                  live in the plaque copy moved to
+                  buyers: serif heading with the leaf accent, sand step
+                  cards, brand number chips. The wrapper uses the product
+                  grid's own horizontal padding (px-3) so left edges line
+                  up with the tiles. The EAC customs fact-check that used
+                  to live in the plaque copy moved to
                   docs/eac-customs-facts.md. */}
                 <section
                   id="how-it-works"
-                  className="border-t border-line bg-white py-12 md:py-16"
+                  className="border-t border-line bg-mist py-12 md:py-16"
                   aria-label="How buying works"
                 >
                   <div className="px-3">
                     <Reveal>
-                      <h2 className="text-2xl font-semibold text-ink md:text-[28px]">
+                      <h2 className="ms-serif-display flex items-center gap-2.5 text-[28px] leading-tight text-ink">
+                        <svg
+                          width="24"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="shrink-0 text-brand"
+                          aria-hidden="true"
+                        >
+                          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                        </svg>
                         How buying works
                       </h2>
-                      <p className="mt-2 text-base text-slate-600">
+                      <p className="mt-2 text-base text-hush">
                         Four simple steps. You see the full price before you pay.
                       </p>
                       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {STEPS.map((step, i) => (
                           <div
                             key={step.title}
-                            className="rounded-xl border border-line bg-white p-5 transition-colors duration-150 hover:border-slate-300 focus-within:border-slate-300"
+                            className="rounded-xl border border-line bg-paper p-5 transition-colors duration-150 hover:border-[#8C8467] focus-within:border-[#8C8467]"
                           >
                             <span
                               className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-base font-bold text-white"
@@ -465,7 +461,7 @@ export default function Storefront() {
                             <h3 className="mt-4 text-[17px] font-semibold text-ink">
                               {step.title}
                             </h3>
-                            <p className="mt-2 text-[15px] leading-[1.5] text-slate-600">
+                            <p className="mt-2 text-[15px] leading-[1.5] text-hush">
                               {step.body}
                             </p>
                           </div>
@@ -498,7 +494,7 @@ export default function Storefront() {
                                 <p className="text-sm font-semibold text-ink">
                                   {r.author}
                                 </p>
-                                <p className="text-sm text-slate-600">
+                                <p className="text-sm text-hush">
                                   {r.company}
                                 </p>
                               </figcaption>
@@ -547,12 +543,14 @@ export default function Storefront() {
         onSelectCategory={goShopCategory}
       />
 
+      {view !== "checkout" && <HelpPill raised={view === "shop"} />}
+
       {view === "shop" && (
         <CartBar
           regions={regions}
           region={region}
           onCheckout={() => {
-            if (cartWeightKg < 100) return;
+            if (cartWeightKg < MINIMUM_ORDER_WEIGHT_KG) return;
             setView("checkout");
             scrollToTop();
           }}
@@ -564,7 +562,7 @@ export default function Storefront() {
         region={region}
         onOpenChange={setCartOpen}
         onCheckout={() => {
-          if (cartWeightKg < 100) return;
+          if (cartWeightKg < MINIMUM_ORDER_WEIGHT_KG) return;
           setCartOpen(false);
           setView("checkout");
           scrollToTop();

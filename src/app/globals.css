@@ -220,6 +220,13 @@ footer :focus-visible {
   outline-offset: 2px;
 }
 
+/* Cart bar keyboard focus — white on the forest surface, same geometry
+   and reason as the footer and announcement rules. */
+.ms-cartbar :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
 /* Footer slanted top edge — decorative wedge cut from the top-left
    corner; the section above shows through it. --cut grows with the
    viewport and the footer's top padding adds the same amount so no
@@ -539,19 +546,6 @@ footer :focus-visible {
   box-shadow: 0 0 14px rgba(22, 101, 52, 0.75);
   z-index: 90;
   pointer-events: none;
-}
-
-/* Freshness chip pulse (grain tiles) */
-.ms-fresh-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: #10b981;
-  animation: ms-fresh-pulse 2.4s ease-in-out infinite;
-}
-@keyframes ms-fresh-pulse {
-  0%, 100% { opacity: 0.35; transform: scale(0.85); }
-  50% { opacity: 1; transform: scale(1); }
 }
 
 /* recompile trigger: 2026-09-22 container physics */

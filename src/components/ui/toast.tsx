@@ -129,7 +129,7 @@ const ToastDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Description
     ref={ref}
-    className={cn("mt-0.5 text-sm leading-5 text-[#334155]", className)}
+    className={cn("mt-0.5 text-sm leading-5 text-hush", className)}
     {...props}
   />
 ))

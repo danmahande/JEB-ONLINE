@@ -1,5 +1,7 @@
 "use client";
 
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Header from "@/components/storefront/header";
 import Footer from "@/components/storefront/footer";
 import { useStoreChrome } from "@/hooks/use-store-chrome";
@@ -11,6 +13,34 @@ import { contactMailto, CONTACT_EMAIL } from "@/lib/site-config";
    in the environment (digits in international format, no "+"); until the
    owner publishes a number the page says so plainly instead of faking it. */
 const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/[^\d]/g, "");
+
+/* ?topic=quote (the catalog's "Need a large order?" promo card links
+   here): the page has no form, so the quote request renders as a short
+   note at the top with a subject-prefilled email link, above the usual
+   contact details. useSearchParams needs its Suspense boundary for the
+   static prerender; the note is the only URL-dependent pixel on the
+   page. */
+function QuoteNote() {
+  const params = useSearchParams();
+  if (params.get("topic") !== "quote") return null;
+  return (
+    <div className="mb-6 max-w-2xl rounded-xl border border-brand bg-paper p-5">
+      <p className="text-lg font-semibold text-ink">Request a quote</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-ink">
+        Tell us the products, the amounts and where they should go, and we
+        will reply with one full price — goods, taxes and delivery together.
+      </p>
+      <a
+        className="ms-key mt-4 inline-flex min-h-11 items-center px-5"
+        href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+          "Quote request — Jeb Online"
+        )}`}
+      >
+        Email your quote request
+      </a>
+    </div>
+  );
+}
 
 export default function ContactContent() {
   const chrome = useStoreChrome();
@@ -26,7 +56,10 @@ export default function ContactContent() {
       />
       <main className="min-h-[calc(100vh-140px)] flex flex-col">
         <div className="px-4 md:px-8 py-12 md:py-16">
-          <h1 className="ms-display text-3xl md:text-4xl mb-6">CONTACT SALES</h1>
+          <h1 className="ms-display text-3xl md:text-4xl mb-6">Contact sales</h1>
+          <Suspense fallback={null}>
+            <QuoteNote />
+          </Suspense>
           <div className="max-w-2xl space-y-6">
             <p className="text-body leading-[24px] text-ink">
               Grain lots, hardware equipment, cross-border quotes or customs
