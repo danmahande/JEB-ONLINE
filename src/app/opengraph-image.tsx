@@ -1,8 +1,9 @@
 import { ImageResponse } from "next/og";
 
-/* The social card — same face paint as the shop: ink steel, milled white
-   type, the brand-orange index square. Rendered once at request time and
-   cached; every page that doesn't declare its own og image inherits it. */
+/* The social card — the same face as the shop: warm cream, deep forest
+   type, the two-leaf mark, one marigold accent line. Rendered once at
+   request time and cached; every page that doesn't declare its own og
+   image inherits it. */
 
 export const alt = "Jeb Online — Grains and hardware from Kampala";
 export const size = { width: 1200, height: 630 };
@@ -18,39 +19,47 @@ export default function OpengraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#1B2A4A",
+          backgroundColor: "#FBF6EA",
           padding: 64,
-          border: "2px solid #2E4066",
         }}
       >
-        {/* top row — the wordmark plate */}
-        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+        {/* top row — the two-leaf mark and wordmark */}
+        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+          <svg width="72" height="72" viewBox="0 0 32 32">
+            <path
+              d="M14.5 25 C 15 17, 19 10.5, 26 8.5 C 25.5 17, 21 23.5, 14.5 25 Z"
+              fill="#166534"
+            />
+            <path
+              d="M13 25 C 12.8 19, 10 13.8, 4.5 11.8 C 5 18.6, 8.4 23.6, 13 25 Z"
+              fill="#F6B01E"
+            />
+            <path
+              d="M13.8 25.6 C 12.6 19, 13 12.6, 15.8 6.8"
+              stroke="#0F3D2A"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
           <div
             style={{
-              width: 22,
-              height: 22,
-              backgroundColor: "#15803D",
-              display: "flex",
-            }}
-          />
-          <div
-            style={{
-              color: "#FFFFFF",
+              color: "#0F3D2A",
               fontSize: 64,
-              fontWeight: 700,
+              fontWeight: 800,
               letterSpacing: -2,
               display: "flex",
             }}
           >
-            Jeb Online
+            JEB Online
           </div>
         </div>
 
-        {/* middle — the promise, milled large */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        {/* middle — the promise */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div
             style={{
-              color: "#FFFFFF",
+              color: "#0F3D2A",
               fontSize: 88,
               fontWeight: 700,
               lineHeight: 1.05,
@@ -58,11 +67,11 @@ export default function OpengraphImage() {
               display: "flex",
             }}
           >
-            GRAINS &amp; HARDWARE.
+            Grains &amp; hardware.
           </div>
           <div
             style={{
-              color: "#15803D",
+              color: "#8A5A00",
               fontSize: 88,
               fontWeight: 700,
               lineHeight: 1.05,
@@ -70,23 +79,31 @@ export default function OpengraphImage() {
               display: "flex",
             }}
           >
-            CROSS-BORDER.
+            Delivered from Kampala.
           </div>
         </div>
 
-        {/* bottom row — the origin line */}
+        {/* bottom row — the origin line over a marigold rule */}
         <div
           style={{
             display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
-            color: "#8FA1C4",
-            fontSize: 30,
-            letterSpacing: 2,
+            flexDirection: "column",
+            gap: 18,
           }}
         >
-          <div style={{ display: "flex" }}>UGANDA ORIGIN — EAC &amp; WORLDWIDE EXPORT</div>
-          <div style={{ display: "flex" }}>JEB ONLINE</div>
+          <div style={{ display: "flex", height: 8, backgroundColor: "#F6B01E" }} />
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-end",
+              color: "#5B6B5F",
+              fontSize: 30,
+            }}
+          >
+            <div style={{ display: "flex" }}>Buy Smart. Grow Together.</div>
+            <div style={{ display: "flex" }}>KAMPALA, UGANDA</div>
+          </div>
         </div>
       </div>
     ),

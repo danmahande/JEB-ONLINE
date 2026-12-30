@@ -1,22 +1,39 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Libre_Baskerville } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { SITE_URL } from "@/lib/site";
 import { SITE_NAME } from "@/lib/site-config";
 
-// Type system (owner decision, round 7): Amazon-style look with Inter as
-// the sole face — the standard open-source stand-in for Amazon's
-// proprietary display font, whose name appears in no CSS stack because a
-// font none of our visitors have renders for nobody. The former display
-// face (Space Grotesk, --font-display) is retired; every ms-* primitive
-// inherits Inter through --font-body. Self-hosted by next/font — zero
-// runtime requests. No weight pin: Inter ships variable, and the steel
-// system uses weights up to 800 (.ms-weight-toggle / .ms-chip).
+// Type system: Inter carries every UI surface (owner decision, round 7).
+// One serif display face — Libre Baskerville 700 plus its 700 italic — is
+// added for storefront HEADLINES at 24px and larger only (hero, section
+// headings, confirmation headings), via .ms-serif-display in globals.css.
+// Never for body text, buttons, prices, labels or the admin. Both faces
+// are self-hosted by next/font — zero runtime requests. Budget: the new
+// face totals ≤90KB across every unicode-range subset (87.5KB; a browser
+// on the storefront downloads the latin pair only, ~42KB). Only the
+// roman 700 preloads; the italic ships preload:false to keep the first
+// paint lean (it is one accent line in the hero).
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-body",
   display: "swap",
+});
+const baskerville = Libre_Baskerville({
+  subsets: ["latin"],
+  weight: "700",
+  style: "normal",
+  variable: "--font-display",
+  display: "swap",
+});
+const baskervilleItalic = Libre_Baskerville({
+  subsets: ["latin"],
+  weight: "700",
+  style: "italic",
+  variable: "--font-display-italic",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -55,7 +72,11 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="en" suppressHydrationWarning className={inter.variable}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${inter.variable} ${baskerville.variable} ${baskervilleItalic.variable}`}
+    >
       <body className="antialiased bg-background text-foreground">
         {/* Skip link for accessibility */}
         <a

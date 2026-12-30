@@ -11,6 +11,7 @@ import { Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useScrolled } from "@/hooks/use-scrolled";
 import { countryDisplayName, regionDisplayName } from "@/lib/region-display";
+import BrandMark from "@/components/storefront/brand-mark";
 import type { CatalogCategory } from "@/lib/catalog-category";
 import type { RegionConfig } from "@/lib/types";
 
@@ -223,19 +224,10 @@ export default function Header({
     <header ref={headerRef} data-scrolled={scrolled ? "true" : undefined} className="ms-scroll-shadow sticky top-0 z-20 bg-white">
       <div className="container mx-auto px-3 md:px-6">
         <div className="flex items-center justify-between gap-1 py-2">
-{/* Brand */}
+{/* Brand — the two-leaf BrandMark (wordmark + tagline from md) */}
            <div className="flex items-center gap-1 md:gap-6">
-             {/* Wordmark — 20px bold ink with the same green square the
-                 footer wordmark carries, so the two ends of the page match.
-                 nowrap + 18px below md: at 360 px the row cannot afford the
-                 two-line wrap the old 20px wordmark took (the sticky row
-                 was 72-80 px, not the 60 px the phone budget needs). */}
-             <Link href="/" className="flex items-center">
-               <span className="text-lg font-bold whitespace-nowrap text-ink md:text-xl">Jeb Online</span>
-               <span
-                 className="ml-2 inline-block h-2.5 w-2.5 bg-brand align-middle"
-                 aria-hidden="true"
-               />
+             <Link href="/" aria-label="Jeb Online home" className="flex items-center">
+               <BrandMark />
              </Link>
 
              {/* Mobile menu hamburger */}
@@ -256,7 +248,7 @@ export default function Header({
                        strokeWidth="2"
                        strokeLinecap="round"
                        strokeLinejoin="round"
-                       className="ms-label text-ink"
+                       className="text-ink"
                      >
                        <line x1="3" y1="6" x2="21" y2="6"></line>
                        <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -407,7 +399,7 @@ export default function Header({
               <DropdownMenuContent
                 align="end"
                 sideOffset={8}
-                className="w-[260px] min-w-[260px] max-h-[min(480px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
+                className="w-[260px] min-w-[260px] max-h-[min(480px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(15,61,42,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
               >
                 <DropdownMenuLabel className="px-3 pb-2 pt-2 text-hush">
                   <span className="block text-xs font-medium normal-case tracking-normal">Deliver to</span>

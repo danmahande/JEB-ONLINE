@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import Reveal from "@/components/storefront/reveal";
+import BrandMark from "@/components/storefront/brand-mark";
 import { CHECKOUT_PAYMENT_METHODS } from "@/lib/payment-methods";
 import {
   BUSINESS_ADDRESS,
@@ -38,15 +39,12 @@ import type { CatalogCategory } from "@/lib/catalog-category";
 const FOOTER_LINK =
   "flex min-h-11 items-center text-[15px] text-white/80 transition-colors hover:text-white hover:underline underline-offset-4 md:min-h-0 md:py-1.5";
 
-/* Column heading — short uppercase label on the display face, 15px,
-   semibold, 0.06em tracking, with the 10px green square before it
-   (.ms-footer-heading in globals.css carries the type; it is its own
-   rule because .ms-display's unlayered weight and tracking would beat
-   any utility layered on top of it). */
+/* Column heading — 15px semibold sentence case with the marigold square
+   before it (.ms-footer-heading in globals.css carries the type). */
 function ColumnHeading({ children }: { children: React.ReactNode }) {
   return (
     <p className="ms-footer-heading flex items-center gap-2">
-      <span className="h-2.5 w-2.5 shrink-0 bg-brand" aria-hidden="true" />
+      <span className="h-2.5 w-2.5 shrink-0 bg-marigold" aria-hidden="true" />
       {children}
     </p>
   );
@@ -238,13 +236,7 @@ export default function Footer({
             {/* Brand column — wordmark, blurb, social (when the owner adds
                 it), payment chips. Phones: full width. */}
             <div className="col-span-2 lg:col-span-1">
-              <p className="text-2xl font-bold text-white">
-                Jeb Online
-                <span
-                  className="ml-2 inline-block h-2.5 w-2.5 bg-brand align-middle"
-                  aria-hidden="true"
-                />
-              </p>
+              <BrandMark tone="dark" />
               <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-white/80">
                 Grains and hardware from Kampala, delivered across East Africa.
                 You see the full price, including taxes and delivery, before you

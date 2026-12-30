@@ -30,7 +30,7 @@ import TileQuantity from "@/components/storefront/tile-quantity";
 function ProductSkeleton({ index }: { index: number }) {
   return (
     <div
-      className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(27,42,74,0.06),0_12px_24px_-16px_rgba(27,42,74,0.28)] animate-pulse"
+      className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)] animate-pulse"
       style={{ animationDelay: `${index * 40}ms` }}
     >
       <div className="aspect-[4/3] bg-slate-100" />
@@ -230,7 +230,7 @@ export default function ProductGrid({
             <DropdownMenuContent
               align="end"
               sideOffset={8}
-              className="w-[240px] min-w-[240px] rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
+              className="w-[240px] min-w-[240px] rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(15,61,42,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
             >
               <DropdownMenuRadioGroup
                 value={sortKey}
@@ -423,7 +423,7 @@ export default function ProductGrid({
             return (
               <div
                 key={p.productId}
-                className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(27,42,74,0.06),0_12px_24px_-16px_rgba(27,42,74,0.28)] md:transition-[box-shadow,translate] md:duration-150 md:hover:-translate-y-0.5 md:hover:shadow-[0_1px_2px_rgba(27,42,74,0.06),0_18px_32px_-16px_rgba(27,42,74,0.32)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:transform-none"
+                className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)] md:transition-[box-shadow,translate] md:duration-150 md:hover:-translate-y-0.5 md:hover:shadow-[0_1px_2px_rgba(15,61,42,0.06),0_18px_32px_-16px_rgba(15,61,42,0.32)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:transform-none"
               >
                 <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
                     <Image

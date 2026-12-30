@@ -187,7 +187,6 @@ export default function ProductView({
                     sizes="(min-width: 768px) 50vw, 100vw"
                     className="object-cover"
                   />
-                  <span className="ms-glass" aria-hidden="true" />
                   <div className="ms-sticker-stack absolute top-3 left-3 flex flex-col items-start gap-1.5 pointer-events-none">
                     <span className="ms-label ms-sticker bg-white px-2 py-1 text-ink">
                       {product.category}

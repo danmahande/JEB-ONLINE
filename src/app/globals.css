@@ -57,37 +57,37 @@
 
 :root {
   --radius: 0.625rem; /* 10px — one radius family (sm 6 / md 8 / lg 10 / xl 14) */
-  --background: #F8FAFC;
-  --foreground: #1B2A4A;
+  --background: #FBF6EA;
+  --foreground: #0F3D2A;
   --card: #FFFFFF;
-  --card-foreground: #1B2A4A;
+  --card-foreground: #0F3D2A;
   --popover: #FFFFFF;
-  --popover-foreground: #1B2A4A;
-  --primary: #15803D;
+  --popover-foreground: #0F3D2A;
+  --primary: #166534;
   --primary-foreground: #FFFFFF;
-  --secondary: #F1F5F9;
-  --secondary-foreground: #1B2A4A;
-  --muted: #F1F5F9;
-  --muted-foreground: #64748B;
-  --accent: #F1F5F9;
-  --accent-foreground: #1B2A4A;
+  --secondary: #F3E9D2;
+  --secondary-foreground: #0F3D2A;
+  --muted: #F3E9D2;
+  --muted-foreground: #5B6B5F;
+  --accent: #F3E9D2;
+  --accent-foreground: #0F3D2A;
   --destructive: #EF4444;
-  --border: #E2E8F0;
-  --input: #E2E8F0;
-  --ring: #15803D;
-  --chart-1: #15803D;
-  --chart-2: #1B2A4A;
+  --border: #E8DFC8;
+  --input: #E8DFC8;
+  --ring: #166534;
+  --chart-1: #166534;
+  --chart-2: #0F3D2A;
   --chart-3: #22C55E;
-  --chart-4: #F59E0B;
+  --chart-4: #F6B01E;
   --chart-5: #3B82F6;
-  --sidebar: #1B2A4A;
-  --sidebar-foreground: #E2E8F0;
-  --sidebar-primary: #15803D;
+  --sidebar: #0F3D2A;
+  --sidebar-foreground: #E8DFC8;
+  --sidebar-primary: #166534;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #243656;
-  --sidebar-accent-foreground: #E2E8F0;
+  --sidebar-accent: #165238;
+  --sidebar-accent-foreground: #E8DFC8;
   --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #15803D;
+  --sidebar-ring: #166534;
 }
 
 .dark {
@@ -135,48 +135,34 @@
 
 /* ============================================================
   JEB ONLINE — storefront design system
-  Deep navy, green, light slate. Softened 6px corners,
-   Amazon-style font (consistent throughout like Amazon's approach)
+  Warm cream pages, deep forest green surfaces, marigold for the
+  one main action per screen. Flat cards, 12–16px corners, Inter
+  for everything, a serif display face for storefront headlines.
    ============================================================ */
 
 @theme {
-  --color-ink: #1B2A4A;        /* deep navy — dark surfaces, headings */
-  --color-ink-soft: #243656;   /* raised navy (hover) */
-  --color-brand: #15803D;      /* green — primary actions */
-  --color-brand-dark: #166534; /* darker green hover */
-  --color-line: #E2E8F0;       /* hairline borders */
-  --color-mist: #F8FAFC;       /* page background */
-  --color-hush: #64748B;       /* muted slate text */
-  /* ── Surface rule (Task 58 — one canvas system):  ─────────────
-     mist #F8FAFC  = every full-width canvas (header, catalog, trust
-                     strip, page roots). No section paints its own tone.
-     white #FFFFFF = raised commerce surfaces only (fascia, cards,
-                     dialogs, drawers) — the --card token.
-     paper         = small die-cut props (chips, tabs, slips, tags) —
-                     physical paper sitting on steel/white.
-     ink           = deliberate dark blocks (ticker, footer, pressed
-                     tabs). Never a "slightly different light tone". */
-  --color-paper: #f8fafc;      /* prop paper — chips, tabs, slips, tags */
-  --color-paper-deep: #f1f5f9; /* prop paper, pressed/hover shade */
-}
-
-/* Steel-face paint tokens (Task 59) — one mix, every painted face.
-   The cabinet faces (.ms-tile) dip the same sheet: cool slate grey with
-   a hairline grain and machined bevels. Single source so the whole rack
-   can never drift out of tone again. (The hero search channel that also
-   used this paint was retired — Option A.) */
-:root {
-  --ms-steel-grain: repeating-linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.2) 0 1px,
-    rgba(255, 255, 255, 0) 1px 3px
-  );
-  --ms-steel-face: linear-gradient(180deg, #e2e8f0 0%, #dbe2ec 42%, #d3dce8 72%, #cbd5e1 100%);
-  --ms-steel-bevels:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    inset 0 -2px 0 rgba(15, 23, 42, 0.26),
-    inset 1px 0 0 rgba(15, 23, 42, 0.1),
-    inset -1px 0 0 rgba(15, 23, 42, 0.1);
+  --color-ink: #0F3D2A;        /* deep forest — text and every dark surface */
+  --color-ink-soft: #165238;   /* raised forest (hover on dark surfaces) */
+  --color-brand: #166534;      /* forest green — primary buttons, links, active pills */
+  --color-brand-dark: #14532D; /* darker green hover */
+  --color-line: #E8DFC8;       /* warm hairline borders */
+  --color-mist: #FBF6EA;       /* cream page background */
+  --color-hush: #5B6B5F;       /* muted green-grey text */
+  /* ── Surface rule:  ─────────────────────────────────────────
+     mist #FBF6EA  = every full-width canvas (header, catalog, page
+                     roots). No section paints its own tone.
+     white #FFFFFF = raised commerce surfaces only (cards, dialogs,
+                     drawers, sheets) — the --card token.
+     paper         = sand chips and category pills on cream.
+     ink           = deliberate dark blocks (utility bar, footer,
+                     cart bar, house plates). */
+  --color-paper: #F3E9D2;      /* sand — chips, category pills */
+  --color-paper-deep: #EADFC3; /* sand, pressed/hover shade */
+  /* Marigold — the single accent. Fill pairs with ink text; as text
+     on cream use marigold-text (4.5:1). */
+  --color-marigold: #F6B01E;
+  --color-marigold-dark: #D99A0B; /* hover shade of the accent fill */
+  --color-marigold-text: #8A5A00; /* marigold as text on cream/white */
 }
 
 /* Page-wide scale: keep rem-based type and layout at the browser's standard size. */
@@ -253,18 +239,15 @@ footer :focus-visible {
   }
 }
 
-/* Footer column headings — the reference's short uppercase labels on the
-   display face (the body face — Inter is the sole font), tuned for the
-   ink wall: 15px, semibold, 0.06em tracking. Its own rule, not
-   .ms-display + utilities: .ms-display's unlayered weight and tracking
-   would beat any utility layered on top of it. */
+/* Footer column headings — 15px semibold sentence case on the forest
+   wall; the marigold square marker rides in the JSX. */
 .ms-footer-heading {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   line-height: 1.4;
-  text-transform: uppercase;
+  text-transform: none;
   color: #ffffff;
 }
 
@@ -273,34 +256,47 @@ footer :focus-visible {
   color: #ffffff;
 }
 
-/* Massive display type — same Amazon-style family as everything else */
+/* Display type — Inter, heavy, sentence case. The storefront's serif
+   display face (Playfair Display, --font-display) is applied on top of
+   specific headlines ≥24px via .ms-serif-display, never globally. */
 .ms-display {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
   font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 0.92;
-  text-transform: uppercase;
-}
-.ms-display.normal-case {
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   text-transform: none;
+}
+
+/* Serif display face — Libre Baskerville 700. Storefront headlines at
+   24px and larger only (hero headline, section headings, confirmation
+   headings). Not for body text, buttons, prices, labels or the admin. */
+.ms-serif-display {
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .ms-label {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-/* Admin surfaces use plain, readable button labels. The storefront's
-   .ms-label is 11px uppercase; a shop owner on a phone needs 14px sentence
-   case, so the admin scope overrides it without touching the primitive. */
-.admin-ui .ms-label {
-  font-size: 0.875rem;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: normal;
   text-transform: none;
+}
+
+/* The label's muted green-grey. Declared in @layer base (NOT unlayered
+   like the type above) so text-* utilities on the same element still
+   win — white labels on dark surfaces, red alerts, brand links keep
+   their color without fighting an unlayered primitive. */
+@layer base {
+  .ms-label {
+    color: var(--color-hush);
+  }
+}
+
+/* Admin surfaces use plain, readable labels at 14px. */
+.admin-ui .ms-label {
+  font-size: 0.875rem;
 }
 
 /* Marketplace price numerals — using Amazon-style font */
@@ -309,120 +305,18 @@ footer :focus-visible {
   font-weight: 700;
 }
 
-/* Marquee ticker */
-@keyframes ms-marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-.ms-marquee-track {
-  display: inline-flex;
-  white-space: nowrap;
-  animation: ms-marquee 28s linear infinite;
-  will-change: transform;
-}
-.ms-marquee-track:hover {
-  animation-play-state: paused;
-}
 
-/* Product card — a painted-steel cabinet face (Task 26).
-   Reference: grey painted-steel office cabinet — matte grey faces,
-   dark-framed label card holder on every face.
-   (The slide-out spec drawer was removed in Task 31 — the BUY button now
-   opens the quick-view sheet where pack and quantity are chosen.)
-   Zero drop shadows — nothing floats.
-   Task 43 v4 — sockets, per the user's reference animation: each tile is
-   a raised key sitting in a milled socket of the rack (a recessed well
-   ringed into the mullion gaps). Rest: the slab stands 7px proud of its
-   socket — sides ring visible, socket floor and the slab's own steel base
-   exposed underneath. Press: it sinks straight down flush into the well
-   (base collapses), lip showing all around, springs back on release.
-   Faces stay parallel to the screen at all times — straight rectangles,
-   grid gaps untouched (the socket is painted INTO the existing gap). */
+
+/* Card — the flat commerce surface: white, warm hairline, soft shadow.
+   (The steel cabinet socket/bevel/base system was retired with the warm
+   refresh; this class is kept — checkout panels use it — and now paints
+   the same card as the product tiles.) */
 .ms-tile {
-  border-radius: 6px;
-  border-color: #a19f97;
-  /* machined edges — light catches the bevels. No shadows, no walls,
-     no tilt: the depth lives in the socket + base geometry. */
-  /* raised at rest: standing 7px proud of the socket */
-  transform: translateY(-7px);
-  /* keep a stacking context so socket (-2), face (-1) and base (-1) slot
-     in painted order without slipping under the shopfront frame */
-  isolation: isolate;
-  transition: transform 0.25s cubic-bezier(0.2, 0.6, 0.2, 1);
-  will-change: transform;
-}
-
-/* The FACE — matte painted steel: cool slate grey, whisper of grain.
-   Task 57 fix: this paint used to sit on the element's own background,
-   but inside a stacking context the negative-z children (the socket
-   ::before at -2) paint ABOVE the root background — the dark socket has
-   been covering the face and the cabinet read as one dark hole. The face
-   now lives on ::after at z-index:-1: above the socket (-2, so only the
-   5px overhang ring shows in the mullion gaps), tied with the base (-1)
-   but painted after it in tree order, and still below all content. */
-.ms-tile::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image: var(--ms-steel-grain), var(--ms-steel-face);
-  box-shadow: var(--ms-steel-bevels);
-}
-
-/* The socket — a well milled into the rack face around every card,
-   painted into the grid gap (5px ring; two adjacent rings meet exactly in
-   a 10px gap, so the row reads as one milled channel — intentional).
-   Hole shading: dark falls into the top of the well, the bottom rim
-   catches light, side walls deepen. pointer-events:none keeps the gaps
-   click-dead; z-index -2 paints it behind both face and base. */
-.ms-tile::before {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  z-index: -2;
-  border-radius: 10px;
-  background-image: linear-gradient(180deg, #4a4942 0%, #55544c 55%, #5f5e55 100%);
+  border-radius: 16px;
+  background: #ffffff;
   box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, 0.5),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.22),
-    inset 2px 0 3px rgba(0, 0, 0, 0.28),
-    inset -2px 0 3px rgba(0, 0, 0, 0.28);
-  pointer-events: none;
-}
-
-/* The base — the slab's underside, real geometry. It hinges from the
-   card's bottom edge and turns away from the viewer (rotateX, origin at
-   the hinge), so perspective tapers it into a trapezoid: visible
-   thickness, honest projection, and it never bridges the mullion gaps.
-   Shaded as painted steel sitting in the face's shadow — darkest at the
-   far edge, one bright machined line where it meets the face. Painted
-   behind the face (z-index:-1 inside the tile's stacking context) and
-   pointer-events:none keeps the grid gaps click-dead. */
-.ms-base {
-  --base-t: perspective(210px) rotateX(-60deg);
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: 16px;
-  z-index: -1;
-  transform-origin: top center;
-  transform: var(--base-t);
-  border-radius: 0 0 6px 6px;
-  background-image: linear-gradient(180deg, #aaa9a1 0%, #8b8a82 42%, #615f58 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.38),
-    inset 1px 0 0 rgba(15, 23, 42, 0.14),
-    inset -1px 0 0 rgba(15, 23, 42, 0.14);
-  transition: transform 0.25s cubic-bezier(0.2, 0.6, 0.2, 1);
-  pointer-events: none;
-}
-/* sold-out stock reads duller, matching the frost on the face */
-.ms-oos .ms-base {
-  filter: saturate(0.35) brightness(0.94);
+    0 1px 2px rgba(15, 61, 42, 0.06),
+    0 12px 24px -16px rgba(15, 61, 42, 0.28);
 }
 
 /* --- Interactive-system feedback loops ------------------------------------ */
@@ -446,7 +340,7 @@ footer :focus-visible {
   transition: box-shadow 150ms ease;
 }
 .ms-scroll-shadow[data-scrolled="true"] {
-  box-shadow: 0 6px 16px -10px rgba(27, 42, 74, 0.35);
+  box-shadow: 0 6px 16px -10px rgba(15, 61, 42, 0.22);
 }
 
 /* Cart beacon — while the keycap holds goods it announces itself (the
@@ -462,8 +356,8 @@ footer :focus-visible {
   100% { opacity: 0; transform: scale(1.32); }
 }
 @keyframes ms-cart-lamp {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0); }
-  50%      { box-shadow: 0 0 16px 2px rgba(21, 128, 61, 0.5); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(22, 101, 52, 0); }
+  50%      { box-shadow: 0 0 16px 2px rgba(22, 101, 52, 0.5); }
 }
 .ms-cart-live {
   position: relative;
@@ -478,22 +372,6 @@ footer :focus-visible {
   animation: ms-cart-ping 2.4s cubic-bezier(0.2, 0.6, 0.2, 1) infinite;
 }
 
-/* Tile entrance — crane-lowered into its socket: heavy drop from above,
-   hard compress on landing, micro-rebound, settle onto the raised rest
-   state (straight faces throughout — slab and base drop as one rigid
-   piece, and the final frame matches the rest transform so the handoff
-   is invisible). fill-mode: backwards holds the hidden state during the
-   stagger delay, then releases so hover physics keep working afterwards. */
-@keyframes ms-tile-in {
-  0% { opacity: 0; transform: translateY(-26px) scale(1.02); }
-  55% { opacity: 1; transform: translateY(-5.6px) scale(0.996); }
-  78% { transform: translateY(-7.4px) scale(1.001); }
-  100% { opacity: 1; transform: translateY(-7px) scale(1); }
-}
-.ms-tile-in {
-  animation: ms-tile-in 0.42s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
-}
-
 /* View transition — soft fade-rise on route/view changes */
 @keyframes ms-view-in {
   0% { opacity: 0; transform: translateY(8px); }
@@ -505,32 +383,16 @@ footer :focus-visible {
 
 /* Price flash — brief highlight when price updates (e.g. region change) */
 @keyframes ms-price-flash {
-  0% { background-color: rgba(21, 128, 61, 0.25); }
+  0% { background-color: rgba(22, 101, 52, 0.22); }
   100% { background-color: transparent; }
 }
 .ms-price-flash {
   animation: ms-price-flash 0.8s ease-out both;
 }
 
-/* Buttons depress on press, system-wide (Windows-7-style physical click) */
+/* Buttons depress on press, system-wide */
 .ms-root :where(button:not(:disabled)):active {
-  transform: scale(0.97);
-}
-
-/* The tile itself is the button (the user's reference: a key sinking flush
-   into its socket). Pressing the face sinks the slab straight down 7px
-   until it sits flush in the well — the base face collapses beneath it,
-   the socket lip shows all around. Release springs it back up proud.
-   No rotation, no scale: pure vertical travel, the face stays square.
-   Inner controls are excluded (:active bubbles to the tile from them) —
-   they depress as buttons, the panel holds still. */
-.ms-tile:active:not(:has(button:active)) {
-  transform: translateY(0);
-  transition-duration: 0.07s;
-}
-.ms-tile:active:not(:has(button:active)) .ms-base {
-  transform: var(--base-t) scaleY(0.04);
-  transition-duration: 0.07s;
+  transform: scale(0.98);
 }
 
 /* Dropdown and toast motion */
@@ -580,9 +442,7 @@ footer :focus-visible {
   .ms-scroll-shadow {
     transition: none;
   }
-  .ms-tile-in,
   .ms-badge-pop,
-  .ms-kenburns,
   .ms-price-flash,
   .ms-view-in {
     animation: none;
@@ -596,47 +456,17 @@ footer :focus-visible {
   .ms-cart-live::after {
     display: none;
   }
-  .ms-tile,
-  .ms-tile img,
-  .ms-base {
-    transition: none;
-  }
   .ms-root :where(button):active {
     transform: none;
-  }
-  /* the raised slab, its socket and its base stay (position, not motion);
-     the press still snaps flush and back — instantly, no easing */
-  .ms-tile,
-  .ms-tile:hover {
-    transform: translateY(-7px);
-  }
-  .ms-tile:active {
-    transform: translateY(0);
-  }
-  .ms-tile:active .ms-base {
-    transform: var(--base-t) scaleY(0.04);
   }
   html {
     scroll-behavior: auto;
   }
-  .ms-cloud-a,
-  .ms-cloud-b,
-  .ms-fade-swap,
   .ms-fresh-dot {
     animation: none;
   }
   .ms-fly-dot {
     display: none;
-  }  .ms-tile:hover .ms-spot::after {
-    animation: none;
-  }
-  .ms-glass {
-    animation: none;
-    background-position: 130% 0, 0 0, 0 0;
-  }
-  .ms-tile img {
-    transform: none;
-    transition: none;
   }
 }
 
@@ -648,36 +478,33 @@ footer :focus-visible {
   border-radius: 12px;
 }
 
-/* Square inputs */
+/* Inputs — white face, warm border, brand focus ring. 16px text so
+   phones do not zoom on focus. */
 .ms-field {
-  border: 1px solid var(--color-line);
+  border: 1px solid #8C8467;
   background: #ffffff;
   color: var(--color-ink);
   padding: 12px 14px;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 400;
   width: 100%;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 .ms-field:focus {
   border-color: var(--color-brand);
-  box-shadow: 
-    inset 0 0 0 1px var(--color-brand),
-    0 0 0 3px rgba(21, 128, 61, 0.2);
+  box-shadow: 0 0 0 2px var(--color-brand);
 }
 .ms-field::placeholder {
-  color: #94a3b8;
-  font-size: 13px;
-  letter-spacing: 0.01em;
+  color: var(--color-hush);
+  font-size: 15px;
+  letter-spacing: normal;
 }
 
-/* Enhanced input focus effect with animated border */
+/* Container form (search wells wrapped around an input) — same ring */
 .ms-field:focus-within {
   border-color: var(--color-brand);
-  box-shadow: 
-    inset 0 0 0 1px var(--color-brand),
-    0 0 0 3px rgba(21, 128, 61, 0.2);
+  box-shadow: 0 0 0 2px var(--color-brand);
 }
 
 /* Thin scrollbar */
@@ -686,18 +513,10 @@ footer :focus-visible {
   height: 4px;
 }
 .ms-scroll::-webkit-scrollbar-thumb {
-  background: #94a3b8;
+  background: #8C8467;
 }
 .ms-scroll::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-
-/* Out-of-stock — visual only, never blocks tile interactions.
-   Task 39: the navy hatch is gone; sold-out goods now sit behind FROSTED
-   glass (see .ms-oos .ms-glass::before in the shopfront block below) —
-   the pane mists over, the info panel stays crisp. */
-.ms-oos {
-  position: relative;
+  background: var(--color-paper);
 }
 
 /* recompile trigger */
@@ -708,86 +527,6 @@ footer :focus-visible {
 
 /* recompile trigger: 2026-09-22 hydration fix + header shadow */
 
-/* ─── Living sky (removed, Task 58) ────────────────────────────────────────
-   The storefront lives in permanent daylight: the dawn/golden/night tint
-   layers, the starfield and the page-wide sun wash were removed together
-   with the footer's day/night selector. The clouds below are the display
-   window's only remaining ambient weather. */
-
-/* Drifting clouds — near-invisible, two layers at different speeds */
-.ms-cloud {
-  position: absolute;
-  left: -20%;
-  width: 70%;
-  height: 42%;
-  pointer-events: none;
-  filter: blur(28px);
-  background: radial-gradient(
-    50% 60% at 50% 50%,
-    rgba(255, 255, 255, 0.55),
-    rgba(255, 255, 255, 0) 70%
-  );
-  opacity: 0.12;
-}
-.ms-cloud-a {
-  top: 4%;
-  animation: ms-cloud-drift 75s ease-in-out infinite alternate;
-}
-.ms-cloud-b {
-  top: 22%;
-  width: 55%;
-  animation: ms-cloud-drift 105s ease-in-out infinite alternate-reverse;
-}
-@keyframes ms-cloud-drift {
-  from { transform: translate3d(-6%, 0, 0); }
-  to { transform: translate3d(16%, 0, 0); }
-}
-
-/* Ken Burns — the window display breathes: a slow push-in drifting up,
-   alternating so it never resets visibly. Was referenced but never
-   defined (Task 53) — restored for the framed hero window. */
-@keyframes ms-kenburns {
-  from { transform: scale(1) translateY(0); }
-  to { transform: scale(1.07) translateY(-1.2%); }
-}
-.ms-kenburns {
-  animation: ms-kenburns 38s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-/* Greeting swap — still used by the catalog counter line
-   (replays on tab/query/count changes) */
-.ms-fade-swap {
-  animation: ms-fade-swap 0.5s ease both;
-}
-@keyframes ms-fade-swap {
-  from { opacity: 0; transform: translateY(5px); }
-}
-
-/* Cursor spotlight on product tiles (desktop pointers only) —
-   a cool sheen drifting across the brushed steel */
-.ms-spot {
-  position: absolute;
-  inset: 0;
-  border-radius: 6px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  background: radial-gradient(
-    210px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(255, 255, 255, 0.32),
-    transparent 65%
-  );
-}
-.ms-tile:hover .ms-spot {
-  opacity: 1;
-}
-@media (hover: none) {
-  .ms-spot {
-    display: none;
-  }
-}
-
 /* Fly-to-cart dot */
 .ms-fly-dot {
   position: fixed;
@@ -797,7 +536,7 @@ footer :focus-visible {
   height: 10px;
   border-radius: 9999px;
   background: var(--color-brand);
-  box-shadow: 0 0 14px rgba(21, 128, 61, 0.75);
+  box-shadow: 0 0 14px rgba(22, 101, 52, 0.75);
   z-index: 90;
   pointer-events: none;
 }
@@ -815,41 +554,6 @@ footer :focus-visible {
   50% { opacity: 1; transform: scale(1); }
 }
 
-/* ─── Cabinet sheen — surface light only (Task 25) ────────────────────────── */
-
-/* Specular sweep — light glints across the steel once as you arrive.
-   The cursor arriving is motion; this is the metal answering it. */
-.ms-spot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  opacity: 0;
-  background: linear-gradient(
-    105deg,
-    transparent 42%,
-    rgba(255, 255, 255, 0.13) 50%,
-    transparent 58%
-  );
-  background-size: 260% 100%;
-  background-position: 120% 0;
-  pointer-events: none;
-}
-.ms-tile:hover .ms-spot::after {
-  animation: ms-sweep 0.75s ease-out both;
-}
-@keyframes ms-sweep {
-  from { opacity: 1; background-position: 120% 0; }
-  to { opacity: 1; background-position: -30% 0; }
-}
-
-/* Reduced motion: freeze the sweep (entrance handled above) */
-@media (prefers-reduced-motion: reduce) {
-  .ms-tile:hover .ms-spot::after {
-    animation: none;
-  }
-}
-
 /* recompile trigger: 2026-09-22 container physics */
 
 /* recompile trigger: 2026-09-22 slab weight — no markings */
@@ -862,36 +566,30 @@ footer :focus-visible {
 
 /* recompile trigger: 2026-09-22 vertical filing cabinet (Task 26) */
 
-/* ─── Weight pack toggle (Task 27) ─────────────────────────────────────────
-   The pack/weight selector was a whisper — 10px pills with hairline borders.
-   Now it's a selector switch: chunky steel buttons, heavy 1.5px borders,
-   800-weight type, and a solid ink detent on the engaged pack. Inset
-   shadows only — nothing floats. */
+/* ─── Weight / pack toggle ────────────────────────────────────────────
+   The pack selector — flat sand pill, forest fill on the engaged pack.
+   44px minimum, 13px semibold sentence case. */
 .ms-weight-toggle {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  padding: 7px 13px;
-  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
   background: var(--color-paper);
-  color: #334155;
-  border: 1.5px solid #94a3b8;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  color: var(--color-ink);
+  border: 1px solid #8C8467;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 .ms-weight-toggle:hover {
-  border-color: #1b2a4a;
-  color: #1b2a4a;
+  border-color: var(--color-ink);
 }
 .ms-weight-toggle.is-on {
-  background: #1b2a4a;
-  border-color: #1b2a4a;
+  background: var(--color-brand);
+  border-color: var(--color-brand);
   color: #fff;
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.28);
 }
 
 /* recompile trigger: 2026-09-22 mechanical drawer + bold pack toggle (Task 27) */
@@ -904,209 +602,34 @@ footer :focus-visible {
 
 /* recompile trigger: 2026-09-23 glass shopfront (Task 38) */
 
-/* ─── The shopfront (Task 38 · Phases 1+2 — THE WINDOW, THE LIGHT) ─────────
-   The catalog grid is one steel-framed shop window. Frame = warm steel
-   grey (Task 40 recolor — mid-grey, clearly grey rather than the old
-   near-black charcoal or the brief navy experiment; same warm family as
-   the painted-steel cabinets, so the frame reads as one rack of steel
-   holding the panes). The grid's gaps show that material through as
-   mullions. The white toolbar mounts flush on the frame as the fascia
-   board. Every pane of goods sits behind a sheet of glass (.ms-glass)
-   that mirrors the daylight (Task 58: the storefront lives in permanent
-   day — the dawn/golden/night machinery and its footer control were
-   removed). Highlights and gradients only — nothing floats. */
+/* ─── The product sheet ────────────────────────────────────────────────
+   The shop window frame was retired with the steel system; the class is
+   kept (the product page mounts it) as a plain flat wrapper. */
 .ms-shopfront {
-  border: 2px solid #334155;
-  border-radius: 6px;
-  /* frame steel — warm mid-grey, what shows through the grid gaps as mullions */
-  background-image: linear-gradient(180deg, #94a3b8 0%, #64748b 55%, #475569 100%);
-  padding: 8px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.32);
+  background: transparent;
 }
 
-/* The pane — glass over the goods. Layers, front to back:
-   1. arrival rake — light rakes across the pane once as the tiles land
-      (delay is set inline per tile, following the crane-drop stagger)
-   2. fixed diagonal glare — same 105deg light as the cabinet sweep
-   3. mirrored-sky wash — permanent daylight via --glass-wash (Task 58) */
-.ms-glass {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  --glass-wash: rgba(214, 226, 240, 0.3); /* permanent daylight — pale reflected sky */
-  background-image:
-    linear-gradient(
-      105deg,
-      transparent 42%,
-      rgba(255, 255, 255, 0.16) 50%,
-      transparent 58%
-    ),
-    linear-gradient(
-      105deg,
-      transparent 40%,
-      rgba(255, 255, 255, 0.1) 49%,
-      rgba(255, 255, 255, 0.02) 56%,
-      transparent 63%
-    ),
-    linear-gradient(to bottom, var(--glass-wash), transparent 34%);
-  background-size: 260% 100%, 100% 100%, 100% 100%;
-  background-position: 130% 0, 0 0, 0 0;
-  animation: ms-rake 0.85s ease-out backwards;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 1px 0 0 rgba(255, 255, 255, 0.16),
-    inset -1px 0 0 rgba(30, 30, 24, 0.1),
-    inset 0 -1px 0 rgba(30, 30, 24, 0.12);
-}
-@keyframes ms-rake {
-  from { background-position: 130% 0, 0 0, 0 0; }
-  to { background-position: -30% 0, 0 0, 0 0; }
-}
-
-/* Frosted pane — sold-out goods behind misted glass (Task 39, THE PROPS).
-   Rides the glass pane (image zone only) so the cabinet text below stays
-   crisp. The warm-paper wash alone is the no-backdrop-filter fallback. */
-.ms-oos .ms-glass::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(251, 250, 245, 0.45);
-  /* -webkit first so the minifier keeps the standard property too */
-  -webkit-backdrop-filter: blur(3px) saturate(0.8);
-  backdrop-filter: blur(3px) saturate(0.8);
-}
-
-/* Reduced motion: static glass, rake band parked off-pane */
-@media (prefers-reduced-motion: reduce) {
-  .ms-glass {
-    animation: none;
-    background-position: 130% 0, 0 0, 0 0;
-  }
-}
-
-/* recompile trigger: 2026-09-23 navy frame + the props (Task 39) */
-
-/* ─── THE PROPS (Task 39 · Phase 3) ─────────────────────────────────────
-   The window is dressed like a real one: die-cut price stickers stuck on
-   the outside of the glass, a taped paper slip for the restock waitlist,
-   and the goods drifting gently behind the glass as you approach.
-   Overlays stay pointer-events:none; shadows stay inset; nothing floats. */
-
-/* Die-cut sticker — white cut edge + 1px flat keyline (an outline, not a
-   float shadow: zero offset, zero blur) so the cut reads even over pale
-   photos. Slight hand-applied rotation; each sticker in the stack gets
-   its own angle. */
+/* Sticker — the photo overlay chip: white face, warm hairline, small
+   radius. Flat, no rotation. */
 .ms-sticker {
-  border: 2px solid #fff;
-  border-radius: 6px;
-  transform: rotate(0deg);
-  box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.14);
-}
-.ms-sticker-stack .ms-sticker:nth-child(1) { transform: rotate(0deg); }
-.ms-sticker-stack .ms-sticker:nth-child(2) { transform: rotate(0deg); }
-.ms-sticker-stack .ms-sticker:nth-child(3) { transform: rotate(0deg); }
-.ms-sticker-alt { transform: rotate(0deg); }
-
-/* Taped paper slip — the NOTIFY ME button as a paper note stuck over the
-   fascia edge, held by one strip of translucent tape. The tape is a
-   pseudo-element of the button itself, so tapping it taps the button. */
-.ms-slip {
-  position: relative;
-  background: var(--color-paper);
-}
-.ms-slip.ms-slip-open {
-  background: var(--color-ink);
-  color: #fff;
-}
-.ms-slip::before {
-  content: "";
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  width: 30px;
-  height: 11px;
-  transform: translateX(-50%) rotate(0deg);
-  border-radius: 1px;
-  border: 1px solid rgba(27, 42, 74, 0.12);
-  background-color: rgba(252, 250, 244, 0.6);
-  background-image: linear-gradient(
-    105deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.85) 50%,
-    transparent 70%
-  );
-  pointer-events: none;
-}
-
-/* Approach parallax — the goods shift a couple of pixels behind the glass
-   while the glass, its reflections and the stickers stay put. --nx/--ny
-   are cursor position normalized to the tile (set alongside --mx/--my in
-   product-grid.tsx). GPU-only: translate3d + scale on the img. The 1.06
-   overscan is permanent so the drift never exposes an edge. */
-.ms-tile img {
-  transform: scale(1.06);
-  transition: transform 0.3s cubic-bezier(0.2, 0.6, 0.2, 1);
-}
-@media (hover: hover) and (pointer: fine) {
-  /* hover: the slab rises a little further out of its socket — face and
-     base as one rigid piece, straight up. No tilt, no scale, no
-     translateZ: the card stays a perfect rectangle and the grid gaps keep
-     their size. --nx/--ny still drive the goods parallax and the
-     spotlight; the face itself never skews. */
-  .ms-tile:hover {
-    transform: translateY(-9px);
-  }
-  .ms-tile:hover img {
-    transform: translate3d(
-        calc((var(--nx, 0.5) - 0.5) * -5px),
-        calc((var(--ny, 0.5) - 0.5) * -5px),
-        0
-      )
-      scale(1.06);
-    transition-duration: 0.15s;
-  }
-}
-
-/* Reduced motion: goods sit still behind the glass */
-@media (prefers-reduced-motion: reduce) {
-  .ms-tile img {
-    transform: none;
-    transition: none;
-  }
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: #ffffff;
 }
 
 /* Compact email field for the tile-level NOTIFY ME form */
 .ms-notify-field {
   padding: 8px 10px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* ============================================================
-   House plates (Task 51) — welded steel filler plates closing
-   the last row of the catalog rack. Darker than product faces,
-   flush with the frame (no socket, no raise, no base): the wall
-   always reads as finished shop signage instead of a hole where
-   a pane is missing.
+   House plates — branded filler cards that close the last row of
+   the catalog grid, in the deep-forest surface tone.
    ============================================================ */
 .ms-plate {
-  border-radius: 6px;
-  border: 1px solid #334155;
-  /* frame-tone painted steel, one step darker than the mullions */
-  background-image:
-    repeating-linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.05) 0 1px,
-      rgba(255, 255, 255, 0) 1px 3px
-    ),
-    linear-gradient(180deg, #94a3b8 0%, #64748b 45%, #475569 78%, #475569 100%);
-  /* machined edges, quieter than the cabinet bevels */
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -2px 0 rgba(25, 25, 18, 0.3),
-    inset 1px 0 0 rgba(255, 255, 255, 0.1),
-    inset -1px 0 0 rgba(25, 25, 18, 0.12);
+  border-radius: 14px;
+  background: var(--color-ink);
 }
 
 @keyframes ms-plate-in {
@@ -1127,35 +650,29 @@ footer :focus-visible {
 /* ============================================================
    Header search — PERSISTENT (user decision, follows Option A).
    The store's single search lives in the header and is always
-   open: no grip, no collapse, no is-open. A white channel
-   machined to sit in the white rail it lives in — hairline
-   border that deepens on hover, brand focus ring, magnifier
-   mark, ink query text, and a GO key set into the right end.
+   open: no grip, no collapse, no is-open. A wide white pill with
+   a warm border, a big forest search key set into the right end.
    Display (flex/hidden/width) is owned by the JSX Tailwind
    classes, NOT here — unlayered CSS would beat utility layers. */
 
 .ms-hsearch {
   align-items: center;
-  /* 44px: a thumb-sized touch channel for first-time buyers on phones
-     (the old 38px sat under every mobile-touch guideline) */
-  height: 44px;
-  padding-left: 6px;
-  border: 1px solid var(--color-line);
-  border-radius: 6px;
+  /* 48px channel, 44px key — thumb-sized for first-time buyers */
+  height: 48px;
+  padding-left: 8px;
+  border: 1px solid #8C8467;
+  border-radius: 12px;
   background: #ffffff;
-  box-shadow: 0 1px 0 rgba(27, 42, 74, 0.04);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-/* resting on white, the hairline takes one step more weight on hover */
+/* resting on cream, the border takes one step more weight on hover */
 .ms-hsearch:hover {
-  border-color: #c3c9d4;
+  border-color: var(--color-ink);
 }
 /* focused: the channel lights the brand ring */
 .ms-hsearch:focus-within {
   border-color: var(--color-brand);
-  box-shadow:
-    0 0 0 3px rgba(21, 128, 61, 0.15),
-    0 1px 0 rgba(27, 42, 74, 0.04);
+  box-shadow: 0 0 0 2px var(--color-brand);
 }
 
 /* magnifier mark — decorative; clicks fall through to the well */
@@ -1165,13 +682,12 @@ footer :focus-visible {
   justify-content: center;
   flex: 0 0 24px;
   width: 24px;
-  color: #6b7280;
+  color: var(--color-hush);
   pointer-events: none;
 }
 
-/* the well — transparent on the white face (the dark milled
-   socket retired with the hero search): ink query text, brand
-   caret, label-set placeholder */
+/* the well — transparent on the white face: ink query text, brand
+   caret, 15px sentence-case placeholder */
 .ms-hsearch-input {
   flex: 1;
   min-width: 0;
@@ -1179,30 +695,31 @@ footer :focus-visible {
   border: 0;
   outline: none;
   background: transparent;
-  padding: 0 10px 0 4px;
+  padding: 0 10px 0 6px;
   font-family: var(--font-body), "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--color-ink);
   caret-color: var(--color-brand);
 }
 .ms-hsearch-input::placeholder {
-  color: #8a93a5;
+  color: var(--color-hush);
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
-/* GO key — a machined key set into the channel's right end.
-   Doubled class specificity so it re-sizes .ms-key cleanly. 38px inside
-   the 44px channel: near-thumb-size without eating the input well. */
+/* Search key — the forest square set into the channel's right end.
+   Doubled class specificity so it re-sizes .ms-key cleanly. 44px
+   inside the 48px channel. */
 .ms-hsearch .ms-hsearch-key {
   flex: 0 0 auto;
-  height: 38px;
+  height: 40px;
   margin-right: 3px;
-  padding: 0 16px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  padding: 0 18px;
+  font-size: 15px;
+  letter-spacing: normal;
+  border-radius: 10px;
 }
 
 /* Reduced motion: ring and border still swap, nothing animates */
@@ -1226,130 +743,75 @@ footer :focus-visible {
   border: 0;
 }
 
-/* Enhanced button/key styles with improved visual feedback */
+/* Buttons — the shared key. Primary: forest fill, white text.
+   Accent (.ms-key-accent): marigold fill, ink text, 1px #C98F0A border —
+   for exactly one main action per screen. 15px semibold, 12px radius,
+   44px minimum height is carried by the mounting JSX. */
 .ms-key {
   border: 0;
-  border-radius: 4px;
+  border-radius: 12px;
   color: #ffffff;
   background: var(--color-brand);
-  /* Alibaba CTA gauge (Task 57): 13px px-exact — the inherited 10px label
-     read as fine print on a buy button; line-height pinned so keys sit level
-     with the paper slips sharing their row, tracking tightened to keep the
-     wider face from ballooning the wider labels */
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.08em;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.25);
-  transition: 
-    background-color 0.2s, 
-    transform 0.15s,
-    box-shadow 0.2s;
+  letter-spacing: normal;
+  transition: background-color 0.2s, transform 0.15s, box-shadow 0.2s;
 }
 .ms-key:hover {
   background: var(--color-brand-dark);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.25),
-    0 0 8px rgba(21, 128, 61, 0.4);
 }
-.ms-key:active {
-  transform: translateY(1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+/* the system-wide :active press (scale 0.98) lives above */
+/* accent — the marigold main action */
+.ms-key.ms-key-accent {
+  background: var(--color-marigold);
+  color: var(--color-ink);
+  border: 1px solid #C98F0A;
 }
-/* ink variant — the dark key (restock notify submit) */
+.ms-key.ms-key-accent:hover {
+  background: var(--color-marigold-dark);
+  color: var(--color-ink);
+}
+/* ink variant — the deep-forest key (restock notify submit) */
 .ms-key.ms-key-ink {
   background: var(--color-ink);
 }
 .ms-key.ms-key-ink:hover {
   background: var(--color-ink-soft);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.25),
-    0 0 8px rgba(27, 42, 74, 0.4);
+}
+/* disabled — grey, readable text */
+.ms-key:disabled {
+  cursor: not-allowed;
+  background: var(--color-paper-deep);
+  color: var(--color-hush);
 }
 
-/* Enhanced chip/toggle styles */
+/* Chip — the small sand toggle */
 .ms-chip {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  padding: 5px 11px;
-  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  padding: 8px 14px;
+  border-radius: 10px;
   background: var(--color-paper);
-  color: #334155;
-  border: 1.5px solid #94a3b8;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  color: var(--color-ink);
+  border: 1px solid #8C8467;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 .ms-chip:not(.is-static):hover {
-  border-color: #1b2a4a;
-  color: #1b2a4a;
-  box-shadow: 
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 0 0 2px rgba(27, 42, 74, 0.2);
+  border-color: var(--color-ink);
 }
 .ms-chip.is-on {
-  background: #1b2a4a;
-  border-color: #1b2a4a;
+  background: var(--color-brand);
+  border-color: var(--color-brand);
   color: #fff;
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.28);
 }
 .ms-chip.is-static {
   /* static chips don't change — they're labels, not toggles */
   cursor: default;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
-
-/* Pack rail */
-.ms-pack-rail {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 8px;
-}
-
-/* Tab styles */
-.ms-tab {
-  padding: 8px 16px;
-  border-radius: 4px 4px 0 0;
-  background: transparent;
-  border: none;
-  color: var(--color-hush);
-  font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.ms-tab[aria-selected="true"] {
-  color: var(--color-brand);
-  background: white;
-  border-bottom: 2px solid white;
-  position: relative;
-}
-.ms-tab[aria-selected="true"]:after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: white;
-}
-.ms-tab:hover {
-  color: var(--color-ink);
-}
-
 
 /* Touch target: visually unchanged control, 44x44px hit area (Apple HIG minimum). */
 .ms-tap { position: relative; }
