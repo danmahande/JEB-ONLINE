@@ -47,7 +47,7 @@ class ErrorBoundary extends Component<Props, State> {
           </header>
           <main className="flex-1 flex flex-col items-center justify-center p-8">
             <div className="text-center">
-              <h2 className="ms-display text-2xl mb-6">Something went wrong</h2>
+              <h2 className="ms-serif-display text-2xl mb-6">Something went wrong</h2>
               <p className="mb-6 text-hush">
                 Please try again or contact us if the issue persists.
               </p>

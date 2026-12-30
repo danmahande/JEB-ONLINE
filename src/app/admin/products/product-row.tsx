@@ -681,7 +681,7 @@ export function ProductRow({
           <span
             aria-hidden="true"
             className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors ${
-              product.isActive ? "border-brand bg-brand" : "border-line bg-slate-300"
+              product.isActive ? "border-brand bg-brand" : "border-line bg-paper-deep"
             }`}
           >
             <span

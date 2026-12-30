@@ -56,7 +56,7 @@ export default function ContactContent() {
       />
       <main className="min-h-[calc(100vh-140px)] flex flex-col">
         <div className="px-4 md:px-8 py-12 md:py-16">
-          <h1 className="ms-display text-3xl md:text-4xl mb-6">Contact sales</h1>
+          <h1 className="ms-serif-display text-3xl md:text-4xl mb-6">Contact sales</h1>
           <Suspense fallback={null}>
             <QuoteNote />
           </Suspense>
@@ -67,8 +67,8 @@ export default function ContactContent() {
               this site can be tracked any time with the order number.
             </p>
 
-            <div className="rounded-lg border border-line bg-white p-5">
-              <p className="ms-label mb-2 text-hush">EMAIL</p>
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+              <p className="ms-label mb-2 text-hush">Email</p>
               <a
                 className="ms-price text-lg underline decoration-line underline-offset-4 hover:decoration-brand transition-colors"
                 href={contactMailto}
@@ -81,8 +81,8 @@ export default function ContactContent() {
             </div>
 
             {WHATSAPP_NUMBER ? (
-              <div className="rounded-lg border border-line bg-white p-5">
-                <p className="ms-label mb-2 text-hush">WHATSAPP</p>
+              <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+                <p className="ms-label mb-2 text-hush">WhatsApp</p>
                 <a
                   className="ms-price text-lg underline decoration-line underline-offset-4 hover:decoration-brand transition-colors"
                   href={`https://wa.me/${WHATSAPP_NUMBER}`}
@@ -96,8 +96,8 @@ export default function ContactContent() {
                 </p>
               </div>
             ) : (
-              <div className="rounded-lg border border-line bg-white p-5">
-                <p className="ms-label mb-2 text-hush">WHATSAPP</p>
+              <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+                <p className="ms-label mb-2 text-hush">WhatsApp</p>
                 <p className="text-sm leading-relaxed text-ink">
                   Not online yet — we&apos;re wiring it up. Email us in the
                   meantime and we&apos;ll reply the same business day.
@@ -105,8 +105,8 @@ export default function ContactContent() {
               </div>
             )}
 
-            <div className="rounded-lg border border-line bg-white p-5">
-              <p className="ms-label mb-2 text-hush">ORDERS &amp; TRACKING</p>
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+              <p className="ms-label mb-2 text-hush">Orders &amp; tracking</p>
               <a
                 className="ms-price text-lg underline decoration-line underline-offset-4 hover:decoration-brand transition-colors"
                 href="/?view=track"
@@ -119,8 +119,8 @@ export default function ContactContent() {
               </p>
             </div>
 
-            <div className="rounded-lg border border-line bg-white p-5">
-              <p className="ms-label mb-3 text-hush">THE FINE PRINT</p>
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+              <p className="ms-label mb-3 text-hush">The fine print</p>
               <ul className="space-y-2 text-sm">
                 {(
                   [

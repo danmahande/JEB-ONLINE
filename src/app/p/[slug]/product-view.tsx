@@ -24,7 +24,7 @@ import {
 /* A product's own address — /p/[slug]. Same steel as the rack: the tile
    becomes a full sheet, the image pane keeps its glass and sticker stack,
    and the details column reuses the quick-view's controls milled one size
-   larger. The page is reachable from the quick-view's "FULL PRODUCT PAGE"
+   larger. The page is reachable from the quick-view's "Full product page"
    link, from the sitemap, and straight from a shared URL. */
 export default function ProductView({
   product,
@@ -87,7 +87,7 @@ export default function ProductView({
       if (!line) return;
       addLine(line);
       toast({
-        title: "ADDED TO CART",
+        title: "Added to cart",
         description: `${product.productLabel} · ${line.qty} kg`,
       });
     } else {
@@ -105,7 +105,7 @@ export default function ProductView({
         maxStock: product.currentStock,
       });
       toast({
-        title: "ADDED TO CART",
+        title: "Added to cart",
         description: `${product.productLabel} · ${v.label} × ${qty}`,
       });
     }
@@ -131,7 +131,7 @@ export default function ProductView({
       if (!res.ok || !data.success) throw new Error(data.error || "Could not save the alert");
       setNotifyDone(true);
       toast({
-        title: data.already ? "ALREADY ON THE LIST" : "WE'LL NOTIFY YOU",
+        title: data.already ? "Already on the list" : "We'll notify you",
         description: `${product.productLabel} — restock alert set for ${notifyEmail.trim()}.`,
       });
       setNotifyEmail("");
@@ -162,12 +162,12 @@ export default function ProductView({
         <div className="ms-view-in flex-1 flex flex-col">
           <section className="bg-mist py-10 md:py-14" aria-label={product.productLabel}>
             {/* toolbar module — same control rail as the catalog/checkout */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-0 rounded-t-lg border border-b-0 border-line bg-white px-4 py-3 md:px-5 md:py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-0 rounded-t-2xl border border-b-0 border-line bg-white px-4 py-3 md:px-5 md:py-3.5">
               <Link
                 href="/?view=shop"
-                className="ms-label hover:text-brand transition-colors"
+                className="ms-label text-hush hover:text-brand transition-colors"
               >
-                ← CATALOG
+                ← Catalog
               </Link>
               <p className="ms-label text-hush truncate">
                 {product.category} / {product.brand || product.merchantName}
@@ -176,9 +176,9 @@ export default function ProductView({
 
             {/* the sheet — one product on the shopfront frame */}
             <div className="ms-shopfront">
-              <div className="grid md:grid-cols-2 border-x border-b border-line bg-white overflow-hidden">
+              <div className="grid md:grid-cols-2 rounded-b-2xl border border-t-0 border-line bg-white overflow-hidden shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
                 {/* image pane — glass, sticker stack, same as the rack tiles */}
-                <div className="relative aspect-square bg-muted border-b md:border-b-0 md:border-r border-line">
+                <div className="relative aspect-square bg-paper border-b md:border-b-0 md:border-r border-line">
                   <Image
                     src={product.image || "/products/placeholder.png"}
                     alt={product.productLabel}
@@ -188,17 +188,17 @@ export default function ProductView({
                     className="object-cover"
                   />
                   <div className="ms-sticker-stack absolute top-3 left-3 flex flex-col items-start gap-1.5 pointer-events-none">
-                    <span className="ms-label ms-sticker bg-white px-2 py-1 text-ink">
-                      {product.category}
+                    <span className="ms-label ms-sticker px-2.5 py-1 text-ink">
+                      {product.category === "GRAINS" ? "Grains" : "Hardware"}
                     </span>
                     {active?.isEac && active.dutyRate === 0 && (
-                      <span className="ms-label ms-sticker bg-emerald-500 text-white px-2 py-1">
-                        0% DUTY
+                      <span className="ms-label ms-sticker bg-brand text-white px-2.5 py-1">
+                        0% duty
                       </span>
                     )}
                   </div>
-                  <span className="ms-label absolute bottom-3 left-3 bg-white border border-line px-2 py-1 text-ink">
-                    HS {product.hsCode} · ORIGIN {product.originCountry}
+                  <span className="ms-label absolute bottom-3 left-3 rounded-lg border border-line bg-white/[0.92] px-2.5 py-1 text-ink">
+                    HS {product.hsCode} · origin {product.originCountry}
                   </span>
                 </div>
 
@@ -207,7 +207,7 @@ export default function ProductView({
                   <p className="ms-label text-hush mb-2">
                     {product.brand} · {product.unitSellingPrice > 0 ? product.merchantName : ""}
                   </p>
-                  <h1 className="ms-display min-w-0 break-words text-3xl md:text-4xl mb-4 normal-case tracking-tight" title={product.productLabel}>
+                  <h1 className="ms-serif-display min-w-0 break-words text-3xl md:text-4xl mb-4" title={product.productLabel}>
                     {product.productLabel}
                   </h1>
 
@@ -220,7 +220,7 @@ export default function ProductView({
                   {/* pack rail — the same selector slot as the rack */}
                   {product.variants.length > 1 && !isGrain && (
                     <div className="mb-5">
-                      <p className="ms-label mb-2 text-hush">SELECT PACK</p>
+                      <p className="ms-label mb-2 text-hush">Select pack</p>
                       <div
                         className="flex flex-wrap gap-2"
                         role="group"
@@ -243,7 +243,7 @@ export default function ProductView({
                   {/* price + stock */}
                   <div className="flex items-baseline justify-between border-t border-line pt-4 mt-auto">
                     <div>
-                      <p className="ms-label text-hush mb-1">UNIT PRICE</p>
+                      <p className="ms-label text-hush mb-1">Price</p>
                       <p
                         key={region}
                         className="ms-price ms-price-flash text-2xl md:text-3xl tracking-tight text-brand"
@@ -253,11 +253,10 @@ export default function ProductView({
                     </div>
                     <p className={`ms-label text-right ${out ? "text-red-500" : ""}`}>
                       {out ? (
-                        "SOLD OUT"
+                        "Sold out"
                       ) : (
                         <>
-                          {stockLimit} {isGrain ? "kg" : product.unit}
-                          {stockLimit === 1 ? "" : "S"} IN STOCK
+                          {stockLimit.toLocaleString("en-US")} {isGrain ? "kg" : product.unit} in stock
                         </>
                       )}
                     </p>
@@ -267,14 +266,14 @@ export default function ProductView({
                   {out ? (
                     <div className="mt-5">
                       {notifyDone ? (
-                        <p className="ms-label text-emerald-600 flex items-center gap-2">
-                          <span aria-hidden="true">✓</span> ON THE LIST — WE&apos;LL EMAIL WHEN
-                          IT'S BACK
+                        <p className="ms-label text-brand flex items-center gap-2">
+                          <span aria-hidden="true">✓</span> On the list — we&apos;ll email
+                          when it&apos;s back
                         </p>
                       ) : (
                         <form onSubmit={handleNotify} className="flex flex-col gap-1.5">
                           <p className="ms-label mb-1 text-hush">
-                            NOTIFY ME WHEN IT&apos;S BACK IN STOCK
+                            Notify me when it&apos;s back in stock
                           </p>
                           <div className="flex gap-1.5">
                             <input
@@ -306,7 +305,7 @@ export default function ProductView({
                   ) : (
                     <div className="flex gap-2 mt-5 items-end">
                       <div className="min-w-0 flex-1" role="group" aria-label="Quantity">
-                        <p className="ms-label mb-2 text-hush">QUANTITY</p>
+                        <p className="ms-label mb-2 text-hush">Quantity</p>
                         <QuantityInput
                           value={qty}
                           maxStock={stockLimit}
@@ -322,7 +321,7 @@ export default function ProductView({
                         onClick={handleAdd}
                         className="ms-label ms-key flex-1 px-6 py-4"
                       >
-                        {qty > 1 ? `ADD ${qty} TO CART` : "ADD TO CART"}
+                        {qty > 1 ? `Add ${qty} to cart` : "Add to cart"}
                       </button>
                     </div>
                   )}
@@ -331,11 +330,11 @@ export default function ProductView({
                   <p className="ms-label mt-4 text-hush">
                     {active?.isEac && active.dutyRate === 0
                       ? leviesFor(active.region).length > 0
-                        ? `EAC ORIGIN — NO IMPORT DUTY. BORDER LEVIES & VAT APPLY AT CHECKOUT.`
-                        : `EAC ORIGIN — NO IMPORT DUTY. VAT APPLIES AT CHECKOUT.`
+                        ? `EAC origin — no import duty. Border levies and VAT apply at checkout.`
+                        : `EAC origin — no import duty. VAT applies at checkout.`
                       : active?.isEac
-                        ? `EAC CORRIDOR — TRANSITIONAL DUTY, LEVIES & VAT ESTIMATED AT CHECKOUT.`
-                        : `INTERNATIONAL ORDERS — DUTY ESTIMATED AT CHECKOUT.`}
+                        ? `EAC corridor — transitional duty, levies and VAT estimated at checkout.`
+                        : `International orders — duty estimated at checkout.`}
                   </p>
                 </div>
               </div>

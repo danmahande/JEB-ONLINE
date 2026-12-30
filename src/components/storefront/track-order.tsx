@@ -53,16 +53,16 @@ export default function TrackOrder() {
   return (
     <section className="px-4 md:px-8 py-10 md:py-14 min-h-[60vh]" aria-label="Track order">
       {/* toolbar module — same control rail as the catalog/checkout */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 md:mb-8 rounded-lg border border-line bg-white px-4 py-3 md:px-5 md:py-3.5">
-        <h2 className="ms-display text-2xl md:text-3xl leading-none tracking-tight">TRACK ORDER</h2>
-        <p className="ms-label text-hush">LIVE FROM THE WAREHOUSE</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 md:mb-8 rounded-xl border border-line bg-white px-4 py-3 md:px-5 md:py-3.5">
+        <h2 className="ms-serif-display text-2xl md:text-3xl leading-tight">Track your order</h2>
+        <p className="ms-label text-hush">Live from the warehouse</p>
       </div>
 
       <div className="max-w-2xl">
-        <div className="flex border border-line bg-white">
+        <div className="flex overflow-hidden rounded-xl border border-[#8C8467] bg-white">
           <input
             className="ms-field border-0"
-            placeholder="ORDER NO. (E.G. DS100001) OR TRACKING NO."
+            placeholder="Order number (e.g. DS100001) or tracking number"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && lookup()}
@@ -70,33 +70,33 @@ export default function TrackOrder() {
           />
           <button
             onClick={lookup}
-            className="ms-label bg-brand text-white px-6 md:px-10 hover:bg-brand-dark transition-colors"
+            className="ms-key min-h-11 px-6 md:px-10"
           >
-            {state === "loading" ? "…" : "FIND"}
+            {state === "loading" ? "…" : "Find"}
           </button>
         </div>
 
         {state === "notfound" && (
-          <p className="ms-label mt-4 border border-line bg-white px-4 py-3" role="status">
-            NO ORDER FOUND FOR “{query.toUpperCase()}”. CHECK THE NUMBER OR CONTACT SALES.
+          <p className="ms-label mt-4 rounded-xl border border-line bg-white px-4 py-3 text-ink" role="status">
+            No order found for “{query.toUpperCase()}”. Check the number or contact sales.
           </p>
         )}
         {state === "error" && (
-          <p className="ms-label mt-4 border border-red-500 text-red-500 bg-white px-4 py-3" role="alert">
-            LOOKUP FAILED — TRY AGAIN.
+          <p className="ms-label mt-4 rounded-xl border border-red-500 text-red-700 bg-white px-4 py-3" role="alert">
+            Lookup failed — try again.
           </p>
         )}
 
         {state === "found" && order && (
-          <div className="mt-8 rounded-lg border border-line bg-white overflow-hidden">
+          <div className="mt-8 rounded-2xl border border-line bg-white overflow-hidden shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
             {/* header */}
             <div className="flex flex-wrap justify-between gap-4 p-5 border-b border-line bg-ink text-white">
               <div>
-                <p className="ms-label opacity-60 mb-1">ORDER</p>
+                <p className="ms-label text-white/70 mb-1">Order</p>
                 <p className="ms-price text-2xl tracking-tight">{order.orderNumber}</p>
               </div>
               <div className="text-right">
-                <p className="ms-label opacity-60 mb-1">TRACKING</p>
+                <p className="ms-label text-white/70 mb-1">Tracking</p>
                 <p className="ms-price text-lg">{order.trackingNumber || "—"}</p>
               </div>
             </div>
@@ -178,11 +178,11 @@ export default function TrackOrder() {
                 </div>
               </div>
               {order.status === "returned" && (
-                <p className="ms-label mt-6 text-center text-red-500">ORDER RETURNED</p>
+                <p className="ms-label mt-6 text-center text-red-700">Order returned</p>
               )}
               {order.status === "cancelled" && (
-                <p className="ms-label mt-6 text-center text-red-500">
-                  ORDER CANCELLED — CONTACT SALES IF THIS WASN’T YOU
+                <p className="ms-label mt-6 text-center text-red-700">
+                  Order cancelled — contact sales if this wasn’t you
                 </p>
               )}
             </div>
@@ -190,22 +190,22 @@ export default function TrackOrder() {
             {/* meta */}
             <div className="grid sm:grid-cols-2 sm:divide-x divide-line border-b border-line">
               <div className="p-5 space-y-1.5">
-                <p className="ms-label text-hush mb-2">SHIPMENT</p>
-                <p className="text-sm"><b>DESTINATION:</b> {order.destination || "—"}</p>
-                <p className="text-sm"><b>PLACED:</b> {new Date(order.orderDate).toLocaleDateString()}</p>
+                <p className="ms-label text-hush mb-2">Shipment</p>
+                <p className="text-sm"><b>Destination:</b> {order.destination || "—"}</p>
+                <p className="text-sm"><b>Placed:</b> {new Date(order.orderDate).toLocaleDateString()}</p>
                 {order.operatorName && (
                   <p className="text-sm">
-                    <b>DISPATCH:</b> via {order.operatorName.toUpperCase()} — your
+                    <b>Dispatch:</b> via {order.operatorName} — your
                     receiver collects at the destination bus terminal under the
                     operator&apos;s waybill
                   </p>
                 )}
               </div>
               <div className="p-5 space-y-1.5">
-                <p className="ms-label text-hush mb-2">PAYMENT</p>
-                <p className="text-sm"><b>METHOD:</b> {paymentMethodLabel(order.paymentMethod)}</p>
+                <p className="ms-label text-hush mb-2">Payment</p>
+                <p className="text-sm"><b>Method:</b> {paymentMethodLabel(order.paymentMethod)}</p>
                 <p className="text-sm">
-                  <b>TOTAL:</b> ${order.totalAmount.toFixed(2)}
+                  <b>Total:</b> ${order.totalAmount.toFixed(2)}
                   {order.currency !== "USD" && order.fxRate && (
                     <span className="text-hush">
                       {" "}
@@ -219,12 +219,12 @@ export default function TrackOrder() {
 
             {/* items */}
             <div className="p-5 border-b border-line">
-              <p className="ms-label text-hush mb-3">ITEMS</p>
+              <p className="ms-label text-hush mb-3">Items</p>
               <div className="divide-y divide-line">
                 {lineItems.map((li, i) => (
                   <div key={i} className="flex justify-between gap-3 py-2.5 text-sm">
                     <span>
-                      <b className="uppercase">{li.productName}</b>
+                      <b>{li.productName}</b>
                       <span className="text-hush">
                         {" "}
                         · {li.variant} × {li.qty}
@@ -241,7 +241,7 @@ export default function TrackOrder() {
             {/* events */}
             {events.length > 0 && (
               <div className="p-5">
-                <p className="ms-label text-hush mb-3">HISTORY</p>
+                <p className="ms-label text-hush mb-3">History</p>
                 <ul className="space-y-2">
                   {events.map((ev) => (
                     <li key={ev.id} className="text-caption tracking-wide">

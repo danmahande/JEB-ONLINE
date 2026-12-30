@@ -19,7 +19,7 @@ export default function ShippingContent() {
       />
       <main className="min-h-[calc(100vh-140px)] flex flex-col">
         <div className="px-4 md:px-8 py-12 md:py-16">
-          <h1 className="ms-display text-3xl md:text-4xl mb-6">
+          <h1 className="ms-serif-display text-3xl md:text-4xl mb-6">
             Shipping Policy
           </h1>
           <div className="max-w-2xl">

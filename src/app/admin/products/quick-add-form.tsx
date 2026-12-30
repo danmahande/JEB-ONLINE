@@ -825,7 +825,7 @@ export function QuickAddForm({
         <aside className="lg:sticky lg:top-4 lg:self-start">
           <p className="text-sm font-medium text-hush">How customers will see it</p>
           <div className="mt-2 overflow-hidden rounded-md border border-line bg-white">
-            <div className="relative aspect-[4/3] bg-slate-100">
+            <div className="relative aspect-[4/3] bg-paper">
               <Image
                 alt=""
                 className="object-cover"
@@ -838,7 +838,7 @@ export function QuickAddForm({
               <p className="text-base font-semibold text-ink">
                 {name.trim() || "Your product"}
               </p>
-              <p className="mt-1 text-base text-slate-700">
+              <p className="mt-1 text-base text-hush">
                 {preview
                   ? `${formatLocalAmount(preview.amount, ugRegion)} / ${preview.unit}`
                   : `Add a price per ${unitLabel}`}

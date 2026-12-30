@@ -337,7 +337,7 @@ export default function Header({
                  onClick={() => onNavigate("shop")}
                  className={clsx(
                    "text-[15px] font-medium hover:underline underline-offset-4",
-                   /* one color class at a time — stacking text-slate-700 on
+                   /* one color class at a time — stacking a muted utility on
                       text-brand lets the stylesheet order pick the winner */
                    shopActive ? "text-brand underline" : "text-hush"
                  )}

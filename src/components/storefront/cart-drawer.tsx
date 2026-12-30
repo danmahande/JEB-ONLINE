@@ -51,14 +51,14 @@ export function CartDrawer({
           </div>
           <div className="container mx-auto flex max-h-[75vh] flex-col px-4 pb-24 md:px-6">
             <div className="flex items-center justify-between pb-4">
-              <Drawer.Title className="ms-display text-2xl">CART</Drawer.Title>
+              <Drawer.Title className="ms-serif-display text-2xl">Your cart</Drawer.Title>
               <div className="flex items-center gap-4">
                 <button
                   onClick={clear}
                   className="min-h-11 px-2 ms-label text-hush hover:text-ink disabled:opacity-40"
                   disabled={lines.length === 0}
                 >
-                  CLEAR
+                  Clear
                 </button>
                 <Drawer.Close asChild>
                   <button className="size-11 flex items-center justify-center ms-label ms-tap text-hush hover:text-ink">
@@ -70,14 +70,14 @@ export function CartDrawer({
 
             {lines.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
-                <p className="ms-display mb-6 text-hush">EMPTY</p>
-                <p className="mb-6 text-hush">ADD GRAINS OR HARDWARE TO CONTINUE</p>
+                <p className="ms-serif-display mb-6 text-2xl text-hush">Your cart is empty</p>
+                <p className="mb-6 text-hush">Add grains or hardware to continue.</p>
                 <Button
                   variant="outline"
                   onClick={() => onOpenChange(false)}
-                  className="ms-label px-6 py-3"
+                  className="px-6 py-3"
                 >
-                  CONTINUE SHOPPING
+                  Continue shopping
                 </Button>
               </div>
             ) : (
@@ -140,16 +140,16 @@ export function CartDrawer({
                   {q && (
                     <div className="space-y-3 pb-4">
                       <div className="flex justify-between text-sm">
-                        <span>SUBTOTAL</span>
+                        <span>Subtotal</span>
                         <span>{totalFmt(q.subtotal)}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span>DUTY ({pct(displayRegion!.dutyRate)})</span>
+                        <span>Duty ({pct(displayRegion!.dutyRate)})</span>
                         <span>{totalFmt(q.duty)}</span>
                       </div>
                       {q.levies.length > 0 && (
                         <div className="flex justify-between text-sm">
-                          <span>LEVIES ({levyTag(displayRegion!.region)})</span>
+                          <span>Levies ({levyTag(displayRegion!.region)})</span>
                           <span>{totalFmt(q.leviesTotal)}</span>
                         </div>
                       )}
@@ -158,7 +158,7 @@ export function CartDrawer({
                         <span>{totalFmt(q.vat)}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span>FREIGHT</span>
+                        <span>Freight</span>
                         <span>{totalFmt(q.shipping)}</span>
                       </div>
                       {displayRegion!.isEac && (
@@ -168,13 +168,13 @@ export function CartDrawer({
                         </p>
                       )}
                       <div className="flex justify-between border-t border-line pt-3 font-bold">
-                        <span>TOTAL</span>
+                        <span>Total</span>
                         <span className="text-brand">{totalFmt(q.total)}</span>
                       </div>
                     </div>
                   )}
                   
-                  <p className="mb-3 text-sm font-medium text-slate-800" aria-live="polite">
+                  <p className="mb-3 text-sm font-medium text-ink" aria-live="polite">
                     {q && q.totalWeightKg >= MINIMUM_ORDER_WEIGHT_KG
                       ? "Ready to checkout."
                       : `${Math.floor(q?.totalWeightKg ?? 0)} of ${MINIMUM_ORDER_WEIGHT_KG} kg. Add ${Math.max(0, Math.ceil(MINIMUM_ORDER_WEIGHT_KG - (q?.totalWeightKg ?? 0)))} more kg to checkout.`}
@@ -183,16 +183,16 @@ export function CartDrawer({
                     <Button
                       variant="outline"
                       onClick={() => onOpenChange(false)}
-                      className="ms-label px-4 py-3"
+                      className="px-4 py-3"
                     >
-                      CONTINUE SHOPPING
+                      Continue shopping
                     </Button>
                     <Button
                       disabled={!q || q.totalWeightKg < MINIMUM_ORDER_WEIGHT_KG}
-                      className="ms-label ms-key bg-primary hover:bg-primary/90 px-4 py-3 flex items-center justify-center gap-2"
+                      className="ms-key ms-key-accent px-4 py-3 flex items-center justify-center gap-2 disabled:bg-paper-deep disabled:text-hush"
                       onClick={onCheckout}
                     >
-                      {`CHECKOUT (${q ? totalFmt(q.total) : "—"})`}
+                      {`Checkout (${q ? totalFmt(q.total) : "—"})`}
                     </Button>
                   </div>
                 </div>

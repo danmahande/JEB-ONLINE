@@ -3,10 +3,10 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <main className="ms-root min-h-screen flex items-center justify-center bg-mist px-4">
-      <div className="max-w-md w-full text-center rounded-lg border border-line bg-white p-10">
-        <p className="ms-label text-hush mb-2">404 — NOT ON ANY SHELF</p>
-        <h1 className="ms-display text-3xl tracking-tight mb-4">
-          SHELF DOESN&apos;T EXIST
+      <div className="max-w-md w-full text-center rounded-2xl border border-line bg-white p-10 shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+        <p className="ms-label text-hush mb-2">404 — not on any shelf</p>
+        <h1 className="ms-serif-display text-3xl mb-4">
+          This page doesn&apos;t exist
         </h1>
         <p className="text-sm text-hush mb-8 leading-relaxed">
           The page you asked for isn&apos;t stocked here — it may have moved or

@@ -443,7 +443,7 @@ export function AdminRates() {
                         className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors ${
                           region.autoRefresh
                             ? "border-brand bg-brand"
-                            : "border-line bg-slate-300"
+                            : "border-line bg-paper-deep"
                         }`}
                       >
                         <span

@@ -110,7 +110,7 @@ export default function QuantityInput({
           onClick={() => changeBy(-step)}
           disabled={value <= (minimum === 0 ? 0 : minimum)}
           aria-label={`Decrease ${productLabel} quantity by ${step}${unit === "kg" ? " kg" : ""}`}
-          className="size-11 shrink-0 rounded-lg border border-line text-xl font-semibold text-ink disabled:cursor-not-allowed disabled:text-slate-400"
+          className="size-11 shrink-0 rounded-xl border border-[#8C8467] bg-white text-xl font-semibold text-ink hover:bg-paper disabled:cursor-not-allowed disabled:text-hush/60 disabled:hover:bg-white"
         >
           −
         </button>
@@ -127,19 +127,19 @@ export default function QuantityInput({
               onChange(minimum);
             }
           }}
-          className={`h-11 min-w-0 flex-1 rounded-lg border border-line bg-white text-center font-semibold tabular-nums text-ink ${inputTextSize}`}
+          className={`h-11 min-w-0 flex-1 rounded-xl border border-[#8C8467] bg-white text-center font-semibold tabular-nums text-ink ${inputTextSize}`}
         />
         <button
           type="button"
           onClick={() => changeBy(step)}
           disabled={value >= maxStock}
           aria-label={`Increase ${productLabel} quantity by ${step}${unit === "kg" ? " kg" : ""}`}
-          className="size-11 shrink-0 rounded-lg border border-line bg-green-700 text-xl font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-200 disabled:text-slate-600"
+          className="size-11 shrink-0 rounded-xl border border-brand bg-brand text-xl font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:border-paper-deep disabled:bg-paper-deep disabled:text-hush"
         >
           +
         </button>
       </div>
-      <p className="mt-1.5 w-full text-center text-sm leading-5 text-slate-700" aria-live="polite">
+      <p className="mt-1.5 w-full text-center text-sm leading-5 text-hush" aria-live="polite">
         {readout}
       </p>
     </div>

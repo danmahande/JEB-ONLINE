@@ -40,40 +40,40 @@ export default function Confirmation({
   return (
     <section className="px-4 md:px-8 py-10 md:py-14" aria-label="Order confirmation">
       {/* toolbar module — same control rail as the catalog/checkout, not a magazine headline */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 md:mb-8 rounded-lg border border-line bg-white px-4 py-3 md:px-5 md:py-3.5">
-        <h2 className="ms-display text-2xl md:text-3xl leading-none tracking-tight">
-          ORDER CONFIRMED
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 md:mb-8 rounded-xl border border-line bg-white px-4 py-3 md:px-5 md:py-3.5">
+        <h2 className="ms-serif-display text-2xl md:text-3xl leading-tight">
+          Order confirmed
         </h2>
-        <p className="ms-label text-hush">NO. {order.orderNumber}</p>
+        <p className="ms-label text-hush">No. {order.orderNumber}</p>
       </div>
 
       <div className="max-w-xl">
-        <div className="rounded-lg border border-line bg-white text-left">
+        <div className="rounded-2xl border border-line bg-white text-left shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
           <div className="grid grid-cols-2 divide-x divide-line border-b border-line">
             <div className="p-4">
-              <p className="ms-label text-hush mb-1">ORDER NO.</p>
+              <p className="ms-label text-hush mb-1">Order number</p>
               <p className="ms-price text-lg">{order.orderNumber}</p>
             </div>
             <div className="p-4">
-              <p className="ms-label text-hush mb-1">TRACKING NO.</p>
+              <p className="ms-label text-hush mb-1">Tracking number</p>
               <p className="ms-price text-lg break-all">{order.trackingNumber}</p>
             </div>
           </div>
 
           <div className="p-4 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm border-b border-line">
-            <p><span className="text-hush">DESTINATION:</span> <b>{order.destination}</b></p>
+            <p><span className="text-hush">Destination:</span> <b>{order.destination}</b></p>
             <p><span className="text-hush">ETA:</span> <b>{order.etaDays}</b></p>
             <p>
-              <span className="text-hush">DISPATCH:</span>{" "}
-              <b>{order.operatorName ? `VIA ${order.operatorName.toUpperCase()}` : "STANDARD FREIGHT"}</b>
+              <span className="text-hush">Dispatch:</span>{" "}
+              <b>{order.operatorName ? `via ${order.operatorName}` : "standard freight"}</b>
             </p>
-            <p><span className="text-hush">PAYMENT:</span> <b>{paymentMethodLabel(order.paymentMethod)}</b></p>
-            <p><span className="text-hush">AMOUNT TO PAY:</span> <b>{local}</b> <span className="text-hush">(${order.totalAmount.toFixed(2)})</span></p>
+            <p><span className="text-hush">Payment:</span> <b>{paymentMethodLabel(order.paymentMethod)}</b></p>
+            <p><span className="text-hush">Amount to pay:</span> <b>{local}</b> <span className="text-hush">(${order.totalAmount.toFixed(2)})</span></p>
           </div>
 
           {order.receiverName && (
             <div className="p-4 space-y-1.5 text-sm border-b border-line">
-              <p className="ms-label text-hush mb-2">TERMINAL COLLECTION</p>
+              <p className="ms-label text-hush mb-2">Terminal collection</p>
               <p className="leading-relaxed">
                 <b>{order.receiverName}</b> ({order.receiverPhone}) collects the
                 order at the destination bus terminal. They may be asked for ID
@@ -86,7 +86,7 @@ export default function Confirmation({
               the steps. This panel is the customer's single task after the
               order exists — it must not hide behind a phone call. */}
           <div className="p-4 space-y-2 text-sm border-b border-line">
-            <p className="ms-label text-hush mb-2">PAY NEXT</p>
+            <p className="ms-label text-hush mb-2">Pay next</p>
             <p className="leading-relaxed">
               Nothing was charged online. Pay the full amount — <b>{local}</b>{" "}
               <span className="text-hush">(${order.totalAmount.toFixed(2)})</span> —{" "}
@@ -108,13 +108,13 @@ export default function Confirmation({
           </div>
 
           <div className="p-4 space-y-1.5 text-sm border-t border-line">
-            <p className="ms-label text-hush mb-2">COST BREAKDOWN (USD)</p>
-            <div className="flex justify-between"><span className="text-hush">SUBTOTAL</span><span>${order.subtotal.toFixed(2)}</span></div>
-            <div className="flex justify-between"><span className="text-hush">IMPORT DUTY</span><span>${order.dutyAmount.toFixed(2)}</span></div>
+            <p className="ms-label text-hush mb-2">Cost breakdown (USD)</p>
+            <div className="flex justify-between"><span className="text-hush">Subtotal</span><span>${order.subtotal.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span className="text-hush">Import duty</span><span>${order.dutyAmount.toFixed(2)}</span></div>
             {!!order.leviesAmount && order.leviesAmount > 0 && (
               <div className="flex justify-between">
                 <span className="text-hush">
-                  BORDER LEVIES{order.levyLines?.length ? ` (${order.levyLines.map((l) => l.code).join(" + ")})` : ""}
+                  Border levies{order.levyLines?.length ? ` (${order.levyLines.map((l) => l.code).join(" + ")})` : ""}
                 </span>
                 <span>${order.leviesAmount.toFixed(2)}</span>
               </div>
@@ -122,29 +122,30 @@ export default function Confirmation({
             <div className="flex justify-between"><span className="text-hush">VAT</span><span>${order.vatAmount.toFixed(2)}</span></div>
             <div className="flex justify-between">
               <span className="text-hush">
-                {order.operatorName ? `BUS CARGO — ${order.operatorName.toUpperCase()}` : "FREIGHT"}
+                {order.operatorName ? `Bus cargo — ${order.operatorName}` : "Freight"}
               </span>
               <span>${order.shippingAmount.toFixed(2)}</span>
             </div>
             <div className="flex justify-between border-t border-line pt-2 items-baseline">
-              <span className="ms-label">TOTAL</span>
+              <span className="ms-label text-ink">Total</span>
               <span className="ms-price">${order.totalAmount.toFixed(2)}</span>
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2 mt-8">
-          <button onClick={onTrack} className="ms-label bg-brand text-white min-h-11 px-8 py-4 hover:bg-brand-dark transition-colors">
-            TRACK THIS ORDER →
+          <button onClick={onTrack} className="ms-key min-h-11 px-8">
+            Track this order →
           </button>
-          <button onClick={onContinue} className="ms-label border border-line bg-white min-h-11 px-8 py-4 hover:bg-ink hover:text-white transition-colors">
-            CONTINUE SHOPPING
+          <button onClick={onContinue} className="min-h-11 rounded-xl border border-[#8C8467] bg-white px-8 text-[15px] font-semibold text-ink transition-colors hover:bg-paper">
+            Continue shopping
           </button>
         </div>
 
         <p className="ms-label text-hush mt-6 leading-relaxed">
-          YOUR ORDER IS CONFIRMED AS “{order.status.toUpperCase()}” — OUR WAREHOUSE
-          TEAM PICKS AND PACKS IT, AND IT IS DISPATCHED WHEN YOUR PAYMENT ARRIVES.
+          Your order is confirmed as “{order.status.replaceAll("_", " ")}” — our
+          warehouse team picks and packs it, and it is dispatched when your
+          payment arrives.
         </p>
       </div>
     </section>
@@ -167,8 +168,8 @@ export function OrderNotFoundPanel({
 }) {
   return (
     <section className="px-4 md:px-8 py-16" aria-label="Order not found">
-      <div className="mx-auto max-w-xl rounded-lg border border-line bg-white p-6 md:p-8 text-center">
-        <h2 className="ms-display mb-3 text-2xl normal-case">We can&apos;t find your order on this device</h2>
+      <div className="mx-auto max-w-xl rounded-2xl border border-line bg-white p-6 md:p-8 text-center shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+        <h2 className="ms-serif-display mb-3 text-2xl">We can&apos;t find your order on this device</h2>
         <p className="mb-2 text-sm leading-relaxed text-hush">
           This page shows the order you just placed in this tab. If you placed
           an order, it is safe — nothing is lost.
@@ -180,15 +181,15 @@ export function OrderNotFoundPanel({
         <div className="flex flex-wrap justify-center gap-2">
           <button
             onClick={onTrack}
-            className="ms-label bg-brand text-white min-h-11 px-8 py-4 hover:bg-brand-dark transition-colors"
+            className="ms-key min-h-11 px-8"
           >
-            TRACK MY ORDER →
+            Track my order →
           </button>
           <button
             onClick={onContinue}
-            className="ms-label border border-line bg-white min-h-11 px-8 py-4 hover:bg-ink hover:text-white transition-colors"
+            className="min-h-11 rounded-xl border border-[#8C8467] bg-white px-8 text-[15px] font-semibold text-ink transition-colors hover:bg-paper"
           >
-            CONTINUE SHOPPING
+            Continue shopping
           </button>
         </div>
       </div>

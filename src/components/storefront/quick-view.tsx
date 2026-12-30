@@ -190,7 +190,7 @@ export default function QuickView({
             <p className="ms-label text-hush mb-2">
               {product.brand} · {product.category}
             </p>
-            <h3 className="ms-display text-3xl md:text-4xl mb-4 normal-case min-w-0 break-words" title={product.productLabel}>{product.productLabel}</h3>
+            <h3 className="ms-serif-display text-3xl md:text-4xl mb-4 min-w-0 break-words" title={product.productLabel}>{product.productLabel}</h3>
 
             <p className="text-sm leading-relaxed mb-6 opacity-80">
               {product.description}
@@ -199,7 +199,7 @@ export default function QuickView({
             {/* variants */}
             {product.variants.length > 1 && !isGrain && (
               <div className="mb-5">
-                <p className="ms-label mb-2 text-hush">SELECT PACK</p>
+                <p className="ms-label mb-2 text-hush">Select pack</p>
                 <div className="flex flex-wrap gap-2">
                   {product.variants.map((pv, i) => (
                     <button
@@ -217,18 +217,17 @@ export default function QuickView({
             {/* price + stock */}
             <div className="flex items-baseline justify-between border-t border-line pt-4 mt-auto">
               <div>
-                <p className="ms-label text-hush mb-1">UNIT PRICE</p>
+                <p className="ms-label text-hush mb-1">Price</p>
                 <p className="ms-price text-2xl md:text-3xl tracking-tight text-brand">
-                  {priceUsd === null ? "PRICE UNAVAILABLE" : totalFmt(displayPriceUsd)}
+                  {priceUsd === null ? "Price unavailable" : totalFmt(displayPriceUsd)}
                 </p>
               </div>
               <p className={`ms-label text-right ${out ? "text-red-500" : ""}`}>
                 {out ? (
-                  "SOLD OUT"
+                  "Sold out"
                 ) : (
                   <>
-                    {stockLimit} {isGrain ? "kg" : product.unit}
-                    {stockLimit === 1 ? "" : "S"} IN STOCK
+                    {stockLimit.toLocaleString("en-US")} {isGrain ? "kg" : product.unit} in stock
                   </>
                 )}
               </p>
@@ -237,7 +236,7 @@ export default function QuickView({
             {/* qty + add */}
             <div className="flex gap-2 mt-5 items-end">
               <div className="min-w-0 flex-1" role="group" aria-label="Quantity">
-                <p className="ms-label mb-2 text-hush">QUANTITY</p>
+                <p className="ms-label mb-2 text-hush">Quantity</p>
                 <QuantityInput
                   value={qty}
                   maxStock={stockLimit}
@@ -253,18 +252,18 @@ export default function QuickView({
                 disabled={out}
                 className="ms-label ms-key flex-1 px-6 py-3 disabled:opacity-30 disabled:cursor-not-allowed"
               >
-                {out ? "UNAVAILABLE" : qty > 1 ? `ADD ${qty} TO CART` : "ADD TO CART"}
+                {out ? "Unavailable" : qty > 1 ? `Add ${qty} to cart` : "Add to cart"}
               </button>
             </div>
 
             <p className="ms-label mt-4 text-hush">
               {active?.isEac && active.dutyRate === 0
                 ? leviesFor(active.region).length > 0
-                  ? "EAC ORIGIN — NO IMPORT DUTY. BORDER LEVIES & VAT APPLY AT CHECKOUT."
-                  : "EAC ORIGIN — NO IMPORT DUTY. VAT APPLIES AT CHECKOUT."
+                  ? "EAC origin — no import duty. Border levies and VAT apply at checkout."
+                  : "EAC origin — no import duty. VAT applies at checkout."
                 : active?.isEac
-                  ? "EAC CORRIDOR — TRANSITIONAL DUTY, LEVIES & VAT ESTIMATED AT CHECKOUT."
-                  : "INTERNATIONAL ORDERS — DUTY ESTIMATED AT CHECKOUT."}
+                  ? "EAC corridor — transitional duty, levies and VAT estimated at checkout."
+                  : "International orders — duty estimated at checkout."}
             </p>
 
             {/* the product's own address — full spec sheet, shareable, crawlable */}
@@ -274,7 +273,7 @@ export default function QuickView({
               rel="noopener noreferrer"
               className="ms-label mt-4 text-brand underline underline-offset-4 decoration-line hover:decoration-brand transition-colors self-start"
             >
-              FULL PRODUCT PAGE →
+              Full product page →
             </Link>
             
             {/* product URL actions — native share sheet where the platform
@@ -282,20 +281,20 @@ export default function QuickView({
             <div className="mt-6 flex flex-wrap gap-2">
               <button
                 onClick={handleShare}
-                className="ms-label border border-line px-3 py-1.5 hover:bg-ink hover:text-white transition-colors"
+                className="ms-label border border-[#8C8467] bg-white px-3 py-1.5 hover:bg-paper transition-colors"
               >
-                SHARE
+                Share
               </button>
               <button
                 onClick={handleCopyLink}
                 aria-live="polite"
                 className={`ms-label border px-3 py-1.5 transition-colors ${
                   copied
-                    ? "border-emerald-600 text-emerald-700"
-                    : "border-line hover:bg-ink hover:text-white"
+                    ? "border-brand text-brand bg-paper"
+                    : "border-[#8C8467] bg-white hover:bg-paper"
                 }`}
               >
-                {copied ? "COPIED ✓" : "COPY LINK"}
+                {copied ? "Copied ✓" : "Copy link"}
               </button>
             </div>
           </div>

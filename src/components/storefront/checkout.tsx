@@ -355,7 +355,7 @@ export default function Checkout({
       const network = err instanceof TypeError;
       const rateLimited = err instanceof Error && err.cause === "rate-limit";
       toast({
-        title: network ? "CONNECTION LOST" : "ORDER FAILED",
+        title: network ? "Connection lost" : "Order failed",
         description: network
           ? "We could not reach the shop. Check your connection, then tap Place order again — your order will not be placed twice."
           : err instanceof Error
@@ -394,7 +394,7 @@ export default function Checkout({
   if (lines.length === 0) {
     return (
       <div className="container mx-auto px-4 py-20 text-center md:px-6">
-        <h2 className="ms-display mb-6 text-4xl opacity-30">CART EMPTY</h2>
+        <h2 className="ms-serif-display mb-6 text-4xl text-hush">Your cart is empty</h2>
         <button onClick={onBack} className="ms-label ms-key min-h-11 px-8">
           ← BACK TO CATALOG
         </button>
@@ -407,7 +407,7 @@ export default function Checkout({
     return (
       <div className="container mx-auto flex items-center justify-center gap-3 px-4 py-24 md:px-6">
         <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-        <span className="ms-label text-hush">LOADING REGIONS…</span>
+        <span className="ms-label text-hush">Loading regions…</span>
       </div>
     );
   }
@@ -422,10 +422,10 @@ export default function Checkout({
         <h2 className="mb-3 text-2xl font-bold text-ink">
           We can no longer deliver to {pinnedRegion} from this checkout
         </h2>
-        <p className="mb-6 text-base text-slate-700">
+        <p className="mb-6 text-base text-hush">
           Go back, choose another country, and start checkout again.
         </p>
-        <button onClick={onBack} className="min-h-11 rounded-lg bg-green-700 px-6 text-base font-bold text-white hover:bg-green-800">
+        <button onClick={onBack} className="ms-key min-h-11 px-6">
           Back to products
         </button>
       </div>
@@ -438,7 +438,7 @@ export default function Checkout({
     return (
       <div className="container mx-auto flex items-center justify-center gap-3 px-4 py-24 md:px-6">
         <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-        <span className="ms-label text-hush">LOADING REGIONS…</span>
+        <span className="ms-label text-hush">Loading regions…</span>
       </div>
     );
   }
@@ -450,11 +450,11 @@ export default function Checkout({
     );
     return (
       <div className="container mx-auto px-4 py-16 text-center md:px-6">
-        <h2 className="mb-3 text-2xl font-bold text-ink">Minimum order: 100 kg</h2>
-        <p className="mb-6 text-base text-slate-700">
+        <h2 className="ms-serif-display mb-3 text-2xl text-ink">Minimum order: {MINIMUM_ORDER_WEIGHT_KG} kg</h2>
+        <p className="mb-6 text-base text-hush">
           {Math.floor(q.totalWeightKg)} of {MINIMUM_ORDER_WEIGHT_KG} kg. Add {remainingKg} more kg to checkout.
         </p>
-        <button onClick={onBack} className="min-h-12 rounded-lg bg-green-700 px-6 text-base font-bold text-white hover:bg-green-800">
+        <button onClick={onBack} className="ms-key min-h-12 px-6">
           Back to products
         </button>
       </div>
@@ -474,7 +474,7 @@ export default function Checkout({
                 <div
                   className={`flex size-8 items-center justify-center rounded-full ${
                     currentStep >= s
-                      ? "bg-ink text-white"
+                      ? "bg-brand text-white"
                       : "border border-line bg-white text-ink"
                   }`}
                 >
@@ -488,7 +488,7 @@ export default function Checkout({
           </div>
           <div className="mt-3 flex h-1 w-full overflow-hidden rounded-full bg-line">
             <div
-              className="h-full bg-ink transition-all duration-300 ease-out"
+              className="h-full bg-brand transition-all duration-300 ease-out"
               style={{ width: `${(currentStep / 3) * 100}%` }}
             />
           </div>
@@ -497,7 +497,7 @@ export default function Checkout({
         {/* Step 1: delivery details */}
         {currentStep === 1 && (
           <div className="ms-tile p-6 md:p-8">
-            <h2 className="ms-display mb-6 text-2xl normal-case">Your details</h2>
+            <h2 className="ms-serif-display mb-6 text-2xl">Your details</h2>
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
@@ -659,7 +659,7 @@ export default function Checkout({
                 <button
                   type="button"
                   onClick={() => loadOperators(displayRegion.region)}
-                  className="min-h-11 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-slate-50"
+                  className="min-h-11 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-paper"
                 >
                   Try again
                 </button>
@@ -802,7 +802,7 @@ export default function Checkout({
             is approving. */}
         {currentStep === 2 && (
           <div className="ms-tile p-6 md:p-8">
-            <h2 className="ms-display mb-6 text-2xl normal-case">Review your order</h2>
+            <h2 className="ms-serif-display mb-6 text-2xl">Review your order</h2>
 
             <div className="mb-8">
               <h3 className="mb-4 text-sm font-bold text-ink">Delivery address</h3>
@@ -913,7 +913,7 @@ export default function Checkout({
             and the stock released. */}
         {currentStep === 3 && (
           <div className="ms-tile p-6 md:p-8">
-            <h2 className="ms-display mb-6 text-2xl normal-case">Pay for your order</h2>
+            <h2 className="ms-serif-display mb-6 text-2xl">Pay for your order</h2>
 
             <div className="ms-field p-6">
               <div className="mb-6">
@@ -992,23 +992,23 @@ export default function Checkout({
               <div className="mt-6 grid grid-cols-2 gap-3">
                 <button
                   onClick={goBack}
-                  className="ms-label ms-key ms-key-ink min-h-11 px-4 py-3"
+                  className="min-h-11 rounded-xl border border-[#8C8467] bg-white px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-paper disabled:opacity-50"
                   disabled={placing}
                 >
-                  BACK
+                  Back
                 </button>
                 <button
                   onClick={placeOrder}
                   disabled={placing}
-                  className="ms-label ms-key min-h-11 px-4 py-3 flex items-center justify-center gap-2"
+                  className="ms-key ms-key-accent min-h-11 px-4 flex items-center justify-center gap-2"
                 >
                   {placing ? (
                     <>
-                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true"></span>
-                      PLACING ORDER...
+                      <span className="w-4 h-4 border-2 border-ink border-t-transparent rounded-full animate-spin" aria-hidden="true"></span>
+                      Placing order…
                     </>
                   ) : (
-                    "PLACE ORDER"
+                    "Place order"
                   )}
                 </button>
               </div>
@@ -1016,22 +1016,23 @@ export default function Checkout({
           </div>
         )}
 
-        {/* Navigation */}
+        {/* Navigation — one marigold main action per screen (Continue /
+            Place order); Back is the quiet secondary. */}
         <div className="mt-8 flex justify-between">
           <button
             onClick={goBack}
-            className="ms-label ms-key ms-key-ink min-h-11 px-6 py-3"
+            className="min-h-11 rounded-xl border border-[#8C8467] bg-white px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-paper disabled:opacity-50"
             disabled={placing}
           >
-            {currentStep === 1 ? "← CANCEL" : "← BACK"}
+            {currentStep === 1 ? "Cancel" : "Back"}
           </button>
           {currentStep < 3 && (
             <button
               onClick={goNext}
-              className="ms-label ms-key min-h-11 px-6 py-3"
+              className="ms-key ms-key-accent min-h-11 px-6"
               disabled={placing}
             >
-              {currentStep === 2 ? "CONTINUE TO PAY →" : "CONTINUE →"}
+              {currentStep === 2 ? "Continue to pay →" : "Continue"}
             </button>
           )}
         </div>

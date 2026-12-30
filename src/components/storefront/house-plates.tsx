@@ -44,7 +44,7 @@ export function HousePlate({ index, delay }: { index: number; delay: number }) {
       style={{ animationDelay: `${delay}ms` }}
     >
       <span className="flex items-center gap-2">
-        <span className="inline-block h-1.5 w-1.5 shrink-0 bg-brand" aria-hidden="true" />
+        <span className="inline-block h-1.5 w-1.5 shrink-0 bg-marigold" aria-hidden="true" />
         <span className="ms-label text-white/75">{plate.kicker}</span>
       </span>
       <p className="ms-display text-body leading-tight text-white/95">{plate.headline}</p>
