@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <main className="ms-root min-h-screen flex items-center justify-center bg-mist px-4">
-      <div className="max-w-md w-full text-center rounded-2xl border border-line bg-white p-10 shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+      <div className="max-w-md w-full text-center rounded-2xl border border-line bg-white p-10 shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
         <p className="ms-label text-hush mb-2">404 — not on any shelf</p>
         <h1 className="ms-serif-display text-3xl mb-4">
           This page doesn&apos;t exist

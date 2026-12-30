@@ -57,37 +57,37 @@
 
 :root {
   --radius: 0.625rem; /* 10px — one radius family (sm 6 / md 8 / lg 10 / xl 14) */
-  --background: #FBF6EA;
-  --foreground: #0F3D2A;
+  --background: #F5F0E5;
+  --foreground: #29291F;   /* charcoal — body text */
   --card: #FFFFFF;
-  --card-foreground: #0F3D2A;
+  --card-foreground: #173D2B;
   --popover: #FFFFFF;
-  --popover-foreground: #0F3D2A;
-  --primary: #166534;
+  --popover-foreground: #173D2B;
+  --primary: #173D2B;
   --primary-foreground: #FFFFFF;
   --secondary: #F3E9D2;
-  --secondary-foreground: #0F3D2A;
+  --secondary-foreground: #173D2B;
   --muted: #F3E9D2;
-  --muted-foreground: #5B6B5F;
+  --muted-foreground: #5A5A52;
   --accent: #F3E9D2;
-  --accent-foreground: #0F3D2A;
+  --accent-foreground: #173D2B;
   --destructive: #EF4444;
-  --border: #E8DFC8;
-  --input: #E8DFC8;
-  --ring: #166534;
-  --chart-1: #166534;
-  --chart-2: #0F3D2A;
+  --border: #8B7D6B;
+  --input: #8B7D6B;
+  --ring: #173D2B;
+  --chart-1: #173D2B;
+  --chart-2: #173D2B;
   --chart-3: #22C55E;
-  --chart-4: #F6B01E;
+  --chart-4: #D99A35;
   --chart-5: #3B82F6;
-  --sidebar: #0F3D2A;
-  --sidebar-foreground: #E8DFC8;
-  --sidebar-primary: #166534;
+  --sidebar: #173D2B;
+  --sidebar-foreground: #8B7D6B;
+  --sidebar-primary: #173D2B;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #165238;
-  --sidebar-accent-foreground: #E8DFC8;
+  --sidebar-accent: #14332A;
+  --sidebar-accent-foreground: #8B7D6B;
   --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #166534;
+  --sidebar-ring: #173D2B;
 }
 
 .dark {
@@ -141,15 +141,16 @@
    ============================================================ */
 
 @theme {
-  --color-ink: #0F3D2A;        /* deep forest — text and every dark surface */
-  --color-ink-soft: #165238;   /* raised forest (hover on dark surfaces) */
-  --color-brand: #166534;      /* forest green — primary buttons, links, active pills */
-  --color-brand-dark: #14532D; /* darker green hover */
-  --color-line: #E8DFC8;       /* warm hairline borders */
-  --color-mist: #FBF6EA;       /* cream page background */
-  --color-hush: #5B6B5F;       /* muted green-grey text */
+  --color-ink: #173D2B;        /* deep forest — surfaces, dark ink, primary actions */
+  --color-charcoal: #29291F;   /* charcoal — body text */
+  --color-ink-soft: #14332A;   /* raised forest (hover on dark surfaces) */
+  --color-brand: #173D2B;      /* forest green — primary buttons, links, active pills */
+  --color-brand-dark: #14332A; /* darker green hover */
+  --color-line: #8B7D6B;       /* warm hairline borders */
+  --color-mist: #F5F0E5;       /* cream page background */
+  --color-hush: #5A5A52;       /* muted green-grey text */
   /* ── Surface rule:  ─────────────────────────────────────────
-     mist #FBF6EA  = every full-width canvas (header, catalog, page
+     mist #F5F0E5  = every full-width canvas (header, catalog, page
                      roots). No section paints its own tone.
      white #FFFFFF = raised commerce surfaces only (cards, dialogs,
                      drawers, sheets) — the --card token.
@@ -160,8 +161,8 @@
   --color-paper-deep: #EADFC3; /* sand, pressed/hover shade */
   /* Marigold — the single accent. Fill pairs with ink text; as text
      on cream use marigold-text (4.5:1). */
-  --color-marigold: #F6B01E;
-  --color-marigold-dark: #D99A0B; /* hover shade of the accent fill */
+  --color-marigold: #D99A35;
+  --color-marigold-dark: #B87F2A; /* hover shade of the accent fill */
   --color-marigold-text: #8A5A00; /* marigold as text on cream/white */
 }
 

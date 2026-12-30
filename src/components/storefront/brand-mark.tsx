@@ -26,17 +26,17 @@ export default function BrandMark({
         {/* forest leaf */}
         <path
           d="M14.5 25 C 15 17, 19 10.5, 26 8.5 C 25.5 17, 21 23.5, 14.5 25 Z"
-          fill={dark ? "#8FD3A8" : "#166534"}
+          fill={dark ? "#8FD3A8" : "#173D2B"}
         />
         {/* marigold leaf */}
         <path
           d="M13 25 C 12.8 19, 10 13.8, 4.5 11.8 C 5 18.6, 8.4 23.6, 13 25 Z"
-          fill="#F6B01E"
+          fill="#D99A35"
         />
         {/* stem */}
         <path
           d="M13.8 25.6 C 12.6 19, 13 12.6, 15.8 6.8"
-          stroke={dark ? "#FBF6EA" : "#0F3D2A"}
+          stroke={dark ? "#F5F0E5" : "#173D2B"}
           strokeWidth="1.7"
           strokeLinecap="round"
           fill="none"

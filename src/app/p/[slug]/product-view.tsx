@@ -176,7 +176,7 @@ export default function ProductView({
 
             {/* the sheet — one product on the shopfront frame */}
             <div className="ms-shopfront">
-              <div className="grid md:grid-cols-2 rounded-b-2xl border border-t-0 border-line bg-white overflow-hidden shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+              <div className="grid md:grid-cols-2 rounded-b-2xl border border-t-0 border-line bg-white overflow-hidden shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
                 {/* image pane — glass, sticker stack, same as the rack tiles */}
                 <div className="relative aspect-square bg-paper border-b md:border-b-0 md:border-r border-line">
                   <Image

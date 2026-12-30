@@ -102,7 +102,7 @@ export default function Hero({
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(90deg, rgba(15,61,42,0.92) 0%, rgba(15,61,42,0.72) 45%, rgba(15,61,42,0) 100%)",
+              "linear-gradient(90deg, rgba(23,61,43,0.92) 0%, rgba(23,61,43,0.72) 45%, rgba(23,61,43,0) 100%)",
           }}
           aria-hidden="true"
         />

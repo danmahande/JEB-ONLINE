@@ -72,7 +72,7 @@ function CategoryIcon({ kind }: { kind: "all" | "grains" | "hardware" }) {
 function ProductSkeleton({ index }: { index: number }) {
   return (
     <div
-      className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)] animate-pulse"
+      className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)] animate-pulse"
       style={{ animationDelay: `${index * 40}ms` }}
     >
       <div className="aspect-[4/3] bg-paper" />
@@ -278,7 +278,7 @@ export default function ProductGrid({
             <DropdownMenuContent
               align="end"
               sideOffset={8}
-              className="w-[240px] min-w-[240px] rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(15,61,42,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
+              className="w-[240px] min-w-[240px] rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(23,61,43,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
             >
               <DropdownMenuRadioGroup
                 value={sortKey}
@@ -356,7 +356,7 @@ export default function ProductGrid({
       ) : error ? (
         /* server feed failed — a distinct alarm, worlds apart from an
            empty search result */
-        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
           <p className="ms-serif-display mb-3 text-2xl text-ink md:text-3xl">
             Can&apos;t reach the warehouse
           </p>
@@ -376,7 +376,7 @@ export default function ProductGrid({
            store yet. Worlds apart from a failed feed (above) and from a
            search miss (below): nothing is broken, the shelves are
            waiting for their first receipts. */
-        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
           <p className="ms-serif-display mb-3 text-2xl text-ink md:text-3xl">
             The shelves are being stocked
           </p>
@@ -386,7 +386,7 @@ export default function ProductGrid({
           </p>
         </div>
       ) : filtered.length === 0 && q ? (
-        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
           <p className="font-bold text-lg mb-2 text-ink">No products match &ldquo;{query.trim()}&rdquo;.</p>
           <p className="text-sm text-hush mb-6">
             Try &ldquo;maize&rdquo;, &ldquo;cement&rdquo; or &ldquo;nails&rdquo; — or browse the full catalog.
@@ -401,7 +401,7 @@ export default function ProductGrid({
       ) : filtered.length === 0 ? (
         /* a category rack with nothing on it — not a search miss, so the
            fix is switching racks, not clearing a query */
-        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
           <p className="font-bold text-lg mb-2 text-ink">
             Nothing in{" "}
             {category === "GRAINS" ? "Grains" : category === "HARDWARE" ? "Hardware" : "this rack"}{" "}
@@ -517,7 +517,7 @@ export default function ProductGrid({
             return (
               <div
                 key={p.productId}
-                className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)] md:transition-[box-shadow,translate] md:duration-150 md:hover:-translate-y-0.5 md:hover:shadow-[0_1px_2px_rgba(15,61,42,0.06),0_18px_32px_-16px_rgba(15,61,42,0.32)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:transform-none"
+                className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)] md:transition-[box-shadow,translate] md:duration-150 md:hover:-translate-y-0.5 md:hover:shadow-[0_1px_2px_rgba(23,61,43,0.06),0_18px_32px_-16px_rgba(23,61,43,0.32)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:transform-none"
               >
                 <div className="relative aspect-[4/3] overflow-hidden bg-paper">
                     <Image

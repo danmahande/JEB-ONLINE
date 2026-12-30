@@ -465,7 +465,7 @@ export default function Header({
               <DropdownMenuContent
                 align="end"
                 sideOffset={8}
-                className="w-[260px] min-w-[260px] max-h-[min(480px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(15,61,42,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
+                className="w-[260px] min-w-[260px] max-h-[min(480px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(23,61,43,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
               >
                 <DropdownMenuLabel className="px-3 pb-2 pt-2 text-hush">
                   <span className="block text-xs font-medium normal-case tracking-normal">Deliver to</span>

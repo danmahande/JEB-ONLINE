@@ -22,7 +22,7 @@ export default function HelpPill({
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp"
-        className={`ms-help-pill ms-tap fixed right-3 z-30 flex h-12 items-center gap-2 rounded-full bg-ink px-4 text-[15px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(15,61,42,0.5)] transition-colors hover:bg-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+        className={`ms-help-pill ms-tap fixed right-3 z-30 flex h-12 items-center gap-2 rounded-full bg-ink px-4 text-[15px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(23,61,43,0.5)] transition-colors hover:bg-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
           raised ? "bottom-[118px]" : "bottom-4"
         }`}
       >
@@ -44,7 +44,7 @@ export default function HelpPill({
       <a
         href={`tel:${CONTACT_PHONE.replace(/[^\d+]/g, "")}`}
         aria-label={`Call us on ${CONTACT_PHONE}`}
-        className={`ms-help-pill ms-tap fixed right-3 z-30 flex h-12 items-center gap-2 rounded-full bg-ink px-4 text-[15px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(15,61,42,0.5)] transition-colors hover:bg-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+        className={`ms-help-pill ms-tap fixed right-3 z-30 flex h-12 items-center gap-2 rounded-full bg-ink px-4 text-[15px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(23,61,43,0.5)] transition-colors hover:bg-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
           raised ? "bottom-[118px]" : "bottom-4"
         }`}
       >

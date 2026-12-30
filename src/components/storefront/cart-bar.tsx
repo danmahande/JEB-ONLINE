@@ -39,7 +39,7 @@ export default function CartBar({
   const lineCount = lines.length;
 
   return (
-    <aside className="ms-cartbar fixed inset-x-3 bottom-3 z-40 rounded-2xl bg-ink px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] text-white shadow-[0_12px_32px_-8px_rgba(15,61,42,0.45)] sm:inset-x-5">
+    <aside className="ms-cartbar fixed inset-x-3 bottom-3 z-40 rounded-2xl bg-ink px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] text-white shadow-[0_12px_32px_-8px_rgba(23,61,43,0.45)] sm:inset-x-5">
       <div className="mx-auto grid max-w-5xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
         {/* Cart icon with the line-count badge (marigold, ink numerals) */}
         <span className="relative flex size-11 items-center justify-center" aria-hidden="true">

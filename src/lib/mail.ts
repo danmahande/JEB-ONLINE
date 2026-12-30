@@ -133,7 +133,7 @@ function shell(title: string, innerRows: [string, string][], body: string): stri
     .join("");
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;border:1px solid #E5E7EB">
   <div style="background:#111827;padding:20px 24px">
-    <p style="margin:0;color:#fff;font-size:20px;font-weight:700">JEB ONLINE<span style="display:inline-block;width:8px;height:8px;background:#166534;margin-left:8px"></span></p>
+    <p style="margin:0;color:#fff;font-size:20px;font-weight:700">JEB ONLINE<span style="display:inline-block;width:8px;height:8px;background:#173D2B;margin-left:8px"></span></p>
     <p style="margin:4px 0 0;color:rgba(255,255,255,.55);font-size:11px;letter-spacing:.12em;text-transform:uppercase">${title}</p>
   </div>
   <div style="padding:20px 24px">
@@ -284,7 +284,7 @@ export function restockAlertEmail(
       "RESTOCK ALERT",
       [["Product", productLabel]],
       `<p style="margin:0 0 12px">Good news — <b>${productLabel}</b> is back in stock.</p>
-      <p style="margin:0"><a href="/p/${slug}" style="color:#166534;font-weight:600">Open it in the storefront →</a></p>`
+      <p style="margin:0"><a href="/p/${slug}" style="color:#173D2B;font-weight:600">Open it in the storefront →</a></p>`
     ),
     text: `Back in stock: ${productLabel}. Open it in the storefront: /p/${slug}`,
   };

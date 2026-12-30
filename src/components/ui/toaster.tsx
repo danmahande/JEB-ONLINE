@@ -22,7 +22,7 @@ type ToastVariant = "default" | "success" | "notice" | "destructive"
 /* Title colors — the dark shade of each state. */
 const TITLE_COLORS: Record<ToastVariant, string> = {
   default: "text-[#1E40AF]",
-  success: "text-[#166534]",
+  success: "text-[#173D2B]",
   notice: "text-[#92400E]",
   destructive: "text-[#9F1239]",
 }

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <!-- Jeb Online — two-leaf mark on cream -->
-  <rect width="32" height="32" rx="7" fill="#FBF6EA"/>
-  <path d="M14.5 25 C 15 17, 19 10.5, 26 8.5 C 25.5 17, 21 23.5, 14.5 25 Z" fill="#166534"/>
-  <path d="M13 25 C 12.8 19, 10 13.8, 4.5 11.8 C 5 18.6, 8.4 23.6, 13 25 Z" fill="#F6B01E"/>
-  <path d="M13.8 25.6 C 12.6 19, 13 12.6, 15.8 6.8" stroke="#0F3D2A" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+  <rect width="32" height="32" rx="7" fill="#F5F0E5"/>
+  <path d="M14.5 25 C 15 17, 19 10.5, 26 8.5 C 25.5 17, 21 23.5, 14.5 25 Z" fill="#173D2B"/>
+  <path d="M13 25 C 12.8 19, 10 13.8, 4.5 11.8 C 5 18.6, 8.4 23.6, 13 25 Z" fill="#D99A35"/>
+  <path d="M13.8 25.6 C 12.6 19, 13 12.6, 15.8 6.8" stroke="#173D2B" stroke-width="1.7" stroke-linecap="round" fill="none"/>
 </svg>

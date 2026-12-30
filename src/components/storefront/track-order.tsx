@@ -88,7 +88,7 @@ export default function TrackOrder() {
         )}
 
         {state === "found" && order && (
-          <div className="mt-8 rounded-2xl border border-line bg-white overflow-hidden shadow-[0_1px_2px_rgba(15,61,42,0.06),0_12px_24px_-16px_rgba(15,61,42,0.28)]">
+          <div className="mt-8 rounded-2xl border border-line bg-white overflow-hidden shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
             {/* header */}
             <div className="flex flex-wrap justify-between gap-4 p-5 border-b border-line bg-ink text-white">
               <div>

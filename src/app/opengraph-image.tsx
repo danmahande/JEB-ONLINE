@@ -19,7 +19,7 @@ export default function OpengraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#FBF6EA",
+          backgroundColor: "#F5F0E5",
           padding: 64,
         }}
       >
@@ -28,15 +28,15 @@ export default function OpengraphImage() {
           <svg width="72" height="72" viewBox="0 0 32 32">
             <path
               d="M14.5 25 C 15 17, 19 10.5, 26 8.5 C 25.5 17, 21 23.5, 14.5 25 Z"
-              fill="#166534"
+              fill="#173D2B"
             />
             <path
               d="M13 25 C 12.8 19, 10 13.8, 4.5 11.8 C 5 18.6, 8.4 23.6, 13 25 Z"
-              fill="#F6B01E"
+              fill="#D99A35"
             />
             <path
               d="M13.8 25.6 C 12.6 19, 13 12.6, 15.8 6.8"
-              stroke="#0F3D2A"
+              stroke="#173D2B"
               strokeWidth="1.7"
               strokeLinecap="round"
               fill="none"
@@ -44,7 +44,7 @@ export default function OpengraphImage() {
           </svg>
           <div
             style={{
-              color: "#0F3D2A",
+              color: "#173D2B",
               fontSize: 64,
               fontWeight: 800,
               letterSpacing: -2,
@@ -59,7 +59,7 @@ export default function OpengraphImage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div
             style={{
-              color: "#0F3D2A",
+              color: "#173D2B",
               fontSize: 88,
               fontWeight: 700,
               lineHeight: 1.05,
@@ -91,13 +91,13 @@ export default function OpengraphImage() {
             gap: 18,
           }}
         >
-          <div style={{ display: "flex", height: 8, backgroundColor: "#F6B01E" }} />
+          <div style={{ display: "flex", height: 8, backgroundColor: "#D99A35" }} />
           <div
             style={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "flex-end",
-              color: "#5B6B5F",
+              color: "#5A5A52",
               fontSize: 30,
             }}
           >
