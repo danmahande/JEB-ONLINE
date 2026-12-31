@@ -22,11 +22,8 @@ import Footer from "@/components/storefront/footer";
 import ErrorBoundary from "@/components/error-boundary";
 import { loadLastOrder, saveLastOrder } from "@/lib/last-order";
 import { MINIMUM_ORDER_WEIGHT_KG } from "@/lib/format";
-import {
-  categoryFromParam,
-  categoryToParam,
-  type CatalogCategory,
-} from "@/lib/catalog-category";
+import type { CatalogCategory } from "@/lib/catalog-category";
+import { useCatalogFiltersParam } from "@/hooks/use-catalog-filters";
 import type { PlacedOrder } from "@/lib/types";
 
 type View = "shop" | "checkout" | "confirmation" | "track";
@@ -125,38 +122,6 @@ function useSearchQuery() {
   return [query, updateQuery] as const;
 }
 
-// Custom hook for the category (?cat=) — the URL's second filter. Every
-// change is a replaceState: switching racks must not litter the Back
-// button's history with every tab tap.
-function useCategoryParam() {
-  const [category, setCategory] = useState<CatalogCategory>(() => {
-    if (typeof window !== "undefined") {
-      return categoryFromParam(
-        new URLSearchParams(window.location.search).get("cat")
-      );
-    }
-    return "ALL";
-  });
-
-  const updateCategory = useCallback((next: CatalogCategory) => {
-    setCategory(next);
-    const params = new URLSearchParams(window.location.search);
-    const param = categoryToParam(next);
-    if (param) {
-      params.set("cat", param);
-    } else {
-      params.delete("cat");
-    }
-    window.history.replaceState(
-      {},
-      "",
-      params.toString() ? `?${params.toString()}` : window.location.pathname
-    );
-  }, []);
-
-  return [category, updateCategory] as const;
-}
-
 /* The category navigation lives in ProductGrid now — one row of pills
    with the sort control, on the page background (sticky under the
    header from md). This page still owns the category value (?cat=)
@@ -178,7 +143,7 @@ export default function Storefront() {
 
   const [view, setView] = useViewState();
   const [query, setQuery] = useSearchQuery();
-  const [category, setCategory] = useCategoryParam();
+  const [filters, setFilters] = useCatalogFiltersParam();
   
   const [cartOpen, setCartOpen] = useState(false);
   const { toast } = useToast();
@@ -309,7 +274,7 @@ export default function Storefront() {
   const goShopCategory = useCallback(
     (next: CatalogCategory) => {
       if (view !== "shop") setView("shop");
-      setCategory(next);
+      setFilters({ ...filters, category: next });
       const scrollToCatalog = () =>
         document
           .getElementById("catalog")
@@ -327,7 +292,7 @@ export default function Storefront() {
         requestAnimationFrame(scrollToCatalog);
       });
     },
-    [view, setView, setCategory, scrollToTop]
+    [view, setView, setFilters, filters, scrollToTop]
   );
 
   // Header search submit: the header has no seat over the catalog — scroll
@@ -408,8 +373,8 @@ export default function Storefront() {
                   onRetry={retry}
                   query={query}
                   onClearQuery={() => setQuery("")}
-                  category={category}
-                  onCategoryChange={setCategory}
+                  filters={filters}
+                  onFiltersChange={setFilters}
                 />
                 {/* How buying works — four plain steps for first-time
                   buyers: serif heading with the leaf accent, sand step
