@@ -922,16 +922,18 @@ export default function ProductGrid({
 
       <section
         id="catalog"
-        className="bg-mist pb-[calc(var(--cartbar-h,56px)+20px)] pt-0 md:pt-2"
+        className="bg-mist pb-[calc(var(--cartbar-h,56px)+20px)] pt-0 scroll-mt-[calc(var(--header-height)+48px)] md:pt-2"
         aria-label="Catalog"
       >
         <div className="ms-container">
           {/* From lg: the sticky filter rail beside the grid; the grid
               keeps its auto-fill rules inside the remaining width. V3:
               216 px rail, one 20 px gutter — a secondary panel, not a
-              co-star. */}
+              co-star. The sticky top sits BELOW the stuck pills band
+              (header + 36 px pills + 12 px air): at header+12 the white
+              rail used to slide under the pills row and cover it. */}
           <div className="flex items-start gap-5">
-            <aside className="sticky top-[calc(var(--header-height)+12px)] hidden w-[216px] shrink-0 rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(11,46,28,0.06)] lg:block">
+            <aside className="sticky top-[calc(var(--header-height)+48px)] hidden w-[216px] shrink-0 rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(11,46,28,0.06)] lg:block">
               <FilterPanel
                 filters={filters}
                 onFiltersChange={onFiltersChange}

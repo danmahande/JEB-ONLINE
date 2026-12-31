@@ -48,8 +48,17 @@ export default function CartBar({
     maximumFractionDigits: 1,
   }).format(weightKg);
   const lineCount = lines.length;
+  /* Nothing measurable in the order (empty, or only zero-qty lines):
+     quoteCart still carries the region's shipping BASE, so quote.total
+     would read "USh 20,977" next to "0 kg" — a delivery fee for goods
+     nobody has ordered. Display-only guard: show the em dash until
+     there is something to pay for. The money math itself is
+     quoteCart's, untouched (the checkout path is gated at 100 kg). */
+  const hasGoods = quote ? quote.subtotal > 0 : false;
   const totalText =
-    quote && activeRegion ? fmt(quote.total, activeRegion) : "—";
+    quote && activeRegion && hasGoods
+      ? fmt(quote.total, activeRegion)
+      : "—";
   const note = canCheckout
     ? "Ready to checkout."
     : `Add ${remainingKg} more kg to reach the ${MINIMUM_ORDER_WEIGHT_KG} kg minimum`;
@@ -159,7 +168,7 @@ export default function CartBar({
             "h-10 shrink-0 rounded-[10px] border px-4 text-[15px] font-bold transition-colors " +
             (canCheckout
               ? "border-[#B88524] bg-marigold text-forest-deep hover:bg-marigold-dark"
-              : "cursor-not-allowed border-transparent bg-white/15 text-white/70")
+              : "cursor-not-allowed border-white/25 bg-transparent text-white/60")
           }
         >
           Checkout
