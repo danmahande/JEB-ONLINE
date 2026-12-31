@@ -228,15 +228,16 @@ export default function Header({
   return (
     <header ref={headerRef} data-scrolled={scrolled ? "true" : undefined} className="ms-scroll-shadow sticky top-0 z-20 bg-mist">
       <div className="ms-container">
-        <div className="flex h-[60px] items-center justify-between gap-1 md:h-[72px] md:gap-2">
+        <div className="flex h-[60px] items-center justify-between gap-1 md:h-[72px] md:gap-4">
 {/* Brand — the two-leaf BrandMark (wordmark + tagline from md) */}
            <div className="flex items-center gap-1 md:gap-6">
              <Link href="/" aria-label="Jeb Online home" className="flex items-center">
                <BrandMark />
              </Link>
 
-             {/* Mobile menu hamburger */}
-             <div className="md:hidden">
+             {/* Mobile menu hamburger — phones and tablets (below lg); the full
+                 nav row takes over from lg. */}
+             <div className="lg:hidden">
                <DropdownMenu>
                  <DropdownMenuTrigger asChild>
                    <button
@@ -332,7 +333,7 @@ export default function Header({
 
              {/* Navigation — sentence case, 15px, medium; the current
                  page's link is brand green with an underline */}
-             <nav className="hidden xl:flex items-center gap-6">
+             <nav className="hidden lg:flex items-center gap-6">
                <button
                  onClick={() => onNavigate("shop")}
                  className={clsx(
@@ -506,11 +507,11 @@ export default function Header({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="group hidden md:flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 -mx-2 text-left leading-tight hover:bg-line"
+                  className="group hidden lg:flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 -mx-2 text-left leading-tight hover:bg-line"
                   aria-label="Account menu"
                 >
                   <span>
-                    <span className="ms-label block text-caption opacity-70">{greeting}</span>
+                    <span className="ms-label block text-[13px] opacity-70">{greeting}</span>
                     <span className="ms-label block text-ink">Account</span>
                   </span>
                   <svg
@@ -596,7 +597,7 @@ export default function Header({
               {/* Cart badge — line count (see cartLines above); keyed by
                   the count so the 200 ms scale pulse replays on every change */}
               {cartLines.length > 0 && (
-                <span key={cartLines.length} className="ms-badge-pop absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-marigold text-xs font-bold text-ink">
+                <span key={cartLines.length} className="ms-badge-pop absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-marigold text-xs font-bold text-forest-deep">
                   {cartLines.length}
                 </span>
               )}

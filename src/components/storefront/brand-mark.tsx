@@ -17,11 +17,11 @@ export default function BrandMark({
   return (
     <span className="flex items-center gap-2.5">
       <svg
-        width="32"
-        height="32"
+        width="28"
+        height="28"
         viewBox="0 0 32 32"
         aria-hidden="true"
-        className="shrink-0"
+        className="shrink-0 md:size-9"
       >
         {/* forest leaf */}
         <path
@@ -44,7 +44,7 @@ export default function BrandMark({
       </svg>
       <span className="flex min-w-0 flex-col leading-none">
         <span
-          className={`whitespace-nowrap text-lg font-extrabold tracking-tight ${
+          className={`whitespace-nowrap text-[18px] font-extrabold tracking-tight md:text-[22px] ${
             dark ? "text-white" : "text-ink"
           }`}
         >

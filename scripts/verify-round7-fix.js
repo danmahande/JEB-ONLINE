@@ -315,7 +315,8 @@ const section = (t) => results.push(`\n[${t}]`);
     `open=${openAfford.state}/rot=${openAfford.rotated} closed=${closedAfford.state}/rot=${closedAfford.rotated}`
   );
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator("header .md\\:hidden button").first().click();
+  // V2 redesign: the hamburger spans phones AND tablets now (below lg)
+  await page.locator("header .lg\\:hidden button").first().click();
   let mobileAccount = false;
   let mobileRegion = false;
   try {
