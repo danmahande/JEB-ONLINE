@@ -87,11 +87,11 @@ function ProductSkeleton({ index }: { index: number }) {
       className="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(11,46,28,0.06)] animate-pulse"
       style={{ animationDelay: `${index * 40}ms` }}
     >
-      <div className="aspect-[4/3] max-h-[118px] bg-paper sm:max-h-[180px]" />
-      <div className="flex flex-col gap-2 p-3 max-[340px]:p-2">
-        <div className="h-5 rounded bg-paper-deep" />
+      <div className="aspect-[16/10] bg-paper" />
+      <div className="flex flex-col gap-1 p-2.5 max-[340px]:p-2">
+        <div className="h-4 rounded bg-paper-deep" />
         <div className="h-4 w-2/3 rounded bg-paper-deep" />
-        <div className="mt-auto h-11 rounded-[10px] bg-paper-deep" />
+        <div className="mt-auto h-10 rounded-[10px] bg-paper-deep" />
       </div>
     </div>
   );
@@ -141,14 +141,14 @@ function FilterPanel({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="flex items-center gap-2 text-[15px] font-semibold text-ink">
-        <SlidersHorizontal className="size-4 text-brand" aria-hidden="true" />
+    <div className="flex flex-col gap-3">
+      <p className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+        <SlidersHorizontal className="size-3.5 text-brand" aria-hidden="true" />
         Filter and sort
       </p>
 
-      <fieldset className="flex flex-col gap-2 border-t border-line pt-4">
-        <legend className="mb-2 text-[13px] font-semibold text-hush">Sort by</legend>
+      <fieldset className="flex flex-col gap-1.5 border-t border-line pt-3">
+        <legend className="mb-1.5 text-[12px] font-semibold text-hush">Sort by</legend>
         <RadioGroup
           value={filters.sort}
           onValueChange={(value) => set({ sort: value as CatalogSortKey })}
@@ -158,7 +158,7 @@ function FilterPanel({
             <label
               key={option.key}
               htmlFor={`sort-${option.key}`}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-1 text-[15px] text-ink hover:bg-paper"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-1 text-[15px] text-ink hover:bg-paper lg:min-h-9 lg:text-[13px]"
             >
               <RadioGroupItem id={`sort-${option.key}`} value={option.key} />
               {option.label}
@@ -167,15 +167,15 @@ function FilterPanel({
         </RadioGroup>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-2 border-t border-line pt-4">
-        <legend className="mb-2 text-[13px] font-semibold text-hush">Price range</legend>
+      <fieldset className="flex flex-col gap-1.5 border-t border-line pt-3">
+        <legend className="mb-1.5 text-[12px] font-semibold text-hush">Price range</legend>
         {filters.category === "ALL" ? (
-          <p className="px-1 text-[13px] leading-5 text-hush">
+          <p className="px-1 text-[12px] leading-5 text-hush">
             Pick a category first — grain is priced per kilogram, hardware
             per piece.
           </p>
         ) : buckets.length === 0 ? (
-          <p className="px-1 text-[13px] leading-5 text-hush">
+          <p className="px-1 text-[12px] leading-5 text-hush">
             No price ranges for this rack yet.
           </p>
         ) : (
@@ -183,7 +183,7 @@ function FilterPanel({
             <label
               key={bucket.id}
               htmlFor={`price-${bucket.id}`}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-1 text-[15px] text-ink hover:bg-paper"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-1 text-[15px] text-ink hover:bg-paper lg:min-h-9 lg:text-[13px]"
             >
               <Checkbox
                 id={`price-${bucket.id}`}
@@ -198,11 +198,11 @@ function FilterPanel({
         )}
       </fieldset>
 
-      <fieldset className="border-t border-line pt-4">
-        <legend className="mb-2 text-[13px] font-semibold text-hush">Availability</legend>
+      <fieldset className="border-t border-line pt-3">
+        <legend className="mb-1.5 text-[12px] font-semibold text-hush">Availability</legend>
         <label
           htmlFor="stock-only"
-          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-1 text-[15px] text-ink hover:bg-paper"
+          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-1 text-[15px] text-ink hover:bg-paper lg:min-h-9 lg:text-[13px]"
         >
           <Checkbox
             id="stock-only"
@@ -213,7 +213,7 @@ function FilterPanel({
         </label>
       </fieldset>
 
-      <div className="border-t border-line pt-3">
+      <div className="border-t border-line pt-2.5">
         <button
           type="button"
           onClick={() =>
@@ -224,7 +224,7 @@ function FilterPanel({
               sort: filters.sort,
             })
           }
-          className="min-h-11 px-1 text-[14px] font-semibold text-brand underline-offset-4 hover:underline"
+          className="min-h-11 px-1 text-[14px] font-semibold text-brand underline-offset-4 hover:underline lg:min-h-9 lg:text-[13px]"
         >
           Clear all
         </button>
@@ -484,22 +484,22 @@ export default function ProductGrid({
         key={p.productId}
         className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(11,46,28,0.06)] transition-[border-color,box-shadow] duration-150 hover:border-[#8C8467] hover:shadow-[0_8px_18px_-10px_rgba(11,46,28,0.35)] motion-reduce:transition-none"
       >
-        <div className="relative aspect-[4/3] max-h-[118px] overflow-hidden bg-paper sm:max-h-[180px]">
+        <div className="relative aspect-[16/10] overflow-hidden bg-paper">
           <Image
             src={p.image || "/products/placeholder.png"}
             alt={p.productLabel}
             fill
             loading="lazy"
-            sizes="(min-width: 1024px) 20vw, (min-width: 768px) 25vw, 50vw"
+            sizes="(min-width: 1792px) 16vw, (min-width: 1024px) 20vw, (min-width: 768px) 25vw, 50vw"
             className="h-full w-full object-cover"
           />
           {/* Stock pill — white at 92 percent over the photo,
               green dot in stock, amber dot low stock; nothing
-              when sold out. Under 22 px tall (13 px text on
+              when sold out. Under 20 px tall (12 px text on
               py-0.5). SHOW_STOCK_PILL at the top of this file
               turns it off entirely. */}
           {showStockPill && (
-            <span className="absolute left-2 top-2 z-10 flex items-center gap-1.5 rounded-full bg-white/[0.92] px-2 py-0.5 text-[13px] font-semibold text-ink">
+            <span className="absolute left-2 top-2 z-10 flex items-center gap-1.5 rounded-full bg-white/[0.92] px-2 py-0.5 text-[12px] font-semibold text-ink">
               <span
                 className={
                   "h-2 w-2 rounded-full " +
@@ -536,16 +536,16 @@ export default function ProductGrid({
         )}
 
         {/* info panel */}
-        <div className="flex flex-1 flex-col gap-1.5 p-3 max-[340px]:p-2">
+        <div className="flex flex-1 flex-col gap-1 p-2.5 max-[340px]:p-2">
           <p className="hidden" title={p.brand ?? undefined}>{p.brand}</p>
-          <p className="line-clamp-2 min-h-10 min-w-0 text-[15px] font-semibold leading-5 text-ink lg:line-clamp-1 lg:min-h-5" title={p.productLabel}>
+          <p className="line-clamp-2 min-h-9 min-w-0 text-[14px] font-semibold leading-[18px] text-ink lg:line-clamp-1 lg:min-h-[18px]" title={p.productLabel}>
             {p.productLabel}
           </p>
           <p className="flex flex-wrap items-baseline gap-x-1">
-            <span className="text-[17px] font-bold leading-5 tabular-nums text-ink">
+            <span className="text-[16px] font-bold leading-5 tabular-nums text-ink">
               {priceText}
             </span>
-            <span className="text-[13px] text-hush">
+            <span className="text-[12px] text-hush">
               / {pluralizeUnit(tileUnit, 1)}
             </span>
           </p>
@@ -653,9 +653,12 @@ export default function ProductGrid({
   /* ── The grid shells ──────────────────────────────────────────── */
   /* data-grid="products" — the measurement hook (the filter panel's
      RadioGroup also renders a .grid class; this attribute names the
-     real product grids unambiguously). */
+     real product grids unambiguously). V3 density: one 12 px gutter at
+     every width (was 12/14), the auto-fill floor stays 224 px — with the
+     container's wide-screen lift (globals.css) a 1830 px viewport runs
+     five columns beside the rail, 1440 px runs four. */
   const gridClass =
-    "grid auto-rows-fr gap-3 [--card-min:150px] [grid-template-columns:repeat(auto-fill,minmax(var(--card-min),1fr))] sm:[--card-min:224px] md:gap-3.5";
+    "grid auto-rows-fr gap-3 [--card-min:150px] [grid-template-columns:repeat(auto-fill,minmax(var(--card-min),1fr))] sm:[--card-min:224px]";
 
   function renderSection(
     key: CatalogCategory,
@@ -665,11 +668,11 @@ export default function ProductGrid({
     const preview = list.slice(0, SECTION_PREVIEW_COUNT);
     const rest = list.length - preview.length;
     return (
-      <section aria-label={title} className="mb-8 last:mb-0">
-        <div className="mb-3 flex items-baseline justify-between gap-3">
+      <section aria-label={title} className="mb-6 last:mb-0">
+        <div className="mb-2 flex items-baseline justify-between gap-3">
           <h3 className="ms-section-title-sm text-ink">
             {title}
-            <span className="ml-2 text-[13px] font-normal text-hush">
+            <span className="ml-2 text-[12px] font-normal text-hush">
               {list.length} {list.length === 1 ? "product" : "products"}
             </span>
           </h3>
@@ -677,7 +680,7 @@ export default function ProductGrid({
             <button
               type="button"
               onClick={() => onFiltersChange({ ...filters, category: key })}
-              className="min-h-11 shrink-0 text-[14px] font-semibold text-brand underline-offset-4 hover:underline"
+              className="ms-tap shrink-0 py-1 text-[13px] font-semibold text-brand underline-offset-4 hover:underline"
             >
               See all {list.length}
             </button>
@@ -764,7 +767,7 @@ export default function ProductGrid({
       </button>
     </div>
   ) : sectioned ? (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {grainSection.length > 0 && renderSection("GRAINS", "Grains", grainSection)}
       {hardwareSection.length > 0 && renderSection("HARDWARE", "Hardware", hardwareSection)}
       {grainSection.length === 0 && hardwareSection.length === 0 && (
@@ -815,7 +818,7 @@ export default function ProductGrid({
                   aria-selected={isActive}
                   onClick={() => onFiltersChange({ ...filters, category: tab.key })}
                   className={
-                    "flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-full border px-4 text-[15px] font-semibold transition-colors duration-150 md:min-h-10 " +
+                    "ms-tap flex min-h-10 shrink-0 snap-start items-center gap-2 rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150 md:min-h-9 md:px-4 " +
                     (isActive
                       ? "border-brand bg-brand text-white"
                       : "border-transparent bg-paper text-ink hover:bg-paper-deep")
@@ -830,7 +833,7 @@ export default function ProductGrid({
           </div>
           {/* From md the count is visible at the right end; on phones it
               lives in the off-screen live region below. */}
-          <p className="hidden shrink-0 text-sm text-hush md:block">
+          <p className="hidden shrink-0 text-[13px] text-hush md:block">
             {loading ? (
               "Loading stock"
             ) : error ? (
@@ -853,7 +856,7 @@ export default function ProductGrid({
           {q && !loading && !error && (
             <button
               onClick={onClearQuery}
-              className="hidden min-h-11 rounded-[10px] border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-paper md:inline-flex"
+              className="hidden min-h-9 rounded-[10px] border border-line bg-white px-3 text-[13px] font-semibold text-ink hover:bg-paper md:inline-flex"
             >
               Clear search
             </button>
@@ -865,7 +868,7 @@ export default function ProductGrid({
             type="button"
             onClick={() => setSheetOpen(true)}
             aria-label={`Filter and sort${activeFilterCount > 0 ? ` (${activeFilterCount} active)` : ""}`}
-            className="relative flex size-11 shrink-0 items-center justify-center gap-2 rounded-full border border-line bg-white text-ink transition-colors hover:bg-paper lg:hidden"
+            className="ms-tap relative flex size-10 shrink-0 items-center justify-center gap-2 rounded-full border border-line bg-white text-ink transition-colors hover:bg-paper lg:hidden"
           >
             <SlidersHorizontal className="size-5" aria-hidden="true" />
             {activeFilterCount > 0 && (
@@ -883,18 +886,18 @@ export default function ProductGrid({
       {/* Active filter chips — sand pills, each with a 44 px × hit area,
           plus Clear all. */}
       {showChips && !loading && !error && (
-        <div className="ms-container flex flex-wrap items-center gap-2 pt-3 lg:pt-1">
+        <div className="ms-container flex flex-wrap items-center gap-2 pt-2.5 lg:pt-1">
           {chips.map((chip) => (
             <span
               key={chip.key}
-              className="flex min-h-9 items-center gap-1 rounded-full bg-paper pl-3 pr-1 text-[14px] font-semibold text-ink"
+              className="flex min-h-8 items-center gap-1 rounded-full bg-paper pl-3 pr-1 text-[13px] font-semibold text-ink"
             >
               {chip.label}
               <button
                 type="button"
                 onClick={chip.clear}
                 aria-label={`Remove filter: ${chip.label}`}
-                className="ms-tap flex size-9 items-center justify-center rounded-full text-base leading-none text-hush hover:text-ink"
+                className="ms-tap flex size-8 items-center justify-center rounded-full text-base leading-none text-hush hover:text-ink"
               >
                 &times;
               </button>
@@ -910,7 +913,7 @@ export default function ProductGrid({
                 sort: filters.sort,
               })
             }
-            className="ms-tap flex min-h-9 items-center px-1 text-[14px] font-semibold text-brand underline-offset-4 hover:underline"
+            className="ms-tap flex min-h-8 items-center px-1 text-[13px] font-semibold text-brand underline-offset-4 hover:underline"
           >
             Clear all
           </button>
@@ -919,14 +922,16 @@ export default function ProductGrid({
 
       <section
         id="catalog"
-        className="bg-mist pb-[calc(var(--cartbar-h,72px)+24px)] pt-0.5 md:pt-2"
+        className="bg-mist pb-[calc(var(--cartbar-h,56px)+20px)] pt-0 md:pt-2"
         aria-label="Catalog"
       >
         <div className="ms-container">
           {/* From lg: the sticky filter rail beside the grid; the grid
-              keeps its auto-fill rules inside the remaining width. */}
-          <div className="flex items-start gap-6">
-            <aside className="sticky top-[calc(var(--header-height)+16px)] hidden w-[248px] shrink-0 rounded-xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(11,46,28,0.06)] lg:block">
+              keeps its auto-fill rules inside the remaining width. V3:
+              216 px rail, one 20 px gutter — a secondary panel, not a
+              co-star. */}
+          <div className="flex items-start gap-5">
+            <aside className="sticky top-[calc(var(--header-height)+12px)] hidden w-[216px] shrink-0 rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(11,46,28,0.06)] lg:block">
               <FilterPanel
                 filters={filters}
                 onFiltersChange={onFiltersChange}

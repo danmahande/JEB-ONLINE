@@ -84,7 +84,7 @@ export default function TileQuantity({
           placeholder={unit === "kg" ? "kg" : "Qty"}
           value={text}
           onChange={(event) => setText(sanitizeQuantityInput(event.target.value))}
-          className="h-11 min-w-0 flex-1 rounded-[10px] border border-[#8C8467] bg-white text-center text-base font-semibold tabular-nums text-ink lg:h-10"
+          className="h-11 min-w-0 flex-1 rounded-[10px] border border-[#8C8467] bg-white text-center text-[15px] font-semibold tabular-nums text-ink lg:h-10 lg:text-[14px]"
         />
         {/* the calm "✓ Added" state stays in the tab order with
             aria-disabled — a natively disabled button would drop the
@@ -96,7 +96,7 @@ export default function TileQuantity({
           disabled={!state.enabled && state.label !== "Added"}
           aria-disabled={!state.enabled || undefined}
           className={
-            "h-11 w-[76px] max-[340px]:w-[68px] shrink-0 rounded-[10px] text-[15px] font-semibold transition-colors duration-150 motion-reduce:transition-none lg:h-10 " +
+            "h-11 w-[72px] max-[340px]:w-[66px] shrink-0 rounded-[10px] text-[14px] font-semibold transition-colors duration-150 motion-reduce:transition-none lg:h-10 " +
             (state.label === "Added"
               ? "bg-paper text-brand ring-1 ring-inset ring-brand"
               : "bg-brand text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-paper-deep disabled:text-hush")
@@ -105,8 +105,8 @@ export default function TileQuantity({
           {state.label === "Add" ? (
             <span className="flex items-center justify-center gap-1.5">
               <svg
-                width="14"
-                height="14"
+                width="13"
+                height="13"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -127,10 +127,10 @@ export default function TileQuantity({
         </button>
       </div>
       {state.message && (
-        <p className="text-[13px] leading-4 text-brand">{state.message}</p>
+        <p className="text-[12px] leading-4 text-brand">{state.message}</p>
       )}
       {cartQty > 0 && (
-        <p className="text-[13px] leading-4 text-hush">
+        <p className="text-[12px] leading-4 text-hush">
           {cartQty} {pluralizeUnit(unit, cartQty)} · {lineTotalText}
         </p>
       )}

@@ -113,7 +113,26 @@ const section = (t) => results.push(`\n[${t}]`);
     return !!button && button.getClientRects().length > 0;
   });
   // First-screen budget: the first tile row must start within 230 px of the
-  // top at 360x640 (owner's phone budget for first-time buyers).
+  // top at 390x844 (owner's phone budget for first-time buyers). V3 fix:
+  // the measurement used to race the catalog fetch — taken before
+  // hydration it read the loading skeleton (which sits higher); taken
+  // after, the real tiles sat at 251 px and the check only passed when
+  // the fetch was slow. Now the check WAITS for the settled state (a
+  // tile that is not a skeleton) before measuring, so the budget is
+  // enforced against what the customer actually sees.
+  try {
+    await page.waitForFunction(
+      () => {
+        const tiles = document.querySelectorAll('#catalog .grid > div');
+        return tiles.length > 0 && !tiles[0].classList.contains('animate-pulse');
+      },
+      { timeout: 15000 }
+    );
+  } catch {
+    // the feed never landed — the offset below still measures whatever
+    // is on screen and the catalog-feed condition of this check fails
+    // honestly on its own
+  }
   const firstTileOffset = await page.evaluate(() => {
     const tiles = document.querySelectorAll('#catalog .grid > div');
     return tiles.length

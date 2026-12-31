@@ -179,10 +179,11 @@
    Every band's content — header, hero text, category row, product grid,
    sections, footer, cart bar interior — sits in this container so all
    left edges line up at every width. 1440 px cap with 12/16/24 px
-   gutters; from 1600 px the cap lifts in two steps (1600, then 1728 at
-   1792) so wide screens actually earn their columns — the V3 density
-   pass: a 1830 px viewport was showing 195 px of dead margin per side
-   while the grid ran four cards wide. */
+   gutters; from 1600 px the cap lifts to 1600 so wide screens earn a
+   FIFTH column beside the filter rail (a 1830 px viewport was showing
+   195 px of dead margin per side while the grid ran four cards wide;
+   1600 — not more — keeps the cards at ~250 px instead of cramming a
+   sixth column). */
 .ms-container {
   max-width: 1440px;
   margin-inline: auto;
@@ -196,9 +197,6 @@
 }
 @media (min-width: 1600px) {
   .ms-container { max-width: 1600px; }
-}
-@media (min-width: 1792px) {
-  .ms-container { max-width: 1728px; }
 }
 
 /* Page-wide scale: keep rem-based type and layout at the browser's standard size. */

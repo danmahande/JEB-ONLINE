@@ -385,7 +385,7 @@ export default function Storefront() {
                   docs/eac-customs-facts.md. */}
                 <section
                   id="how-it-works"
-                  className="border-t border-line bg-mist py-12 md:py-16"
+                  className="border-t border-line bg-mist py-10 md:py-12"
                   aria-label="How buying works"
                 >
                   <div className="ms-container">
@@ -408,25 +408,25 @@ export default function Storefront() {
                         </svg>
                         How buying works
                       </h2>
-                      <p className="mt-2 text-base text-hush">
+                      <p className="mt-2 text-[15px] text-hush">
                         Four simple steps. You see the full price before you pay.
                       </p>
-                      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {STEPS.map((step, i) => (
                           <div
                             key={step.title}
-                            className="rounded-xl border border-line bg-paper p-5 transition-colors duration-150 hover:border-[#8C8467] focus-within:border-[#8C8467]"
+                            className="rounded-xl border border-line bg-paper p-4 transition-colors duration-150 hover:border-[#8C8467] focus-within:border-[#8C8467]"
                           >
                             <span
-                              className="flex h-9 w-9 items-center justify-center rounded-full bg-forest text-base font-bold text-white"
+                              className="flex size-8 items-center justify-center rounded-full bg-forest text-[15px] font-bold text-white"
                               aria-hidden="true"
                             >
                               {i + 1}
                             </span>
-                            <h3 className="mt-4 text-[17px] font-semibold text-ink">
+                            <h3 className="mt-3 text-[16px] font-semibold text-ink">
                               {step.title}
                             </h3>
-                            <p className="mt-2 text-[15px] leading-[1.5] text-hush">
+                            <p className="mt-1.5 text-[14px] leading-[1.5] text-hush">
                               {step.body}
                             </p>
                           </div>
@@ -435,14 +435,14 @@ export default function Storefront() {
                       <button
                         type="button"
                         onClick={goTrack}
-                        className="mt-6 inline-flex min-h-11 items-center text-[15px] font-semibold text-brand underline-offset-4 hover:underline"
+                        className="mt-5 inline-flex min-h-11 items-center text-[14px] font-semibold text-brand underline-offset-4 hover:underline"
                       >
                         Track an order
                       </button>
                     </Reveal>
 
                     {REVIEWS.length > 0 && (
-                      <div className="mt-12">
+                      <div className="mt-10">
                         <h2 className="text-2xl font-semibold text-ink md:text-[28px]">
                           What customers say
                         </h2>

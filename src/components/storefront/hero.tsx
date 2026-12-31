@@ -7,10 +7,13 @@ import Image from "next/image";
    (source, alt text, and the object-position that frames the subject)
    and replacing the file in /public/products. The copy never mentions
    the minimum order or 100 kg — the cart bar owns that message.
-   V3 density heights: 112 px on phones, 200 from md, 216 from lg,
+   V3 density heights: 96 px on phones, 200 from md, 216 from lg,
    232 from 2xl — the chrome the catalog competes with is one fifth
-   smaller, and the first tile row lands higher on every screen. The
-   trust row is retired — the utility bar carries those messages. */
+   smaller, and the first tile row lands higher on every screen (the
+   settled phone stack — header 60 + hero 96 + pills 40 + section
+   heading — meets the owner's 230 px first-screen budget with the
+   products actually loaded, with headroom). The trust row is retired
+   — the utility bar carries those messages. */
 
 const HERO_IMAGE_SRC = "/products/__hero.jpg";
 const HERO_IMAGE_ALT = "Grain field and warehouse in Kampala";
@@ -24,7 +27,7 @@ export default function Hero({
   return (
     <section aria-label="Hero" className="relative w-full">
       {/* The photograph — full-bleed, priority, one file (under 120 KB) */}
-      <div className="relative h-[112px] overflow-hidden md:h-[200px] lg:h-[216px] 2xl:h-[232px]">
+      <div className="relative h-[96px] overflow-hidden md:h-[200px] lg:h-[216px] 2xl:h-[232px]">
         <Image
           src={HERO_IMAGE_SRC}
           alt={HERO_IMAGE_ALT}
@@ -55,10 +58,10 @@ export default function Hero({
             in the shared container so it lines up with the cards. */}
         <div className="absolute inset-0 flex flex-col justify-center md:hidden">
           <div className="ms-container">
-            <h1 className="ms-serif-display text-[19px] leading-[1.15] text-white">
+            <h1 className="ms-serif-display text-[18px] leading-[1.15] text-white">
               Buy Maize, Beans and Sorghum.
             </h1>
-            <p className="ms-serif-display text-[19px] italic leading-[1.15] text-marigold">
+            <p className="ms-serif-display text-[18px] italic leading-[1.15] text-marigold">
               Delivered from Kampala.
             </p>
           </div>
