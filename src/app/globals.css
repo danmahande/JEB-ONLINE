@@ -178,7 +178,11 @@
 /* ── The one content container ──────────────────────────────────────
    Every band's content — header, hero text, category row, product grid,
    sections, footer, cart bar interior — sits in this container so all
-   left edges line up at every width. 1440 px cap, 12/16/24 px gutters. */
+   left edges line up at every width. 1440 px cap with 12/16/24 px
+   gutters; from 1600 px the cap lifts in two steps (1600, then 1728 at
+   1792) so wide screens actually earn their columns — the V3 density
+   pass: a 1830 px viewport was showing 195 px of dead margin per side
+   while the grid ran four cards wide. */
 .ms-container {
   max-width: 1440px;
   margin-inline: auto;
@@ -189,6 +193,12 @@
 }
 @media (min-width: 1024px) {
   .ms-container { padding-inline: 24px; }
+}
+@media (min-width: 1600px) {
+  .ms-container { max-width: 1600px; }
+}
+@media (min-width: 1792px) {
+  .ms-container { max-width: 1728px; }
 }
 
 /* Page-wide scale: keep rem-based type and layout at the browser's standard size. */
@@ -310,21 +320,22 @@ footer :focus-visible,
   letter-spacing: -0.01em;
 }
 
-/* Section headings — Inter semibold 20px on phones, the serif display
-   face at 28px from md. One rule with the breakpoint inside it, so no
-   utility has to fight the primitive (Rule 2). */
+/* Section headings — Inter semibold 18px on phones, the serif display
+   face at 24px from md. One rule with the breakpoint inside it, so no
+   utility has to fight the primitive (Rule 2). V3 density: 20/28 →
+   18/24. */
 .ms-section-title {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
 /* Catalog section headings (the Grains / Hardware rails): Inter
-   semibold 18px on phones, the serif display face at 24px from md. */
+   semibold 16px on phones, the serif display face at 21px from md. */
 .ms-section-title-sm {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.01em;
@@ -332,13 +343,13 @@ footer :focus-visible,
 @media (min-width: 768px) {
   .ms-section-title {
     font-family: var(--font-display), Georgia, "Times New Roman", serif;
-    font-size: 28px;
+    font-size: 24px;
     font-weight: 700;
     line-height: 1.2;
   }
   .ms-section-title-sm {
     font-family: var(--font-display), Georgia, "Times New Roman", serif;
-    font-size: 24px;
+    font-size: 21px;
     font-weight: 700;
     line-height: 1.25;
   }
@@ -708,8 +719,9 @@ footer :focus-visible,
 
 .ms-hsearch {
   align-items: center;
-  /* 48px channel, 40px key — thumb-sized for first-time buyers */
-  height: 48px;
+  /* 44px channel, 36px key — the V3 compact header (64px bar); still a
+     thumb-reachable channel, one step down from the 48/40 V2 pair */
+  height: 44px;
   padding-left: 8px;
   border: 1px solid #8C8467;
   border-radius: 10px;
@@ -748,27 +760,27 @@ footer :focus-visible,
   background: transparent;
   padding: 0 10px 0 6px;
   font-family: var(--font-body), "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--color-ink);
   caret-color: var(--color-brand);
 }
 .ms-hsearch-input::placeholder {
   color: var(--color-hush);
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 400;
   letter-spacing: normal;
 }
 
 /* Search key — the forest square set into the channel's right end.
-   Doubled class specificity so it re-sizes .ms-key cleanly. 44px
-   inside the 48px channel. */
+   Doubled class specificity so it re-sizes .ms-key cleanly. 36px
+   inside the 44px channel (V3 compact header). */
 .ms-hsearch .ms-hsearch-key {
   flex: 0 0 auto;
-  height: 40px;
+  height: 36px;
   margin-right: 3px;
-  padding: 0 18px;
-  font-size: 15px;
+  padding: 0 14px;
+  font-size: 14px;
   letter-spacing: normal;
   border-radius: 8px;
 }

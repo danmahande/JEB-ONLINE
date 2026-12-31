@@ -5,14 +5,14 @@ import { fmt, MINIMUM_ORDER_WEIGHT_KG, quoteCart } from "@/lib/format";
 import { useCart } from "@/lib/store";
 import type { RegionConfig } from "@/lib/types";
 
-/* The cart bar — the forest-deep panel that follows the customer while
-   they shop. Desktop (sm+): a full-width docked bar, 64–72 px tall — the
-   cart icon with its count badge and the live numbers on the left, the
-   6 px minimum-order progress line with its 13 px note in the middle,
-   the one gold Checkout key on the right. Phones: a floating card with
-   12 px margins — line one the numbers, line two the short note under
-   them, the key on the right, the progress as a 4 px line along the
-   bar's bottom edge.
+/* The cart bar — the forest-deep checkout dock that follows the
+   customer while they shop. Desktop (sm+): a full-width docked bar,
+   56 px tall (V3 density) — the cart icon with its count badge and the
+   live numbers on the left, the 4 px minimum-order progress line with
+   its 12 px note in the middle, the one gold Checkout key on the right.
+   Phones: a floating card with 12 px margins — line one the numbers,
+   line two the short note under them, the key on the right, the
+   progress as a 4 px line along the bar's bottom edge.
 
    The progress line tracks the 100 kg MINIMUM ORDER (the shared constant
    from src/lib/format.ts, never a hard-coded 100; there is no
@@ -83,18 +83,18 @@ export default function CartBar({
       ref={barRef}
       className="ms-cartbar fixed inset-x-3 bottom-3 z-40 overflow-hidden rounded-xl bg-forest-deep text-white shadow-[0_12px_32px_-8px_rgba(11,46,28,0.45)] sm:inset-x-0 sm:bottom-0 sm:rounded-none"
     >
-      <div className="ms-container flex items-center gap-3 py-2 sm:py-2.5">
+      <div className="ms-container flex items-center gap-3 py-1.5 sm:py-2">
         {/* Left — the cart icon with the line-count badge (marigold, deep
             forest numerals) and the live numbers. Phones: the note rides
             under the numbers (line two). */}
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span
-            className="relative flex size-11 shrink-0 items-center justify-center"
+            className="relative flex size-9 shrink-0 items-center justify-center"
             aria-hidden="true"
           >
             <svg
-              width="24"
-              height="24"
+              width="20"
+              height="20"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -109,14 +109,14 @@ export default function CartBar({
             {lineCount > 0 && (
               <span
                 key={lineCount}
-                className="ms-badge-pop absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-marigold px-1 text-xs font-bold text-forest-deep"
+                className="ms-badge-pop absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-marigold px-1 text-[11px] font-bold text-forest-deep"
               >
                 {lineCount}
               </span>
             )}
           </span>
           <p className="flex min-w-0 flex-col leading-tight">
-            <span className="flex items-baseline gap-2 text-[15px]">
+            <span className="flex items-baseline gap-2 text-[14px]">
               <span className="whitespace-nowrap font-bold">{shownWeight} kg</span>
               <span className="whitespace-nowrap font-semibold text-white/90">
                 {totalText}
@@ -124,16 +124,16 @@ export default function CartBar({
             </span>
             {/* line two — phones only (the desktop middle column owns the
                 full sentence); the short form fits the narrow column */}
-            <span className="truncate text-[13px] text-white sm:hidden" aria-live="polite">
+            <span className="truncate text-[12px] text-white sm:hidden" aria-live="polite">
               {noteShort}
             </span>
           </p>
         </div>
 
-        {/* Middle (sm+) — the 6 px progress line and the note. */}
-        <div className="hidden min-w-0 flex-1 flex-col gap-1.5 sm:flex">
+        {/* Middle (sm+) — the 4 px progress line and the note. */}
+        <div className="hidden min-w-0 flex-1 flex-col gap-1 sm:flex">
           <div
-            className="h-1.5 overflow-hidden rounded-full bg-white/20"
+            className="h-1 overflow-hidden rounded-full bg-white/20"
             role="progressbar"
             aria-label="Minimum order progress"
             aria-valuemin={0}
@@ -145,7 +145,7 @@ export default function CartBar({
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="truncate text-[13px] leading-4 text-white" aria-live="polite">
+          <p className="truncate text-[12px] leading-4 text-white" aria-live="polite">
             {note}
           </p>
         </div>
@@ -156,7 +156,7 @@ export default function CartBar({
           onClick={onCheckout}
           disabled={!canCheckout}
           className={
-            "h-11 shrink-0 rounded-[10px] border px-5 text-base font-bold transition-colors " +
+            "h-10 shrink-0 rounded-[10px] border px-4 text-[15px] font-bold transition-colors " +
             (canCheckout
               ? "border-[#B88524] bg-marigold text-forest-deep hover:bg-marigold-dark"
               : "cursor-not-allowed border-transparent bg-white/15 text-white/70")

@@ -228,7 +228,7 @@ export default function Header({
   return (
     <header ref={headerRef} data-scrolled={scrolled ? "true" : undefined} className="ms-scroll-shadow sticky top-0 z-20 bg-mist">
       <div className="ms-container">
-        <div className="flex h-[60px] items-center justify-between gap-1 md:h-[72px] md:gap-4">
+        <div className="flex h-[60px] items-center justify-between gap-1 md:h-[64px] md:gap-4">
 {/* Brand — the two-leaf BrandMark (wordmark + tagline from md) */}
            <div className="flex items-center gap-1 md:gap-6">
              <Link href="/" aria-label="Jeb Online home" className="flex items-center">
@@ -331,13 +331,13 @@ export default function Header({
                </DropdownMenu>
              </div>
 
-             {/* Navigation — sentence case, 15px, medium; the current
+             {/* Navigation — sentence case, 14px, medium; the current
                  page's link is brand green with an underline */}
-             <nav className="hidden lg:flex items-center gap-6">
+             <nav className="hidden lg:flex items-center gap-5">
                <button
                  onClick={() => onNavigate("shop")}
                  className={clsx(
-                   "text-[15px] font-medium hover:underline underline-offset-4",
+                   "text-[14px] font-medium hover:underline underline-offset-4",
                    /* one color class at a time — stacking a muted utility on
                       text-brand lets the stylesheet order pick the winner */
                    shopActive ? "text-brand underline" : "text-hush"
@@ -348,7 +348,7 @@ export default function Header({
                <button
                  onClick={() => onNavigate("track")}
                  className={clsx(
-                   "text-[15px] font-medium hover:underline underline-offset-4",
+                   "text-[14px] font-medium hover:underline underline-offset-4",
                    trackActive ? "text-brand underline" : "text-hush"
                  )}
                >
@@ -358,7 +358,7 @@ export default function Header({
            </div>
 
           {/* Right section — Amazon order: ACCOUNT (greeting + menu) comes
-              before the CART, which keeps the extreme right; the extra ml-8
+              before the CART, which keeps the extreme right; the extra ml-6
               opens the space between the two (owner-directed, Round 24) */}
           <div className="flex min-w-0 items-center gap-1 md:gap-4">
             {/* Phone search toggle — the compact row is menu, mark, search,
@@ -417,11 +417,11 @@ export default function Header({
                   aria-label={`Delivery country: ${currentName}`}
                   title={regionControlLocked ? "Country is locked during checkout. Go back to products to change it." : undefined}
                   aria-disabled={regionControlLocked || undefined}
-                  className="group hidden min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-[#8C8467] bg-white px-3 text-left transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-100 md:flex"
+                  className="group hidden min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#8C8467] bg-white px-2.5 text-left transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-100 md:flex"
                 >
                   <svg
-                    width="16"
-                    height="16"
+                    width="15"
+                    height="15"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -435,10 +435,10 @@ export default function Header({
                     <circle cx="12" cy="10" r="3" />
                   </svg>
                   <span className="block leading-tight min-w-0">
-                    <span className="block text-xs text-hush">
+                    <span className="block text-[11px] leading-[14px] text-hush">
                       {regionControlLocked ? "Locked during checkout" : "Deliver to"}
                     </span>
-                    <span className="block truncate text-sm font-semibold text-ink">
+                    <span className="block truncate text-[13px] font-semibold leading-[16px] text-ink">
                       {currentName || "—"}
                     </span>
                   </span>
@@ -507,12 +507,12 @@ export default function Header({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="group hidden lg:flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 -mx-2 text-left leading-tight hover:bg-line"
+                  className="group hidden lg:flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 -mx-2 text-left leading-tight hover:bg-line"
                   aria-label="Account menu"
                 >
                   <span>
-                    <span className="ms-label block text-[13px] opacity-70">{greeting}</span>
-                    <span className="ms-label block text-ink">Account</span>
+                    <span className="ms-label block text-[12px] opacity-70">{greeting}</span>
+                    <span className="ms-label block text-[13px] text-ink">Account</span>
                   </span>
                   <svg
                     width="14"
@@ -575,12 +575,12 @@ export default function Header({
             {/* Cart — extreme right, with its name beside it (md+) */}
             <button
               onClick={onOpenCart}
-              className="relative flex min-h-11 items-center gap-2 lg:ml-8"
+              className="relative flex min-h-11 items-center gap-2 lg:ml-6"
               aria-label={`Open cart (${cartLines.length} ${cartLines.length === 1 ? "line" : "lines"})`}
             >
               <svg
-                width="24"
-                height="24"
+                width="22"
+                height="22"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"

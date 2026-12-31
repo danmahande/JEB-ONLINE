@@ -21,7 +21,7 @@ export default function BrandMark({
         height="28"
         viewBox="0 0 32 32"
         aria-hidden="true"
-        className="shrink-0 md:size-9"
+        className="shrink-0 md:size-8"
       >
         {/* forest leaf */}
         <path
@@ -44,7 +44,7 @@ export default function BrandMark({
       </svg>
       <span className="flex min-w-0 flex-col leading-none">
         <span
-          className={`whitespace-nowrap text-[18px] font-extrabold tracking-tight md:text-[22px] ${
+          className={`whitespace-nowrap text-[17px] font-extrabold tracking-tight md:text-[20px] ${
             dark ? "text-white" : "text-ink"
           }`}
         >
@@ -52,7 +52,7 @@ export default function BrandMark({
         </span>
         {tagline && (
           <span
-            className={`mt-1 hidden whitespace-nowrap text-[13px] lg:block ${
+            className={`mt-1 hidden whitespace-nowrap text-[12px] lg:block ${
               dark ? "text-white/70" : "text-hush"
             }`}
           >
