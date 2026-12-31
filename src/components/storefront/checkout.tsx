@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useCart, useRegion } from "@/lib/store";
+import { countryDisplayName } from "@/lib/region-display";
 import { useToast } from "@/hooks/use-toast";
 import {
   fmt,
@@ -393,10 +394,10 @@ export default function Checkout({
 
   if (lines.length === 0) {
     return (
-      <div className="container mx-auto px-4 py-20 text-center md:px-6">
+      <div className="ms-container py-20 text-center">
         <h2 className="ms-serif-display mb-6 text-4xl text-hush">Your cart is empty</h2>
         <button onClick={onBack} className="ms-label ms-key min-h-11 px-8">
-          ← BACK TO CATALOG
+          ← Back to catalog
         </button>
       </div>
     );
@@ -405,7 +406,7 @@ export default function Checkout({
   if (resolution.status === "loading") {
     // regions still loading — show a panel, never crash
     return (
-      <div className="container mx-auto flex items-center justify-center gap-3 px-4 py-24 md:px-6">
+      <div className="ms-container flex items-center justify-center gap-3 py-24">
         <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
         <span className="ms-label text-hush">Loading regions…</span>
       </div>
@@ -418,7 +419,7 @@ export default function Checkout({
     // happened and send the customer back to pick a served one. The cart
     // is untouched.
     return (
-      <div className="container mx-auto px-4 py-16 text-center md:px-6">
+      <div className="ms-container py-16 text-center">
         <h2 className="mb-3 text-2xl font-bold text-ink">
           We can no longer deliver to {pinnedRegion} from this checkout
         </h2>
@@ -436,7 +437,7 @@ export default function Checkout({
     // Unreachable after the status guards above (a resolved region always
     // quotes) — kept so the narrowing below stays honest. Same treatment.
     return (
-      <div className="container mx-auto flex items-center justify-center gap-3 px-4 py-24 md:px-6">
+      <div className="ms-container flex items-center justify-center gap-3 py-24">
         <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
         <span className="ms-label text-hush">Loading regions…</span>
       </div>
@@ -449,7 +450,7 @@ export default function Checkout({
       Math.ceil(MINIMUM_ORDER_WEIGHT_KG - q.totalWeightKg)
     );
     return (
-      <div className="container mx-auto px-4 py-16 text-center md:px-6">
+      <div className="ms-container py-16 text-center">
         <h2 className="ms-serif-display mb-3 text-2xl text-ink">Minimum order: {MINIMUM_ORDER_WEIGHT_KG} kg</h2>
         <p className="mb-6 text-base text-hush">
           {Math.floor(q.totalWeightKg)} of {MINIMUM_ORDER_WEIGHT_KG} kg. Add {remainingKg} more kg to checkout.
@@ -464,7 +465,7 @@ export default function Checkout({
   const money = (usd: number) => fmt(usd, displayRegion);
 
   return (
-    <div className="container mx-auto px-4 py-8 md:px-6">
+    <div className="ms-container py-8">
       <div className="mx-auto max-w-4xl">
         {/* Progress */}
         <div className="mb-12">
@@ -619,7 +620,7 @@ export default function Checkout({
                   id="customer-country"
                   type="text"
                   autoComplete="country-name"
-                  value={displayRegion.countryName}
+                  value={countryDisplayName(displayRegion.countryName)}
                   readOnly
                   className="ms-field w-full bg-muted"
                 />
@@ -646,7 +647,7 @@ export default function Checkout({
               <div className="mt-8 flex items-center gap-3 border-t border-line pt-8" id="operator-group" tabIndex={-1}>
                 <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand border-t-transparent" aria-hidden="true" />
                 <p className="text-sm text-hush">
-                  Loading the bus companies for {displayRegion.countryName}…
+                  Loading the bus companies for {countryDisplayName(displayRegion.countryName)}…
                 </p>
               </div>
             )}
@@ -691,7 +692,7 @@ export default function Checkout({
                       >
                         <span className="font-semibold">{o.name}</span>
                         <span className={`mt-1 block text-sm ${selected ? "text-white/80" : "text-hush"}`}>
-                          Kampala → {displayRegion.countryName} · {o.transitDaysMin}–{o.transitDaysMax}{" "}
+                          Kampala → {countryDisplayName(displayRegion.countryName)} · {o.transitDaysMin}–{o.transitDaysMax}{" "}
                           {o.transitDaysMax === 1 ? "day" : "days"}
                         </span>
                         <span className={`mt-0.5 block text-sm ${selected ? "text-white/80" : "text-hush"}`}>
@@ -710,7 +711,7 @@ export default function Checkout({
 
                 <h3 className="mt-8 text-sm font-bold text-ink">Receiver at the destination <span aria-hidden="true">*</span></h3>
                 <p className="mb-4 mt-1 text-sm text-hush">
-                  The person collecting the order at the {displayRegion.countryName} bus
+                  The person collecting the order at the {countryDisplayName(displayRegion.countryName)} bus
                   terminal. They may be asked for ID matching this name.
                 </p>
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -789,7 +790,7 @@ export default function Checkout({
                   </div>
                 </div>
                 <p className="mt-3 text-sm leading-5 text-hush">
-                  Duty, levies and VAT for {displayRegion.countryName} are already in
+                  Duty, levies and VAT for {countryDisplayName(displayRegion.countryName)} are already in
                   the estimate — the full line-by-line breakdown is on the next step.
                 </p>
               </div>
@@ -809,7 +810,7 @@ export default function Checkout({
               <div className="ms-field p-4">
                 <p className="font-medium">{customer.name}</p>
                 <p>{customer.address}</p>
-                <p>{customer.city}, {displayRegion.countryName}</p>
+                <p>{customer.city}, {countryDisplayName(displayRegion.countryName)}</p>
                 <p className="mt-2">{customer.email.trim() || "No email given"} · {customer.phone}</p>
               </div>
             </div>
@@ -820,7 +821,7 @@ export default function Checkout({
                 <div className="ms-field p-4">
                   <p className="font-medium">{selectedOperator.name}</p>
                   <p className="text-sm text-hush">
-                    Kampala → {displayRegion.countryName} · {selectedOperator.transitDaysMin}–
+                    Kampala → {countryDisplayName(displayRegion.countryName)} · {selectedOperator.transitDaysMin}–
                     {selectedOperator.transitDaysMax}{" "}
                     {selectedOperator.transitDaysMax === 1 ? "day" : "days"} · $
                     {selectedOperator.cargoRatePerKg.toFixed(2)}/kg · minimum $
@@ -992,7 +993,7 @@ export default function Checkout({
               <div className="mt-6 grid grid-cols-2 gap-3">
                 <button
                   onClick={goBack}
-                  className="min-h-11 rounded-xl border border-[#8C8467] bg-white px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-paper disabled:opacity-50"
+                  className="min-h-11 rounded-[10px] border border-[#8C8467] bg-white px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-paper disabled:opacity-50"
                   disabled={placing}
                 >
                   Back
@@ -1004,7 +1005,7 @@ export default function Checkout({
                 >
                   {placing ? (
                     <>
-                      <span className="w-4 h-4 border-2 border-ink border-t-transparent rounded-full animate-spin" aria-hidden="true"></span>
+                      <span className="w-4 h-4 border-2 border-forest-deep border-t-transparent rounded-full animate-spin" aria-hidden="true"></span>
                       Placing order…
                     </>
                   ) : (
@@ -1021,7 +1022,7 @@ export default function Checkout({
         <div className="mt-8 flex justify-between">
           <button
             onClick={goBack}
-            className="min-h-11 rounded-xl border border-[#8C8467] bg-white px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-paper disabled:opacity-50"
+            className="min-h-11 rounded-[10px] border border-[#8C8467] bg-white px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-paper disabled:opacity-50"
             disabled={placing}
           >
             {currentStep === 1 ? "Cancel" : "Back"}

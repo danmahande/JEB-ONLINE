@@ -49,7 +49,7 @@ export function CartDrawer({
           <div className="sticky top-0 z-10 flex w-full items-center justify-center bg-white pb-3 pt-1.5">
             <div className="h-1.5 w-12 rounded-full bg-line" />
           </div>
-          <div className="container mx-auto flex max-h-[75vh] flex-col px-4 pb-24 md:px-6">
+          <div className="ms-container flex max-h-[75vh] flex-col pb-24">
             <div className="flex items-center justify-between pb-4">
               <Drawer.Title className="ms-serif-display text-2xl">Your cart</Drawer.Title>
               <div className="flex items-center gap-4">

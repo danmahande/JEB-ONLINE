@@ -154,12 +154,12 @@ function NewsletterSignup() {
                    do not zoom on focus. flex only from sm: in the phone column
                    a bare flex-1 would set flex-basis 0 on the main axis and
                    collapse the 44px height to the text minimum. */
-                className="h-11 w-full rounded-lg border border-white/30 bg-white/10 px-3 text-base text-white outline-none transition-colors placeholder:text-white/60 focus:border-white/70 disabled:opacity-50 sm:flex-1"
+                className="h-11 w-full rounded-[10px] border border-white/30 bg-white/10 px-3 text-base text-white outline-none transition-colors placeholder:text-white/60 focus:border-white/70 disabled:opacity-50 sm:flex-1"
                 disabled={status.kind === "sending"}
               />
               <button
                 type="submit"
-                className="h-11 rounded-lg bg-brand px-5 text-base font-semibold text-white transition-colors hover:bg-brand-dark disabled:opacity-50"
+                className="h-11 rounded-[10px] bg-brand px-5 text-base font-semibold text-white transition-colors hover:bg-brand-dark disabled:opacity-50"
                 disabled={status.kind === "sending"}
               >
                 {status.kind === "sending" ? "Sending…" : "Subscribe"}

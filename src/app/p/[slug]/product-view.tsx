@@ -162,7 +162,7 @@ export default function ProductView({
         <div className="ms-view-in flex-1 flex flex-col">
           <section className="bg-mist py-10 md:py-14" aria-label={product.productLabel}>
             {/* toolbar module — same control rail as the catalog/checkout */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-0 rounded-t-2xl border border-b-0 border-line bg-white px-4 py-3 md:px-5 md:py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-0 rounded-t-xl border border-b-0 border-line bg-white px-4 py-3 md:px-5 md:py-3.5">
               <Link
                 href="/?view=shop"
                 className="ms-label text-hush hover:text-brand transition-colors"
@@ -176,7 +176,7 @@ export default function ProductView({
 
             {/* the sheet — one product on the shopfront frame */}
             <div className="ms-shopfront">
-              <div className="grid md:grid-cols-2 rounded-b-2xl border border-t-0 border-line bg-white overflow-hidden shadow-[0_1px_2px_rgba(11,46,28,0.06),0_12px_24px_-16px_rgba(11,46,28,0.28)]">
+              <div className="grid md:grid-cols-2 rounded-b-xl border border-t-0 border-line bg-white overflow-hidden shadow-[0_1px_2px_rgba(11,46,28,0.06)]">
                 {/* image pane — glass, sticker stack, same as the rack tiles */}
                 <div className="relative aspect-square bg-paper border-b md:border-b-0 md:border-r border-line">
                   <Image
@@ -187,7 +187,7 @@ export default function ProductView({
                     sizes="(min-width: 768px) 50vw, 100vw"
                     className="object-cover"
                   />
-                  <div className="ms-sticker-stack absolute top-3 left-3 flex flex-col items-start gap-1.5 pointer-events-none">
+                  <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5 pointer-events-none">
                     <span className="ms-label ms-sticker px-2.5 py-1 text-ink">
                       {product.category === "GRAINS" ? "Grains" : "Hardware"}
                     </span>
@@ -204,7 +204,7 @@ export default function ProductView({
 
                 {/* details column */}
                 <div className="p-5 md:p-8 flex flex-col">
-                  <p className="ms-label text-hush mb-2">
+                  <p className="ms-label text-hush mb-2 capitalize">
                     {product.brand} · {product.unitSellingPrice > 0 ? product.merchantName : ""}
                   </p>
                   <h1 className="ms-serif-display min-w-0 break-words text-3xl md:text-4xl mb-4" title={product.productLabel}>

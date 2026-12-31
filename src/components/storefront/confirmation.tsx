@@ -48,7 +48,7 @@ export default function Confirmation({
       </div>
 
       <div className="max-w-xl">
-        <div className="rounded-2xl border border-line bg-white text-left shadow-[0_1px_2px_rgba(11,46,28,0.06),0_12px_24px_-16px_rgba(11,46,28,0.28)]">
+        <div className="rounded-xl border border-line bg-white text-left shadow-[0_1px_2px_rgba(11,46,28,0.06)]">
           <div className="grid grid-cols-2 divide-x divide-line border-b border-line">
             <div className="p-4">
               <p className="ms-label text-hush mb-1">Order number</p>
@@ -137,7 +137,7 @@ export default function Confirmation({
           <button onClick={onTrack} className="ms-key min-h-11 px-8">
             Track this order →
           </button>
-          <button onClick={onContinue} className="min-h-11 rounded-xl border border-[#8C8467] bg-white px-8 text-[15px] font-semibold text-ink transition-colors hover:bg-paper">
+          <button onClick={onContinue} className="min-h-11 rounded-[10px] border border-[#8C8467] bg-white px-8 text-[15px] font-semibold text-ink transition-colors hover:bg-paper">
             Continue shopping
           </button>
         </div>
@@ -168,7 +168,7 @@ export function OrderNotFoundPanel({
 }) {
   return (
     <section className="px-4 md:px-8 py-16" aria-label="Order not found">
-      <div className="mx-auto max-w-xl rounded-2xl border border-line bg-white p-6 md:p-8 text-center shadow-[0_1px_2px_rgba(11,46,28,0.06),0_12px_24px_-16px_rgba(11,46,28,0.28)]">
+      <div className="mx-auto max-w-xl rounded-xl border border-line bg-white p-6 md:p-8 text-center shadow-[0_1px_2px_rgba(11,46,28,0.06)]">
         <h2 className="ms-serif-display mb-3 text-2xl">We can&apos;t find your order on this device</h2>
         <p className="mb-2 text-sm leading-relaxed text-hush">
           This page shows the order you just placed in this tab. If you placed
@@ -187,7 +187,7 @@ export function OrderNotFoundPanel({
           </button>
           <button
             onClick={onContinue}
-            className="min-h-11 rounded-xl border border-[#8C8467] bg-white px-8 text-[15px] font-semibold text-ink transition-colors hover:bg-paper"
+            className="min-h-11 rounded-[10px] border border-[#8C8467] bg-white px-8 text-[15px] font-semibold text-ink transition-colors hover:bg-paper"
           >
             Continue shopping
           </button>

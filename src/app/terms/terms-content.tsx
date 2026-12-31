@@ -18,7 +18,7 @@ export default function TermsContent() {
         onSearchSubmit={chrome.submitSearch}
       />
       <main className="min-h-[calc(100vh-140px)] flex flex-col">
-        <div className="px-4 md:px-8 py-12 md:py-16">
+        <div className="ms-container py-12 md:py-16">
           <h1 className="ms-serif-display text-3xl md:text-4xl mb-6">
             Terms of Service
           </h1>
