@@ -67,7 +67,7 @@ export default function ContactContent() {
               this site can be tracked any time with the order number.
             </p>
 
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(11,46,28,0.06),0_12px_24px_-16px_rgba(11,46,28,0.28)]">
               <p className="ms-label mb-2 text-hush">Email</p>
               <a
                 className="ms-price text-lg underline decoration-line underline-offset-4 hover:decoration-brand transition-colors"
@@ -81,7 +81,7 @@ export default function ContactContent() {
             </div>
 
             {WHATSAPP_NUMBER ? (
-              <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+              <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(11,46,28,0.06),0_12px_24px_-16px_rgba(11,46,28,0.28)]">
                 <p className="ms-label mb-2 text-hush">WhatsApp</p>
                 <a
                   className="ms-price text-lg underline decoration-line underline-offset-4 hover:decoration-brand transition-colors"
@@ -96,7 +96,7 @@ export default function ContactContent() {
                 </p>
               </div>
             ) : (
-              <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+              <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(11,46,28,0.06),0_12px_24px_-16px_rgba(11,46,28,0.28)]">
                 <p className="ms-label mb-2 text-hush">WhatsApp</p>
                 <p className="text-sm leading-relaxed text-ink">
                   Not online yet — we&apos;re wiring it up. Email us in the
@@ -105,7 +105,7 @@ export default function ContactContent() {
               </div>
             )}
 
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(11,46,28,0.06),0_12px_24px_-16px_rgba(11,46,28,0.28)]">
               <p className="ms-label mb-2 text-hush">Orders &amp; tracking</p>
               <a
                 className="ms-price text-lg underline decoration-line underline-offset-4 hover:decoration-brand transition-colors"
@@ -119,7 +119,7 @@ export default function ContactContent() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(11,46,28,0.06),0_12px_24px_-16px_rgba(11,46,28,0.28)]">
               <p className="ms-label mb-3 text-hush">The fine print</p>
               <ul className="space-y-2 text-sm">
                 {(

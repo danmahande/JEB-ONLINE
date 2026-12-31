@@ -184,7 +184,7 @@ export function AdminOrders() {
             aria-pressed={statusFilter === f.key}
             className={`rounded-md border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors ${
               statusFilter === f.key
-                ? "border-ink bg-ink text-white"
+                ? "border-forest bg-forest text-white"
                 : "border-line bg-white text-ink hover:border-ink"
             }`}
           >

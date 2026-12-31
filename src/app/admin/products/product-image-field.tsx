@@ -303,7 +303,7 @@ export function ProductImageField({
             </span>
           )}
           {uploading ? (
-            <span className="absolute inset-0 flex items-center justify-center bg-ink/60 text-sm font-semibold text-white">
+            <span className="absolute inset-0 flex items-center justify-center bg-forest-deep/60 text-sm font-semibold text-white">
               {stage}
             </span>
           ) : null}
@@ -390,7 +390,7 @@ export function ProductImageField({
 
       {adjustOpen && previewUrl ? (
         <div className="space-y-3 rounded-md border border-line bg-mist p-3">
-          <div className="relative h-72 overflow-hidden rounded-md bg-ink">
+          <div className="relative h-72 overflow-hidden rounded-md bg-forest-deep">
             <Cropper
               aspect={PHOTO_RATIO}
               crop={crop}

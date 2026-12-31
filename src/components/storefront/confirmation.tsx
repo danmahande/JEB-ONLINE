@@ -48,7 +48,7 @@ export default function Confirmation({
       </div>
 
       <div className="max-w-xl">
-        <div className="rounded-2xl border border-line bg-white text-left shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+        <div className="rounded-2xl border border-line bg-white text-left shadow-[0_1px_2px_rgba(11,46,28,0.06),0_12px_24px_-16px_rgba(11,46,28,0.28)]">
           <div className="grid grid-cols-2 divide-x divide-line border-b border-line">
             <div className="p-4">
               <p className="ms-label text-hush mb-1">Order number</p>
@@ -168,7 +168,7 @@ export function OrderNotFoundPanel({
 }) {
   return (
     <section className="px-4 md:px-8 py-16" aria-label="Order not found">
-      <div className="mx-auto max-w-xl rounded-2xl border border-line bg-white p-6 md:p-8 text-center shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+      <div className="mx-auto max-w-xl rounded-2xl border border-line bg-white p-6 md:p-8 text-center shadow-[0_1px_2px_rgba(11,46,28,0.06),0_12px_24px_-16px_rgba(11,46,28,0.28)]">
         <h2 className="ms-serif-display mb-3 text-2xl">We can&apos;t find your order on this device</h2>
         <p className="mb-2 text-sm leading-relaxed text-hush">
           This page shows the order you just placed in this tab. If you placed

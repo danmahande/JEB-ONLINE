@@ -56,7 +56,7 @@ export default function AnnouncementBar({
 }) {
   const helpNumber = CONTACT_WHATSAPP || CONTACT_PHONE;
   return (
-    <div className="ms-announce hidden bg-ink text-white sm:block">
+    <div className="ms-announce hidden bg-forest-deep text-white sm:block">
       <div className="mx-auto flex min-h-[36px] items-center justify-between gap-4 px-4 py-1.5 lg:px-6">
         <p className="flex items-center gap-2 text-[13px] leading-snug">
           <span className="text-marigold" aria-hidden="true">

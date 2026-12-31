@@ -686,7 +686,7 @@ export default function Checkout({
                         aria-checked={selected}
                         onClick={() => setOperatorId(o.id)}
                         className={`min-h-11 border px-4 py-3 text-left transition-colors ${
-                          selected ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"
+                          selected ? "border-forest bg-forest text-white" : "border-line bg-white hover:border-ink"
                         }`}
                       >
                         <span className="font-semibold">{o.name}</span>
@@ -973,7 +973,7 @@ export default function Checkout({
                       onClick={() => setPaymentMethod(m.key)}
                       className={`min-h-11 border px-4 py-3 text-left transition-colors ${
                         selected
-                          ? "border-ink bg-ink text-white"
+                          ? "border-forest bg-forest text-white"
                           : "border-line bg-white hover:border-ink"
                       }`}
                     >

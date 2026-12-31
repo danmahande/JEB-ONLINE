@@ -1,18 +1,29 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { fmt, MINIMUM_ORDER_WEIGHT_KG, quoteCart } from "@/lib/format";
 import { useCart } from "@/lib/store";
 import type { RegionConfig } from "@/lib/types";
 
-/* The cart bar — the floating forest panel that follows the customer
-   while they shop. The progress line tracks the 100 kg MINIMUM ORDER
-   (the shared constant from src/lib/format.ts, never a hard-coded 100;
-   there is no free-delivery threshold — that is a pricing decision this
-   bar does not make). White text on forest; the marigold fill and the
-   marigold Checkout key are the accents. Keyboard focus inside the bar
-   turns white (the .ms-cartbar rule in globals.css — the site-wide
-   green outline is too faint on the forest surface). */
+/* The cart bar — the forest-deep panel that follows the customer while
+   they shop. Desktop (sm+): a full-width docked bar, 64–72 px tall — the
+   cart icon with its count badge and the live numbers on the left, the
+   6 px minimum-order progress line with its 13 px note in the middle,
+   the one gold Checkout key on the right. Phones: a floating card with
+   12 px margins — line one the numbers, line two the short note under
+   them, the key on the right, the progress as a 4 px line along the
+   bar's bottom edge.
+
+   The progress line tracks the 100 kg MINIMUM ORDER (the shared constant
+   from src/lib/format.ts, never a hard-coded 100; there is no
+   free-delivery threshold — that is a pricing decision this bar does not
+   make). Keyboard focus inside the bar turns white (the .ms-cartbar rule
+   in globals.css — the site-wide green outline is too faint on the dark
+   surface).
+
+   The bar publishes its own height as --cartbar-h on <html> (measured,
+   ResizeObserver-watched) so the catalog's bottom padding can guarantee
+   no tile control is ever covered: padding = bar height + 24 px. */
 
 export default function CartBar({
   regions,
@@ -37,48 +48,92 @@ export default function CartBar({
     maximumFractionDigits: 1,
   }).format(weightKg);
   const lineCount = lines.length;
+  const totalText =
+    quote && activeRegion ? fmt(quote.total, activeRegion) : "—";
+  const note = canCheckout
+    ? "Ready to checkout."
+    : `Add ${remainingKg} more kg to reach the ${MINIMUM_ORDER_WEIGHT_KG} kg minimum`;
+  /* Phones carry the note next to the numbers inside a narrow column —
+     the full sentence truncates there, so line two is the short form
+     (the full sentence lives in the desktop middle column). */
+  const noteShort = canCheckout
+    ? "Ready to checkout."
+    : `Add ${remainingKg} more kg to checkout`;
+
+  /* Publish the measured height (phones and desktop differ) as
+     --cartbar-h; the catalog reads it for its bottom padding. */
+  const barRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const update = () => {
+      document.documentElement.style.setProperty(
+        "--cartbar-h",
+        `${Math.ceil(bar.getBoundingClientRect().height)}px`
+      );
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <aside className="ms-cartbar fixed inset-x-3 bottom-3 z-40 rounded-2xl bg-ink px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] text-white shadow-[0_12px_32px_-8px_rgba(23,61,43,0.45)] sm:inset-x-5">
-      <div className="mx-auto grid max-w-5xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-        {/* Cart icon with the line-count badge (marigold, ink numerals) */}
-        <span className="relative flex size-11 items-center justify-center" aria-hidden="true">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+    <aside
+      ref={barRef}
+      className="ms-cartbar fixed inset-x-3 bottom-3 z-40 overflow-hidden rounded-xl bg-forest-deep text-white shadow-[0_12px_32px_-8px_rgba(11,46,28,0.45)] sm:inset-x-0 sm:bottom-0 sm:rounded-none"
+    >
+      <div className="ms-container flex items-center gap-3 py-2 sm:py-2.5">
+        {/* Left — the cart icon with the line-count badge (marigold, deep
+            forest numerals) and the live numbers. Phones: the note rides
+            under the numbers (line two). */}
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className="relative flex size-11 shrink-0 items-center justify-center"
+            aria-hidden="true"
           >
-            <circle cx="9" cy="21" r="1" />
-            <circle cx="20" cy="21" r="1" />
-            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-          </svg>
-          {lineCount > 0 && (
-            <span
-              key={lineCount}
-              className="ms-badge-pop absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-marigold px-1 text-xs font-bold text-ink"
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             >
-              {lineCount}
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+            {lineCount > 0 && (
+              <span
+                key={lineCount}
+                className="ms-badge-pop absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-marigold px-1 text-xs font-bold text-forest-deep"
+              >
+                {lineCount}
+              </span>
+            )}
+          </span>
+          <p className="flex min-w-0 flex-col leading-tight">
+            <span className="flex items-baseline gap-2 text-[15px]">
+              <span className="whitespace-nowrap font-bold">{shownWeight} kg</span>
+              <span className="whitespace-nowrap font-semibold text-white/90">
+                {totalText}
+              </span>
             </span>
-          )}
-        </span>
-
-        {/* Live numbers: weight · total, then the minimum-order progress */}
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <span className="text-base font-bold text-white">
-              {shownWeight} kg
-            </span>
-            <span className="text-base font-semibold text-white/90">
-              {quote && activeRegion ? fmt(quote.total, activeRegion) : "—"}
+            {/* line two — phones only (the desktop middle column owns the
+                full sentence); the short form fits the narrow column */}
+            <span className="truncate text-[13px] text-white sm:hidden" aria-live="polite">
+              {noteShort}
             </span>
           </p>
+        </div>
+
+        {/* Middle (sm+) — the 6 px progress line and the note. */}
+        <div className="hidden min-w-0 flex-1 flex-col gap-1.5 sm:flex">
           <div
-            className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/20"
+            className="h-1.5 overflow-hidden rounded-full bg-white/20"
             role="progressbar"
             aria-label="Minimum order progress"
             aria-valuemin={0}
@@ -90,30 +145,40 @@ export default function CartBar({
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p
-            className="mt-1 min-h-5 text-[13px] leading-5 text-white sm:text-sm"
-            aria-live="polite"
-          >
-            {canCheckout
-              ? "Ready to checkout."
-              : `Add ${remainingKg} more kg to reach the ${MINIMUM_ORDER_WEIGHT_KG} kg minimum`}
+          <p className="truncate text-[13px] leading-4 text-white" aria-live="polite">
+            {note}
           </p>
         </div>
 
-        {/* The one marigold action — Checkout */}
+        {/* Right — the one gold action. */}
         <button
           type="button"
           onClick={onCheckout}
           disabled={!canCheckout}
           className={
-            "h-12 rounded-xl px-5 text-base font-bold transition-colors " +
+            "h-11 shrink-0 rounded-[10px] border px-5 text-base font-bold transition-colors " +
             (canCheckout
-              ? "bg-marigold text-ink hover:bg-marigold-dark"
-              : "cursor-not-allowed bg-white/15 text-white/70")
+              ? "border-[#B88524] bg-marigold text-forest-deep hover:bg-marigold-dark"
+              : "cursor-not-allowed border-transparent bg-white/15 text-white/70")
           }
         >
           Checkout
         </button>
+      </div>
+
+      {/* Phones only — the progress as a 4 px line along the bottom edge. */}
+      <div
+        className="h-1 bg-white/20 sm:hidden"
+        role="progressbar"
+        aria-label="Minimum order progress"
+        aria-valuemin={0}
+        aria-valuemax={MINIMUM_ORDER_WEIGHT_KG}
+        aria-valuenow={Math.min(weightKg, MINIMUM_ORDER_WEIGHT_KG)}
+      >
+        <div
+          className="h-full bg-marigold transition-[width] motion-reduce:transition-none"
+          style={{ width: `${progress}%` }}
+        />
       </div>
     </aside>
   );

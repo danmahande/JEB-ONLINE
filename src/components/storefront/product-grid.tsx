@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowUpDown } from "lucide-react";
 import type { Product, RegionConfig } from "@/lib/types";
@@ -72,14 +71,14 @@ function CategoryIcon({ kind }: { kind: "all" | "grains" | "hardware" }) {
 function ProductSkeleton({ index }: { index: number }) {
   return (
     <div
-      className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)] animate-pulse"
+      className="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(11,46,28,0.06)] animate-pulse"
       style={{ animationDelay: `${index * 40}ms` }}
     >
-      <div className="aspect-[4/3] bg-paper" />
+      <div className="aspect-[4/3] max-h-[118px] bg-paper sm:max-h-[180px]" />
       <div className="flex flex-col gap-2 p-3 max-[340px]:p-2">
         <div className="h-5 rounded bg-paper-deep" />
         <div className="h-4 w-2/3 rounded bg-paper-deep" />
-        <div className="mt-auto h-11 rounded-xl bg-paper-deep" />
+        <div className="mt-auto h-11 rounded-[10px] bg-paper-deep" />
       </div>
     </div>
   );
@@ -194,16 +193,17 @@ export default function ProductGrid({
 
   return (
     <>
-      {/* Pills + sort — one row on the page background. Phones: it
+      {/* Pills + sort — one container-aligned row on the page background,
+          directly under the hero (16 px clear of it from lg). Phones: it
           scrolls away with the page; from md it is sticky under the
           header with the same scroll shadow. Pills overflow horizontally
-          with snap and a hidden scrollbar; the sort control stays pinned
-          at the right end as a 44 px round icon button. */}
+          with snap and a hidden scrollbar; the count and the sort control
+          stay pinned at the right end. Nothing else lives in this row. */}
       <div
         data-scrolled={scrolled ? "true" : undefined}
-        className="ms-scroll-shadow bg-mist px-3 py-0.5 md:sticky md:top-[var(--header-height)] md:z-10 md:py-2.5"
+        className="ms-scroll-shadow bg-mist py-0 md:sticky md:top-[var(--header-height)] md:z-10 md:py-0 lg:mt-3"
       >
-        <div className="flex items-center gap-2">
+        <div className="ms-container flex items-center gap-2">
           <div
             className="flex min-w-0 flex-1 snap-x snap-proximity items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
@@ -219,7 +219,7 @@ export default function ProductGrid({
                   aria-selected={isActive}
                   onClick={() => onCategoryChange(tab.key)}
                   className={
-                    "flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-full border px-4 text-[15px] font-semibold transition-colors duration-150 " +
+                    "flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-full border px-4 text-[15px] font-semibold transition-colors duration-150 md:min-h-10 " +
                     (isActive
                       ? "border-brand bg-brand text-white"
                       : "border-transparent bg-paper text-ink hover:bg-paper-deep")
@@ -258,7 +258,7 @@ export default function ProductGrid({
           {q && !loading && !error && (
             <button
               onClick={onClearQuery}
-              className="hidden min-h-11 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-paper md:inline-flex"
+              className="hidden min-h-11 rounded-[10px] border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-paper md:inline-flex"
             >
               Clear search
             </button>
@@ -270,7 +270,7 @@ export default function ProductGrid({
               <button
                 type="button"
                 aria-label="Sort products"
-                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:bg-paper"
+                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:bg-paper md:size-10"
               >
                 <ArrowUpDown className="size-5" aria-hidden="true" />
               </button>
@@ -278,7 +278,7 @@ export default function ProductGrid({
             <DropdownMenuContent
               align="end"
               sideOffset={8}
-              className="w-[240px] min-w-[240px] rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(23,61,43,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
+              className="w-[240px] min-w-[240px] rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(11,46,28,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
             >
               <DropdownMenuRadioGroup
                 value={sortKey}
@@ -296,18 +296,6 @@ export default function ProductGrid({
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          {/* From md: the large-order promo at the right end of the row —
-              the same request-a-quote CTA the reference sites carry,
-              pointed at the contact page with the quote topic prefilled. */}
-          <div className="hidden shrink-0 items-center gap-2 rounded-xl border border-line bg-white px-3 py-1.5 md:flex">
-            <span className="text-[13px] text-hush">Need a large order?</span>
-            <Link
-              href="/contact?topic=quote"
-              className="rounded text-[13px] font-semibold text-brand underline-offset-4 hover:underline"
-            >
-              Request a quote
-            </Link>
-          </div>
         </div>
         <p className="sr-only md:hidden" aria-live="polite">
           {countAnnouncement}
@@ -316,39 +304,12 @@ export default function ProductGrid({
 
       <section
         id="catalog"
-        className="bg-mist pb-36 pt-0.5 md:pt-5"
+        className="bg-mist pb-[calc(var(--cartbar-h,72px)+24px)] pt-0.5 md:pt-2"
         aria-label="Catalog"
       >
-      <div className="px-3">
-      {/* Section heading (md+): the serif "Our products" with the leaf
-          accent and the one-line promise. Hidden on phones — the tiles
-          start immediately under the pills. */}
-      <div className="mb-4 hidden md:block">
-        <h2 className="ms-serif-display flex items-center gap-2.5 text-[28px] leading-tight text-ink">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="shrink-0 text-brand"
-            aria-hidden="true"
-          >
-            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
-            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
-          </svg>
-          Our products
-        </h2>
-        <p className="mt-1.5 text-[15px] text-hush">
-          Choose your amount, add it to your order, and see the full price
-          before you pay.
-        </p>
-      </div>
+      <div className="ms-container">
       {loading ? (
-        <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-3.5">
+        <div className="grid auto-rows-fr gap-3 [--card-min:150px] [grid-template-columns:repeat(auto-fill,minmax(var(--card-min),1fr))] sm:[--card-min:224px] md:gap-3.5">
           {Array.from({ length: 12 }).map((_, i) => (
             <ProductSkeleton key={i} index={i} />
           ))}
@@ -356,7 +317,7 @@ export default function ProductGrid({
       ) : error ? (
         /* server feed failed — a distinct alarm, worlds apart from an
            empty search result */
-        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+        <div className="rounded-xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(11,46,28,0.06)]">
           <p className="ms-serif-display mb-3 text-2xl text-ink md:text-3xl">
             Can&apos;t reach the warehouse
           </p>
@@ -376,7 +337,7 @@ export default function ProductGrid({
            store yet. Worlds apart from a failed feed (above) and from a
            search miss (below): nothing is broken, the shelves are
            waiting for their first receipts. */
-        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+        <div className="rounded-xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(11,46,28,0.06)]">
           <p className="ms-serif-display mb-3 text-2xl text-ink md:text-3xl">
             The shelves are being stocked
           </p>
@@ -386,7 +347,7 @@ export default function ProductGrid({
           </p>
         </div>
       ) : filtered.length === 0 && q ? (
-        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+        <div className="rounded-xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(11,46,28,0.06)]">
           <p className="font-bold text-lg mb-2 text-ink">No products match &ldquo;{query.trim()}&rdquo;.</p>
           <p className="text-sm text-hush mb-6">
             Try &ldquo;maize&rdquo;, &ldquo;cement&rdquo; or &ldquo;nails&rdquo; — or browse the full catalog.
@@ -401,7 +362,7 @@ export default function ProductGrid({
       ) : filtered.length === 0 ? (
         /* a category rack with nothing on it — not a search miss, so the
            fix is switching racks, not clearing a query */
-        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+        <div className="rounded-xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(11,46,28,0.06)]">
           <p className="font-bold text-lg mb-2 text-ink">
             Nothing in{" "}
             {category === "GRAINS" ? "Grains" : category === "HARDWARE" ? "Hardware" : "this rack"}{" "}
@@ -420,7 +381,7 @@ export default function ProductGrid({
       ) : (
         <div
           key={`${category}|${q}|${sortKey}`}
-          className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-3.5"
+          className="grid auto-rows-fr gap-3 [--card-min:150px] [grid-template-columns:repeat(auto-fill,minmax(var(--card-min),1fr))] sm:[--card-min:224px] md:gap-3.5"
         >
           {filtered.map((p) => {
             const isGrain = p.category === "GRAINS";
@@ -454,17 +415,8 @@ export default function ProductGrid({
                   ? fmt(unitPriceUsd, active)
                   : `$${unitPriceUsd.toFixed(2)}`;
             const tileUnit = isGrain ? "kg" : p.unit.toLowerCase();
-            /* Keep the amount and its unit on one baseline even in the
-               138 px phone tile body: the common grain prices render at
-               18 px, and only the longest pairs step down — 16 px at
-               9–10 chars, 14 px beyond — so nothing ever drops under the
-               14 px customer-readable floor. */
-            const amountFontSize =
-              priceText.length >= 11
-                ? "text-[14px]"
-                : priceText.length >= 9
-                  ? "text-[16px]"
-                  : "text-[18px]";
+            /* Price at the V2 scale — 17 px bold with the 13 px unit on
+               the same baseline; the pair wraps instead of shrinking. */
             /* The stock pill: green dot + In stock, amber dot + Low stock
                at or below the product's own minStock level (in its stocking
                units), nothing when sold out (the out-of-stock state below
@@ -517,23 +469,24 @@ export default function ProductGrid({
             return (
               <div
                 key={p.productId}
-                className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)] md:transition-[box-shadow,translate] md:duration-150 md:hover:-translate-y-0.5 md:hover:shadow-[0_1px_2px_rgba(23,61,43,0.06),0_18px_32px_-16px_rgba(23,61,43,0.32)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:transform-none"
+                className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(11,46,28,0.06)] transition-[border-color,box-shadow] duration-150 hover:border-[#8C8467] hover:shadow-[0_8px_18px_-10px_rgba(11,46,28,0.35)] motion-reduce:transition-none"
               >
-                <div className="relative aspect-[4/3] overflow-hidden bg-paper">
+                <div className="relative aspect-[4/3] max-h-[118px] overflow-hidden bg-paper sm:max-h-[180px]">
                     <Image
                       src={p.image || "/products/placeholder.png"}
                       alt={p.productLabel}
                       fill
                       loading="lazy"
-                      sizes="(min-width: 768px) 25vw, 50vw"
+                      sizes="(min-width: 1024px) 20vw, (min-width: 768px) 25vw, 50vw"
                       className="h-full w-full object-cover"
                     />
                     {/* Stock pill — white at 92 percent over the photo,
                         green dot in stock, amber dot low stock; nothing
-                        when sold out. SHOW_STOCK_PILL at the top of this
-                        file turns it off entirely. */}
+                        when sold out. Under 22 px tall (13 px text on
+                        py-0.5). SHOW_STOCK_PILL at the top of this file
+                        turns it off entirely. */}
                     {showStockPill && (
-                      <span className="absolute left-2 top-2 z-10 flex items-center gap-1.5 rounded-full bg-white/[0.92] px-2 py-1 text-[13px] font-semibold text-ink">
+                      <span className="absolute left-2 top-2 z-10 flex items-center gap-1.5 rounded-full bg-white/[0.92] px-2 py-0.5 text-[13px] font-semibold text-ink">
                         <span
                           className={
                             "h-2 w-2 rounded-full " +
@@ -570,13 +523,13 @@ export default function ProductGrid({
                 )}
 
                 {/* info panel */}
-                <div className="flex flex-1 flex-col gap-2 p-3 max-[340px]:p-2">
+                <div className="flex flex-1 flex-col gap-1.5 p-3 max-[340px]:p-2">
                   <p className="hidden" title={p.brand ?? undefined}>{p.brand}</p>
-                  <p className="line-clamp-2 min-h-10 min-w-0 text-[15px] font-semibold leading-5 text-ink" title={p.productLabel}>
+                  <p className="line-clamp-2 min-h-10 min-w-0 text-[15px] font-semibold leading-5 text-ink lg:line-clamp-1 lg:min-h-5" title={p.productLabel}>
                     {p.productLabel}
                   </p>
-                  <p className="flex items-baseline gap-1">
-                    <span className={`${amountFontSize} font-bold leading-6 tabular-nums text-ink`}>
+                  <p className="flex flex-wrap items-baseline gap-x-1">
+                    <span className="text-[17px] font-bold leading-5 tabular-nums text-ink">
                       {priceText}
                     </span>
                     <span className="text-[13px] text-hush">
@@ -594,9 +547,9 @@ export default function ProductGrid({
                             setNotifyOpen((o) => (o === p.productId ? null : p.productId));
                           }}
                           aria-expanded={notifyOpen === p.productId}
-                          className="min-h-11 w-full rounded-xl border border-[#8C8467] bg-white px-3 text-sm font-semibold text-ink hover:bg-paper"
+                          className="min-h-11 w-full rounded-[10px] border border-[#8C8467] bg-white px-3 text-sm font-semibold text-ink hover:bg-paper"
                         >
-                          {notifyOpen === p.productId ? "Close" : "Notify me when available"}
+                          {notifyOpen === p.productId ? "Close" : "Notify me"}
                         </button>
                       )
                     ) : (

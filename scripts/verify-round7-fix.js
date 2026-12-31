@@ -215,7 +215,8 @@ const section = (t) => results.push(`\n[${t}]`);
     { timeout: 10000 }
   );
   const order = await page.evaluate(() => {
-    const bar = document.querySelector("header .container");
+    // V2 redesign: the header band is .ms-container now (was Tailwind `container`)
+    const bar = document.querySelector("header .ms-container");
     if (!bar) return { ok: false, why: "header bar not found" };
     const interactive = [...bar.querySelectorAll("button, a, select, input")].filter(
       (el) => el.getClientRects().length > 0 && !el.closest('[role="menu"]')

@@ -205,7 +205,7 @@ export default function Footer({
 
   return (
     <footer
-      className="ms-footer relative mt-auto bg-ink text-white"
+      className="ms-footer relative mt-auto bg-forest-deep text-white"
       aria-label="Footer"
     >
       {/* Photo background, desktop only — hidden md:block, so a phone on
@@ -222,7 +222,7 @@ export default function Footer({
           sizes="100vw"
           className="object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-ink/95 to-ink/85" />
+        <div className="absolute inset-0 bg-gradient-to-b from-forest-deep/95 to-forest-deep/85" />
       </div>
 
       <div className="relative">
@@ -231,7 +231,7 @@ export default function Footer({
             catalog wrapper), so the footer's left edge lines up with the
             tiles at every width. Top padding adds --cut so the slanted
             edge never clips content or a focus outline. */}
-        <div className="px-2 pb-12 pt-[calc(var(--cut)+48px)] sm:px-3 md:pb-14 md:pt-[calc(var(--cut)+56px)]">
+        <div className="ms-container pb-12 pt-[calc(var(--cut)+48px)] md:pb-14 md:pt-[calc(var(--cut)+56px)]">
           <Reveal className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4 lg:gap-x-8">
             {/* Brand column — wordmark, blurb, social (when the owner adds
                 it), payment chips. Phones: full width. */}

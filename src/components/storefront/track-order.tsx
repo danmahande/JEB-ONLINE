@@ -88,9 +88,9 @@ export default function TrackOrder() {
         )}
 
         {state === "found" && order && (
-          <div className="mt-8 rounded-2xl border border-line bg-white overflow-hidden shadow-[0_1px_2px_rgba(23,61,43,0.06),0_12px_24px_-16px_rgba(23,61,43,0.28)]">
+          <div className="mt-8 rounded-2xl border border-line bg-white overflow-hidden shadow-[0_1px_2px_rgba(11,46,28,0.06),0_12px_24px_-16px_rgba(11,46,28,0.28)]">
             {/* header */}
-            <div className="flex flex-wrap justify-between gap-4 p-5 border-b border-line bg-ink text-white">
+            <div className="flex flex-wrap justify-between gap-4 p-5 border-b border-line bg-forest-deep text-white">
               <div>
                 <p className="ms-label text-white/70 mb-1">Order</p>
                 <p className="ms-price text-2xl tracking-tight">{order.orderNumber}</p>
@@ -141,7 +141,7 @@ export default function TrackOrder() {
             <div className="p-5 border-b border-line">
               <div className="relative">
                 <span
-                  className="absolute top-[7px] left-0 right-0 h-0.5 bg-ink opacity-10"
+                  className="absolute top-[7px] left-0 right-0 h-0.5 bg-forest-deep opacity-10"
                   aria-hidden="true"
                 />
                 <span

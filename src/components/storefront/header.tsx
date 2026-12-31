@@ -227,8 +227,8 @@ export default function Header({
 
   return (
     <header ref={headerRef} data-scrolled={scrolled ? "true" : undefined} className="ms-scroll-shadow sticky top-0 z-20 bg-mist">
-      <div className="container mx-auto px-3 md:px-6">
-        <div className="flex items-center justify-between gap-1 py-1.5 md:py-3">
+      <div className="ms-container">
+        <div className="flex h-[60px] items-center justify-between gap-1 md:h-[72px] md:gap-2">
 {/* Brand — the two-leaf BrandMark (wordmark + tagline from md) */}
            <div className="flex items-center gap-1 md:gap-6">
              <Link href="/" aria-label="Jeb Online home" className="flex items-center">
@@ -386,12 +386,15 @@ export default function Header({
             </button>
 
             {/* Search — the wide white pill with the forest key (md+);
-                the placeholder names what the shop actually sells. */}
+                the placeholder names what the shop actually sells. The
+                pill FLEXES to the remaining width (min 200 px) — it never
+                overflows the row and never gets shrunk below a usable
+                channel. */}
             <SearchField
               query={query}
               onQuery={onQuery}
               onSubmit={handleSearchSubmit}
-              className="hidden md:flex w-[clamp(180px,26vw,560px)]"
+              className="hidden md:flex min-w-[200px] flex-1 lg:max-w-[560px]"
             />
 
             {/* Region selector — the same Radix DropdownMenu family as the
@@ -424,7 +427,7 @@ export default function Header({
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="hidden shrink-0 text-brand sm:block"
+                    className="hidden shrink-0 text-brand lg:block"
                     aria-hidden="true"
                   >
                     <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
@@ -465,7 +468,7 @@ export default function Header({
               <DropdownMenuContent
                 align="end"
                 sideOffset={8}
-                className="w-[260px] min-w-[260px] max-h-[min(480px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(23,61,43,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
+                className="w-[260px] min-w-[260px] max-h-[min(480px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto rounded-[10px] border border-line bg-white p-[6px] shadow-[0_12px_32px_-8px_rgba(11,46,28,0.18)] motion-reduce:animate-none data-[state=open]:animate-[dropdown-in_120ms_ease-out] data-[state=closed]:animate-[dropdown-out_120ms_ease-out]"
               >
                 <DropdownMenuLabel className="px-3 pb-2 pt-2 text-hush">
                   <span className="block text-xs font-medium normal-case tracking-normal">Deliver to</span>
@@ -571,7 +574,7 @@ export default function Header({
             {/* Cart — extreme right, with its name beside it (md+) */}
             <button
               onClick={onOpenCart}
-              className="relative flex min-h-11 items-center gap-2 md:ml-8"
+              className="relative flex min-h-11 items-center gap-2 lg:ml-8"
               aria-label={`Open cart (${cartLines.length} ${cartLines.length === 1 ? "line" : "lines"})`}
             >
               <svg

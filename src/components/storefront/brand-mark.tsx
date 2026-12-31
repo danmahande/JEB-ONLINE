@@ -52,7 +52,7 @@ export default function BrandMark({
         </span>
         {tagline && (
           <span
-            className={`mt-1 hidden whitespace-nowrap text-[13px] md:block ${
+            className={`mt-1 hidden whitespace-nowrap text-[13px] lg:block ${
               dark ? "text-white/70" : "text-hush"
             }`}
           >

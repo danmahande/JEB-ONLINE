@@ -71,7 +71,7 @@ export default function OpengraphImage() {
           </div>
           <div
             style={{
-              color: "#8A5A00",
+              color: "#173D2B",
               fontSize: 88,
               fontWeight: 700,
               lineHeight: 1.05,
@@ -97,7 +97,7 @@ export default function OpengraphImage() {
               display: "flex",
               justifyContent: "space-between",
               alignItems: "flex-end",
-              color: "#5A5A52",
+              color: "#66665E",
               fontSize: 30,
             }}
           >

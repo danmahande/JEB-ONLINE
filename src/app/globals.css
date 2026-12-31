@@ -60,20 +60,20 @@
   --background: #F5F0E5;
   --foreground: #29291F;   /* charcoal — body text */
   --card: #FFFFFF;
-  --card-foreground: #173D2B;
+  --card-foreground: #29291F;
   --popover: #FFFFFF;
-  --popover-foreground: #173D2B;
+  --popover-foreground: #29291F;
   --primary: #173D2B;
   --primary-foreground: #FFFFFF;
-  --secondary: #F3E9D2;
+  --secondary: #ECE4D0;
   --secondary-foreground: #173D2B;
-  --muted: #F3E9D2;
-  --muted-foreground: #5A5A52;
-  --accent: #F3E9D2;
+  --muted: #ECE4D0;
+  --muted-foreground: #66665E;
+  --accent: #ECE4D0;
   --accent-foreground: #173D2B;
   --destructive: #EF4444;
-  --border: #8B7D6B;
-  --input: #8B7D6B;
+  --border: #DED5BF;
+  --input: #8C8467;
   --ring: #173D2B;
   --chart-1: #173D2B;
   --chart-2: #173D2B;
@@ -81,11 +81,11 @@
   --chart-4: #D99A35;
   --chart-5: #3B82F6;
   --sidebar: #173D2B;
-  --sidebar-foreground: #8B7D6B;
+  --sidebar-foreground: #66665E;
   --sidebar-primary: #173D2B;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #14332A;
-  --sidebar-accent-foreground: #8B7D6B;
+  --sidebar-accent: #123B27;
+  --sidebar-accent-foreground: #66665E;
   --sidebar-border: rgba(255, 255, 255, 0.1);
   --sidebar-ring: #173D2B;
 }
@@ -141,29 +141,54 @@
    ============================================================ */
 
 @theme {
-  --color-ink: #173D2B;        /* deep forest — surfaces, dark ink, primary actions */
-  --color-charcoal: #29291F;   /* charcoal — body text */
-  --color-ink-soft: #14332A;   /* raised forest (hover on dark surfaces) */
+  /* ── The owner's V2 palette (2026-12). Two greens, two creams, one gold.
+     ink is TEXT ONLY (charcoal) — a dark surface is forest or forest-deep,
+     never ink. */
+  --color-ink: #29291F;        /* charcoal — all text on light surfaces */
+  --color-forest: #173D2B;     /* forest green — primary buttons, active pills, links, focus ring */
+  --color-forest-deep: #0B2E1C;/* deep forest — EVERY dark surface: utility bar, cart bar, footer, hero overlay */
+  --color-ink-soft: #123B27;   /* raised deep-forest (hover on forest-deep surfaces) */
   --color-brand: #173D2B;      /* forest green — primary buttons, links, active pills */
-  --color-brand-dark: #14332A; /* darker green hover */
-  --color-line: #8B7D6B;       /* warm hairline borders */
+  --color-brand-dark: #0B2E1C; /* forest-deep — hover for forest buttons */
+  --color-line: #DED5BF;       /* warm hairline borders between light surfaces */
   --color-mist: #F5F0E5;       /* cream page background */
-  --color-hush: #5A5A52;       /* muted green-grey text */
+  --color-hush: #66665E;       /* muted text (5.1:1 on cream) */
   /* ── Surface rule:  ─────────────────────────────────────────
      mist #F5F0E5  = every full-width canvas (header, catalog, page
                      roots). No section paints its own tone.
      white #FFFFFF = raised commerce surfaces only (cards, dialogs,
                      drawers, sheets) — the --card token.
      paper         = sand chips and category pills on cream.
-     ink           = deliberate dark blocks (utility bar, footer,
+     forest-deep   = deliberate dark blocks (utility bar, footer,
                      cart bar, house plates). */
-  --color-paper: #F3E9D2;      /* sand — chips, category pills */
-  --color-paper-deep: #EADFC3; /* sand, pressed/hover shade */
-  /* Marigold — the single accent. Fill pairs with ink text; as text
-     on cream use marigold-text (4.5:1). */
+  --color-paper: #ECE4D0;      /* sand — chips, category pills */
+  --color-paper-deep: #E0D6BD; /* sand, pressed/hover shade */
+  /* Marigold — the single accent, a FILL with forest-deep text (6:1) or
+     TEXT on dark green only (5:1 on forest-deep). Never gold text on
+     cream (2.1:1); for emphasis text on cream use forest. */
   --color-marigold: #D99A35;
-  --color-marigold-dark: #B87F2A; /* hover shade of the accent fill */
-  --color-marigold-text: #8A5A00; /* marigold as text on cream/white */
+  --color-marigold-dark: #C28626; /* hover shade of the accent fill */
+}
+
+/* ── Field border ─────────────────────────────────────────────────
+   Inputs and search wells use their own darker border (#8C8467, 3:1 on
+   white) — the hairline --color-line is too faint for a field's resting
+   edge. Referenced as a raw value in the .ms-field rules below. */
+
+/* ── The one content container ──────────────────────────────────────
+   Every band's content — header, hero text, category row, product grid,
+   sections, footer, cart bar interior — sits in this container so all
+   left edges line up at every width. 1440 px cap, 12/16/24 px gutters. */
+.ms-container {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 12px;
+}
+@media (min-width: 640px) {
+  .ms-container { padding-inline: 16px; }
+}
+@media (min-width: 1024px) {
+  .ms-container { padding-inline: 24px; }
 }
 
 /* Page-wide scale: keep rem-based type and layout at the browser's standard size. */
@@ -174,7 +199,7 @@ html {
 .ms-root {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
   background: var(--color-mist);
-  color: var(--color-ink);
+  color: var(--color-ink); /* charcoal body text */
   -webkit-font-smoothing: antialiased;
 }
 
@@ -285,6 +310,25 @@ footer :focus-visible,
   letter-spacing: -0.01em;
 }
 
+/* Section headings — Inter semibold 20px on phones, the serif display
+   face at 28px from md. One rule with the breakpoint inside it, so no
+   utility has to fight the primitive (Rule 2). */
+.ms-section-title {
+  font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+@media (min-width: 768px) {
+  .ms-section-title {
+    font-family: var(--font-display), Georgia, "Times New Roman", serif;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+}
+
 .ms-label {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;
   font-size: 13px;
@@ -316,16 +360,14 @@ footer :focus-visible,
 
 
 
-/* Card — the flat commerce surface: white, warm hairline, soft shadow.
-   (The steel cabinet socket/bevel/base system was retired with the warm
-   refresh; this class is kept — checkout panels use it — and now paints
-   the same card as the product tiles.) */
+/* Card — the flat commerce surface: white, 12 px radius, warm hairline,
+   one restrained shadow. (The steel cabinet socket/bevel/base system was
+   retired with the warm refresh; checkout panels still mount this class.) */
 .ms-tile {
-  border-radius: 16px;
+  border-radius: 12px;
   background: #ffffff;
-  box-shadow:
-    0 1px 2px rgba(15, 61, 42, 0.06),
-    0 12px 24px -16px rgba(15, 61, 42, 0.28);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 1px 2px rgba(11, 46, 28, 0.06);
 }
 
 /* --- Interactive-system feedback loops ------------------------------------ */
@@ -349,7 +391,7 @@ footer :focus-visible,
   transition: box-shadow 150ms ease;
 }
 .ms-scroll-shadow[data-scrolled="true"] {
-  box-shadow: 0 6px 16px -10px rgba(15, 61, 42, 0.22);
+  box-shadow: 0 6px 16px -10px rgba(11, 46, 28, 0.22);
 }
 
 /* Cart beacon — while the keycap holds goods it announces itself (the
@@ -365,8 +407,8 @@ footer :focus-visible,
   100% { opacity: 0; transform: scale(1.32); }
 }
 @keyframes ms-cart-lamp {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(22, 101, 52, 0); }
-  50%      { box-shadow: 0 0 16px 2px rgba(22, 101, 52, 0.5); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(11, 46, 28, 0); }
+  50%      { box-shadow: 0 0 16px 2px rgba(11, 46, 28, 0.5); }
 }
 .ms-cart-live {
   position: relative;
@@ -392,7 +434,7 @@ footer :focus-visible,
 
 /* Price flash — brief highlight when price updates (e.g. region change) */
 @keyframes ms-price-flash {
-  0% { background-color: rgba(22, 101, 52, 0.22); }
+  0% { background-color: rgba(11, 46, 28, 0.22); }
   100% { background-color: transparent; }
 }
 .ms-price-flash {
@@ -476,12 +518,13 @@ footer :focus-visible,
   }
 }
 
-/* Softened corners — low specificity so explicit rounded-* classes can override */
+/* Softened corners — low specificity so explicit rounded-* classes can override.
+   Buttons and inputs share the 10 px radius from the V2 scale. */
 .ms-root :where(button, input, textarea, select) {
-  border-radius: 12px;
+  border-radius: 10px;
 }
 .ms-root :where(.ms-field) {
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 /* Inputs — white face, warm border, brand focus ring. 16px text so
@@ -542,7 +585,7 @@ footer :focus-visible,
   height: 10px;
   border-radius: 9999px;
   background: var(--color-brand);
-  box-shadow: 0 0 14px rgba(22, 101, 52, 0.75);
+  box-shadow: 0 0 14px rgba(11, 46, 28, 0.75);
   z-index: 90;
   pointer-events: none;
 }
@@ -605,7 +648,7 @@ footer :focus-visible,
 /* Sticker — the photo overlay chip: white face, warm hairline, small
    radius. Flat, no rotation. */
 .ms-sticker {
-  border: 1px solid var(--color-line);
+  border: 1px solid #8C8467;
   border-radius: 8px;
   background: #ffffff;
 }
@@ -622,7 +665,7 @@ footer :focus-visible,
    ============================================================ */
 .ms-plate {
   border-radius: 14px;
-  background: var(--color-ink);
+  background: var(--color-forest-deep);
 }
 
 @keyframes ms-plate-in {
@@ -650,11 +693,11 @@ footer :focus-visible,
 
 .ms-hsearch {
   align-items: center;
-  /* 48px channel, 44px key — thumb-sized for first-time buyers */
+  /* 48px channel, 40px key — thumb-sized for first-time buyers */
   height: 48px;
   padding-left: 8px;
   border: 1px solid #8C8467;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #ffffff;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -712,7 +755,7 @@ footer :focus-visible,
   padding: 0 18px;
   font-size: 15px;
   letter-spacing: normal;
-  border-radius: 10px;
+  border-radius: 8px;
 }
 
 /* Reduced motion: ring and border still swap, nothing animates */
@@ -736,15 +779,15 @@ footer :focus-visible,
   border: 0;
 }
 
-/* Buttons — the shared key. Primary: forest fill, white text.
-   Accent (.ms-key-accent): marigold fill, ink text, 1px #C98F0A border —
-   for exactly one main action per screen. 15px semibold, 12px radius,
-   44px minimum height is carried by the mounting JSX. */
+/* Buttons — the shared key. Primary: forest fill, white text, forest-deep
+   hover. Accent (.ms-key-accent): marigold fill, forest-deep text (6:1),
+   1px #B88524 border — for exactly one main action per screen. 15px
+   semibold, 10px radius, 44px minimum height is carried by the JSX. */
 .ms-key {
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   color: #ffffff;
-  background: var(--color-brand);
+  background: var(--color-forest);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
@@ -752,22 +795,22 @@ footer :focus-visible,
   transition: background-color 0.2s, transform 0.15s, box-shadow 0.2s;
 }
 .ms-key:hover {
-  background: var(--color-brand-dark);
+  background: var(--color-forest-deep);
 }
 /* the system-wide :active press (scale 0.98) lives above */
 /* accent — the marigold main action */
 .ms-key.ms-key-accent {
   background: var(--color-marigold);
-  color: var(--color-ink);
-  border: 1px solid #C98F0A;
+  color: var(--color-forest-deep);
+  border: 1px solid #B88524;
 }
 .ms-key.ms-key-accent:hover {
   background: var(--color-marigold-dark);
-  color: var(--color-ink);
+  color: var(--color-forest-deep);
 }
-/* ink variant — the deep-forest key (restock notify submit) */
+/* deep-forest variant — the dark key (restock notify submit) */
 .ms-key.ms-key-ink {
-  background: var(--color-ink);
+  background: var(--color-forest-deep);
 }
 .ms-key.ms-key-ink:hover {
   background: var(--color-ink-soft);

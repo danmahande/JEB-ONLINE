@@ -423,9 +423,9 @@ export default function Storefront() {
                   className="border-t border-line bg-mist py-12 md:py-16"
                   aria-label="How buying works"
                 >
-                  <div className="px-3">
+                  <div className="ms-container">
                     <Reveal>
-                      <h2 className="ms-serif-display flex items-center gap-2.5 text-[28px] leading-tight text-ink">
+                      <h2 className="ms-section-title flex items-center gap-2.5 text-ink">
                         <svg
                           width="24"
                           height="24"
@@ -435,7 +435,7 @@ export default function Storefront() {
                           strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          className="shrink-0 text-brand"
+                          className="hidden shrink-0 text-brand md:block"
                           aria-hidden="true"
                         >
                           <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
@@ -453,7 +453,7 @@ export default function Storefront() {
                             className="rounded-xl border border-line bg-paper p-5 transition-colors duration-150 hover:border-[#8C8467] focus-within:border-[#8C8467]"
                           >
                             <span
-                              className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-base font-bold text-white"
+                              className="flex h-9 w-9 items-center justify-center rounded-full bg-forest text-base font-bold text-white"
                               aria-hidden="true"
                             >
                               {i + 1}

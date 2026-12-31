@@ -63,7 +63,7 @@ export default async function CustomerOrdersPage() {
             Sign in before checking out to keep future orders in this list.
           </p>
           <Link
-            className="mt-5 inline-flex rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-white"
+            className="mt-5 inline-flex rounded-md bg-forest px-4 py-2.5 text-sm font-semibold text-white"
             href="/"
           >
             Browse the store
