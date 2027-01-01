@@ -20,9 +20,9 @@ import {
    is unit-testable without React (catalog-filters.test.ts).
 
    URL shape (written with replaceState by the storefront page):
-     ?cat=grains|hardware        (absent = all)
+     ?cat=grains|tools          (absent = all)
      &price=<min>-<max|max->     (USD per kg for grain, per unit for
-                                  hardware; absent = any price)
+                                  tools; absent = any price)
      &stock=1                    (in stock only)
      &sort=featured|price-asc|price-desc|name (absent = featured) */
 
@@ -54,7 +54,7 @@ export interface PriceBucket {
 
 /** One product's comparable price in USD — the same number the tile
  *  prints (per kilogram for grain, the default variant's unit price for
- *  hardware), or null when it has none. Shared by the buckets, the
+ *  tools), or null when it has none. Shared by the buckets, the
  *  filter and the tests so all three can never drift apart. */
 export function comparablePriceUsd(product: Product): number | null {
   if (product.category === "GRAINS") {
@@ -69,7 +69,7 @@ export function comparablePriceUsd(product: Product): number | null {
 }
 
 /** The stock limit the tiles enforce (kilograms for grain, units for
- *  hardware) — the filter's "in stock" must agree with the tile's
+ *  tools) — the filter's "in stock" must agree with the tile's
  *  sold-out state, never invent its own. */
 export function catalogStockLimit(product: Product): number {
   return grainStockLimit(product);
@@ -162,7 +162,7 @@ function niceNumber(value: number): number {
 }
 
 /** Four price ranges covering the products shown in ONE category
- *  (per kg for grain, per unit for hardware — the numbers the tiles
+ *  (per kg for grain, per unit for tools — the numbers the tiles
  *  print). Edges sit on the quartiles, rounded to nice numbers and
  *  de-duplicated upward, so the list never shows an empty or negative
  *  range. Degenerate inputs collapse honestly:

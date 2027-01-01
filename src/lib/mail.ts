@@ -140,7 +140,7 @@ function shell(title: string, innerRows: [string, string][], body: string): stri
     <table style="width:100%;border-collapse:collapse;margin-bottom:16px">${rows}</table>
     <div style="color:#374151;font-size:14px;line-height:1.6">${body}</div>
   </div>
-  <div style="border-top:1px solid #E5E7EB;padding:14px 24px;color:#9CA3AF;font-size:11px;letter-spacing:.06em;text-transform:uppercase">GRAINS &amp; HARDWARE — SOLD ACROSS BORDERS</div>
+  <div style="border-top:1px solid #E5E7EB;padding:14px 24px;color:#9CA3AF;font-size:11px;letter-spacing:.06em;text-transform:uppercase">GRAINS &amp; TOOLS — SOLD ACROSS BORDERS</div>
 </div>`;
 }
 

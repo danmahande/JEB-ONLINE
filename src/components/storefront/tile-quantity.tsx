@@ -23,7 +23,7 @@ export default function TileQuantity({
   inputRef,
 }: {
   name: string;
-  /** "kg" for grain, the hardware unit otherwise */
+  /** "kg" for grain, the tool unit otherwise */
   unit: string;
   stockLimit: number;
   cartQty: number;

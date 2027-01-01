@@ -47,20 +47,20 @@ const maize = makeProduct({
 });
 const cement = makeProduct({
   productLabel: "Cement",
-  category: "HARDWARE",
+  category: "TOOLS",
   unitSellingPrice: 8,
   variants: [{ label: "50KG BAG", priceDelta: 0, weightKg: 50 }],
 });
 const nails = makeProduct({
   productLabel: "Nails",
-  category: "HARDWARE",
+  category: "TOOLS",
   unitSellingPrice: 2,
   variants: [{ label: "1KG PACK", priceDelta: 0, weightKg: 1 }],
 });
 
 const mixed = [cement, maize, rice, nails];
 
-test("featured keeps grains before hardware, feed order within a rack", () => {
+test("featured keeps grains before tools, feed order within a rack", () => {
   const sorted = sortProducts(mixed, "featured");
   assert.deepEqual(
     sorted.map((p) => p.productLabel),
@@ -68,7 +68,7 @@ test("featured keeps grains before hardware, feed order within a rack", () => {
   );
 });
 
-test("price-asc sorts grain per-kg and hardware per-piece inside their racks", () => {
+test("price-asc sorts grain per-kg and tools per-piece inside their racks", () => {
   const sorted = sortProducts(mixed, "price-asc");
   // Maize $1/kg < rice $2/kg; nails $2 < cement $8 — but the racks never mix.
   assert.deepEqual(
@@ -85,11 +85,11 @@ test("price-desc mirrors price-asc inside each rack", () => {
   );
 });
 
-test("prices never compare across categories even when hardware is cheaper", () => {
-  // Cheap hardware ($1) vs expensive grain ($5/kg): grains still come first.
+test("prices never compare across categories even when tools are cheaper", () => {
+  // Cheap tools ($1) vs expensive grain ($5/kg): grains still come first.
   const cheapTool = makeProduct({
     productLabel: "Washer",
-    category: "HARDWARE",
+    category: "TOOLS",
     unitSellingPrice: 1,
   });
   const dearGrain = makeProduct({
@@ -179,11 +179,11 @@ test("sortProducts never mutates its input", () => {
   );
 });
 
-test("hardware price uses the default variant's unit price", () => {
+test("tools price uses the default variant's unit price", () => {
   // Default variant = smallest |priceDelta| → +1, not +5.
   const tool = makeProduct({
     productLabel: "Hoe",
-    category: "HARDWARE",
+    category: "TOOLS",
     unitSellingPrice: 10,
     variants: [
       { label: "STEEL", priceDelta: 5, weightKg: 2 },
@@ -192,7 +192,7 @@ test("hardware price uses the default variant's unit price", () => {
   });
   const cheaper = makeProduct({
     productLabel: "Awl",
-    category: "HARDWARE",
+    category: "TOOLS",
     unitSellingPrice: 10,
   });
   const sorted = sortProducts([tool, cheaper], "price-asc");

@@ -16,7 +16,7 @@ import type { Product } from "./types";
 import type { CatalogCategory } from "./catalog-category";
 
 /* Fixtures — small, shaped like the real feed: grain priced per bag with
-   a weighable variant, hardware priced per piece. */
+   a weighable variant, tools priced per piece. */
 
 function grain(
   n: number,
@@ -51,7 +51,7 @@ function grain(
   };
 }
 
-function hardware(
+function tools(
   n: number,
   price: number,
   stock: number,
@@ -64,7 +64,7 @@ function hardware(
     description: null,
     brand: "FORGE & CO",
     variant: null,
-    category: "HARDWARE",
+    category: "TOOLS",
     merchantId: "MCH-1",
     merchantName: "Meridian",
     unit: "PIECE",
@@ -87,9 +87,9 @@ const FEED = [
   grain(1, 10, 50, 100), // $0.20/kg
   grain(2, 30, 50, 100), // $0.60/kg
   grain(3, 50, 50, 0), // $1.00/kg, SOLD OUT
-  hardware(1, 2, 100), // $2/piece
-  hardware(2, 5, 100), // $5/piece
-  hardware(3, 9, 0), // $9/piece, SOLD OUT
+  tools(1, 2, 100), // $2/piece
+  tools(2, 5, 100), // $5/piece
+  tools(3, 9, 0), // $9/piece, SOLD OUT
 ];
 
 const params = (entries: Record<string, string>) => ({
@@ -107,7 +107,9 @@ test("parse: empty filters (no params at all)", () => {
 
 test("parse: each filter alone", () => {
   assert.equal(parseCatalogFilters(params({ cat: "grains" })).category, "GRAINS");
-  assert.equal(parseCatalogFilters(params({ cat: "hardware" })).category, "HARDWARE");
+  assert.equal(parseCatalogFilters(params({ cat: "tools" })).category, "TOOLS");
+  // legacy pre-rename spelling still lands on the tools rack
+  assert.equal(parseCatalogFilters(params({ cat: "hardware" })).category, "TOOLS");
   assert.equal(parseCatalogFilters(params({ price: "0.2-1" })).price, "0.2-1");
   assert.equal(parseCatalogFilters(params({ stock: "1" })).inStockOnly, true);
   assert.equal(parseCatalogFilters(params({ sort: "price-asc" })).sort, "price-asc");
@@ -136,14 +138,14 @@ test("parse: malformed values never blank the catalog", () => {
 
 test("round trip: filters -> params -> filters", () => {
   const filters: CatalogFilters = {
-    category: "HARDWARE",
+    category: "TOOLS",
     price: "2-5",
     inStockOnly: true,
     sort: "price-desc",
   };
   const written = filtersToParams(filters);
   assert.deepEqual(written, {
-    cat: "hardware",
+    cat: "tools",
     price: "2-5",
     stock: "1",
     sort: "price-desc",
@@ -178,7 +180,7 @@ test("hasActiveFilters: category, price, stock each count; sort does not", () =>
   assert.equal(hasActiveFilters({ ...base, sort: "name" }), false);
 });
 
-test("comparablePriceUsd: per kg for grain, per unit for hardware", () => {
+test("comparablePriceUsd: per kg for grain, per unit for tools", () => {
   assert.equal(comparablePriceUsd(FEED[0]), 0.2);
   assert.equal(comparablePriceUsd(FEED[3]), 2);
 });
@@ -199,7 +201,7 @@ test("apply: category alone keeps racks apart and orders grain first", () => {
     out.map((p) => p.productId),
     ["GRN-T-1", "GRN-T-2", "GRN-T-3"]
   );
-  const hw = applyCatalogFilters(FEED, { ...NO_F(), category: "HARDWARE" });
+  const hw = applyCatalogFilters(FEED, { ...NO_F(), category: "TOOLS" });
   assert.deepEqual(
     hw.map((p) => p.productId),
     ["HWD-T-1", "HWD-T-2", "HWD-T-3"]
@@ -208,8 +210,8 @@ test("apply: category alone keeps racks apart and orders grain first", () => {
 
 test("apply: price alone filters on the comparable price", () => {
   const out = applyCatalogFilters(FEED, { ...NO_F(), price: "0.5-5" });
-  // $0.60 and $1.00/kg grains, $2 and $5 hardware (the $9 piece is above
-  // the top); grains stay before hardware in every order
+  // $0.60 and $1.00/kg grains, $2 and $5 tools (the $9 piece is above
+  // the top); grains stay before tools in every order
   assert.deepEqual(
     out.map((p) => p.productId),
     ["GRN-T-2", "GRN-T-3", "HWD-T-1", "HWD-T-2"]
@@ -232,7 +234,7 @@ test("apply: in stock alone drops sold-out tiles", () => {
   );
 });
 
-test("apply: sort alone (price low to high, grain and hardware compared per rack)", () => {
+test("apply: sort alone (price low to high, grain and tools compared per rack)", () => {
   const out = applyCatalogFilters(FEED, { ...NO_F(), sort: "price-asc" });
   assert.deepEqual(
     out.map((p) => p.productId),
@@ -273,8 +275,8 @@ test("buckets: grain — per-kg prices, nice edges, open top, sorted", () => {
   }
 });
 
-test("buckets: hardware — per-unit prices", () => {
-  const buckets = buildPriceBuckets(FEED, "HARDWARE");
+test("buckets: tools — per-unit prices", () => {
+  const buckets = buildPriceBuckets(FEED, "TOOLS");
   assert.ok(buckets.length >= 1);
   for (const price of [2, 5, 9]) {
     assert.ok(
@@ -294,15 +296,15 @@ function nice(value: number): boolean {
 }
 
 test("buckets: single product collapses to one range", () => {
-  const buckets = buildPriceBuckets([FEED[3]], "HARDWARE");
+  const buckets = buildPriceBuckets([FEED[3]], "TOOLS");
   assert.equal(buckets.length, 1);
   assert.equal(buckets[0].min, 2);
   assert.equal(buckets[0].max, null);
 });
 
 test("buckets: equal prices collapse to one range", () => {
-  const equal = [hardware(1, 5, 10), hardware(2, 5, 20), hardware(3, 5, 30)];
-  const buckets = buildPriceBuckets(equal, "HARDWARE");
+  const equal = [tools(1, 5, 10), tools(2, 5, 20), tools(3, 5, 30)];
+  const buckets = buildPriceBuckets(equal, "TOOLS");
   assert.equal(buckets.length, 1);
   assert.equal(buckets[0].min, 5);
 });
@@ -318,15 +320,15 @@ test("buckets: no priced products -> empty list (the panel shows its hint)", () 
 
 test("buckets: a wide spread yields four ranges with strictly rising edges", () => {
   const wide = [
-    hardware(1, 1, 10),
-    hardware(2, 4, 10),
-    hardware(3, 12, 10),
-    hardware(4, 30, 10),
-    hardware(5, 80, 10),
-    hardware(6, 200, 10),
-    hardware(7, 500, 10),
+    tools(1, 1, 10),
+    tools(2, 4, 10),
+    tools(3, 12, 10),
+    tools(4, 30, 10),
+    tools(5, 80, 10),
+    tools(6, 200, 10),
+    tools(7, 500, 10),
   ];
-  const buckets = buildPriceBuckets(wide, "HARDWARE");
+  const buckets = buildPriceBuckets(wide, "TOOLS");
   assert.equal(buckets.length, 4);
   for (let i = 1; i < buckets.length; i++) {
     assert.ok(buckets[i].min > buckets[i - 1].min, "strictly rising");
@@ -337,7 +339,7 @@ test("buckets: a wide spread yields four ranges with strictly rising edges", () 
 });
 
 test("findBucket: matches by id, null for stale ids", () => {
-  const buckets = buildPriceBuckets(FEED, "HARDWARE");
+  const buckets = buildPriceBuckets(FEED, "TOOLS");
   const first = buckets[0];
   assert.equal(findBucket(buckets, first.id), first);
   assert.equal(findBucket(buckets, "999-1000"), null);

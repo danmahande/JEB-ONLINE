@@ -94,7 +94,7 @@ describe("tileQuantityState (the Add / Update / Added decision)", () => {
     assert.equal(state.quantity, 0);
   });
 
-  it("hardware works the same way in whole units", () => {
+  it("tools work the same way in whole units", () => {
     const add = tileQuantityState({ typed: "3", cartQty: 0, stockLimit: 50, unit: "sheets" });
     assert.equal(add.label, "Add");
     assert.equal(add.enabled, true);

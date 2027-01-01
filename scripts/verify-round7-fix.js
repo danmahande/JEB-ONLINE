@@ -84,7 +84,7 @@ const section = (t) => results.push(`\n[${t}]`);
   const api = await req("/api/products");
   const productResponse = await api.json();
   const products = Array.isArray(productResponse.products) ? productResponse.products : [];
-  // The PDP pack rail is hardware-only — grain products sell by the
+  // The PDP pack rail is tools-only — grain products sell by the
   // kilogram, so their PDP shows no pack toggle to count.
   const multiVariantProduct = products.find(
     (product) =>

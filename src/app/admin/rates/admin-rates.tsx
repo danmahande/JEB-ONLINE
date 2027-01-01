@@ -25,7 +25,7 @@ type RateRegion = {
 type ExampleProduct = {
   id: string;
   productLabel: string;
-  category: "GRAINS" | "HARDWARE" | string;
+  category: "GRAINS" | "TOOLS" | string;
   unit: string;
   weight: string | null;
   unitSellingPrice: number;

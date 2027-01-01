@@ -9,6 +9,7 @@ import {
 } from "@/lib/variants";
 import { isPrismaUniqueConstraintError } from "@/lib/prisma-error";
 import { isSameOriginRequest } from "@/lib/request-origin";
+import { normalizeCategory } from "@/lib/catalog-category";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,9 @@ export async function GET() {
 
     const serialized = products.map((product) => ({
       ...product,
+      // one category name in the admin list even before the rename
+      // migration runs (legacy rows still store HARDWARE)
+      category: normalizeCategory(product.category),
       variants: parseProductVariants(product.variants),
     }));
 

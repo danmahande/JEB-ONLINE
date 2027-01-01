@@ -61,7 +61,7 @@ const productFieldsSchema = z
     description: nullableText(4000),
     brand: nullableText(120),
     variant: nullableText(120),
-    category: z.enum(["GRAINS", "HARDWARE"]),
+    category: z.enum(["GRAINS", "TOOLS"]),
     unit: z.string().trim().toUpperCase().min(1).max(40),
     weight: nullableText(80),
     minStock: z.number().int().min(0).max(2_147_483_647),

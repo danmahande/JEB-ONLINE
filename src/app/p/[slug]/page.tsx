@@ -12,6 +12,7 @@ import {
 import type { Product, ProductVariant, RegionConfig } from "@/lib/types";
 import ProductView from "./product-view";
 import { resolveProductImage } from "@/lib/product-image";
+import { normalizeCategory } from "@/lib/catalog-category";
 
 // Live stock, live FX — every render is a fresh quote. Prices are never
 // cached at the edge: a stale "in stock" page would take orders we can't fill.
@@ -38,7 +39,9 @@ async function getProduct(slug: string): Promise<Product | null> {
     description: p.description,
     brand: p.brand,
     variant: p.variant,
-    category: p.category,
+    // one category name on the page even before the rename migration
+    // runs (legacy rows still store HARDWARE)
+    category: normalizeCategory(p.category),
     merchantId: p.merchantId,
     merchantName: p.merchantName,
     unit: isGrain ? "KG" : p.unit,

@@ -137,7 +137,7 @@ const products: any[] = [
     hsCode: "1201.90",
     variants: V([{ label: "50KG BAG", priceDelta: 0, weightKg: 50 }]),
   },
-  // ---------------- HARDWARE ----------------
+  // ---------------- TOOLS ----------------
   {
     productId: "HWD-CEM-001",
     productLabel: "Portland Cement",
@@ -145,7 +145,7 @@ const products: any[] = [
     description:
       "CEM II 32.5N Portland cement. Consistent set, regional factory direct. Palletized and shrink-wrapped for cross-border transit.",
     brand: "KARUMA",
-    category: "HARDWARE",
+    category: "TOOLS",
     unit: "BAG",
     weight: "50KG",
     unitCost: 6.55,
@@ -164,7 +164,7 @@ const products: any[] = [
     description:
       "Gauge 30 pre-painted galvanized roofing sheets, 3m length, charcoal/black. Corrugated 3V profile. Bundled 10 sheets per strap.",
     brand: "ROOFMAX",
-    category: "HARDWARE",
+    category: "TOOLS",
     unit: "SHEET",
     weight: "11KG",
     unitCost: 11.3,
@@ -183,7 +183,7 @@ const products: any[] = [
     description:
       "Wire common nails, 2-4 inch mixed, bright finish. Sold in 25kg export cartons. Also stocked in 5kg retail packs.",
     brand: "FORGE & CO",
-    category: "HARDWARE",
+    category: "TOOLS",
     unit: "CARTON",
     weight: "25KG",
     unitCost: 20.9,
@@ -203,7 +203,7 @@ const products: any[] = [
     description:
       "Forged steel claw hammer, 16oz, shock-reducing rubber grip, polished head. Individually hang-tagged retail ready.",
     brand: "FORGE & CO",
-    category: "HARDWARE",
+    category: "TOOLS",
     unit: "PIECE",
     weight: "0.65KG",
     unitCost: 3.2,
@@ -219,7 +219,7 @@ const products: any[] = [
     description:
       "90L seamless steel tray wheelbarrow, 18-gauge tray, 3.50-8 pneumatic wheel, reinforced handles. 150kg rated load.",
     brand: "SITEPRO",
-    category: "HARDWARE",
+    category: "TOOLS",
     unit: "PIECE",
     weight: "17KG",
     unitCost: 21.4,
@@ -235,7 +235,7 @@ const products: any[] = [
     description:
       "Laminated steel padlock, 50mm body, brass cylinder, 3 keys included. Master-cartons of 60 pieces for resellers.",
     brand: "IRONCLAD",
-    category: "HARDWARE",
+    category: "TOOLS",
     unit: "PIECE",
     weight: "0.4KG",
     unitCost: 2.15,
@@ -251,7 +251,7 @@ const products: any[] = [
     description:
       "Round mouth shovel, pressed steel blade with 7-inch socket, hardwood shaft and YD grip. Farm and construction grade.",
     brand: "SITEPRO",
-    category: "HARDWARE",
+    category: "TOOLS",
     unit: "PIECE",
     weight: "1.9KG",
     unitCost: 4.6,

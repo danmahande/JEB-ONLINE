@@ -22,7 +22,7 @@ import { defaultProductVariant, productPricePerKg, storedWeightKg } from "./vari
  *  shillings at East African rates (0.0001 USD × 3,700 ≈ 0.37 UGX). */
 export const USD_PRICE_DECIMALS = 4;
 
-export const HARDWARE_UNITS = [
+export const TOOLS_UNITS = [
   "PIECE",
   "CARTON",
   "SHEET",
@@ -32,7 +32,7 @@ export const HARDWARE_UNITS = [
   "SET",
 ] as const;
 
-export type HardwareUnit = (typeof HARDWARE_UNITS)[number];
+export type ToolUnit = (typeof TOOLS_UNITS)[number];
 
 /** The owner's home-market region, as far as these helpers are concerned. */
 export type PricingRegion = Pick<RegionConfig, "currency" | "rateToUsd">;
@@ -110,7 +110,7 @@ export function localPerKgFromUsdUnitPrice({
   return roundLocalAmount(perKgUsd * rateToUsd, rateToUsd);
 }
 
-/** Price per hardware unit (piece, carton, …) in the region's currency. */
+/** Price per tool unit (piece, carton, …) in the region's currency. */
 export function localPerUnitFromUsdUnitPrice(
   unitPrice: number,
   rateToUsd: number
@@ -189,7 +189,7 @@ export function ratePatchDecision({
 }
 
 // ---------------------------------------------------------------------
-// Cost — the owner's cost is per kg (grain) or per unit (hardware), but the
+// Cost — the owner's cost is per kg (grain) or per unit (tools), but the
 // catalog stores it in US dollars for the product's default pack, exactly
 // like the selling price.
 // ---------------------------------------------------------------------
@@ -217,7 +217,7 @@ export function usdUnitCostFromLocal({
   return toUsdPrecision((localCost * packWeightKg) / rateToUsd);
 }
 
-/** The local cost per kg (grain) or per unit (hardware) the owner sees for a
+/** The local cost per kg (grain) or per unit (tools) the owner sees for a
  *  stored dollar cost. Same rounding as every other local amount. */
 export function localUnitCostFromUsd({
   unitCost,
@@ -292,7 +292,7 @@ export function formatLocalNumber(amount: number, rateToUsd: number): string {
 }
 
 /** The unit a product's price is quoted in: kilograms for grain, the sellable
- *  unit for hardware. */
+ *  unit for tools. */
 export function priceUnitLabel(product: Pick<Product, "category" | "unit">): string {
   return product.category === "GRAINS" ? "kg" : product.unit.toLowerCase();
 }
@@ -306,7 +306,7 @@ export function productPackWeightKg(
 }
 
 /** The stored dollar price that makes the storefront show `local` for this
- *  product. Grain uses its default pack weight and price delta; hardware is
+ *  product. Grain uses its default pack weight and price delta; a tool is
  *  priced per unit. Returns null for a grain row with no usable weight. */
 export function usdUnitPriceForLocalProductPrice({
   product,
@@ -427,9 +427,12 @@ function slugPart(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-const CODE_PREFIX: Record<"GRAINS" | "HARDWARE", string> = {
+const CODE_PREFIX: Record<"GRAINS" | "TOOLS", string> = {
   GRAINS: "GRN",
-  HARDWARE: "HWD",
+  // "HWD" predates the Tools rename and stays: stock codes are stable
+  // identifiers (existing HWD-… codes on orders and shelves must keep
+  // their series), not category labels.
+  TOOLS: "HWD",
 };
 
 // No 0/O or 1/I — a code the owner may read over the phone should not depend
@@ -461,7 +464,7 @@ function stableSuffix(seed: string): string {
  * duplicate.
  */
 export function suggestProductCode(
-  category: "GRAINS" | "HARDWARE",
+  category: "GRAINS" | "TOOLS",
   name: string,
   existingCodes: string[] = []
 ): string {
@@ -492,10 +495,10 @@ export type QuickAddPackDraft = {
 
 export type QuickAddDraft = {
   name: string;
-  category: "GRAINS" | "HARDWARE";
-  /** Local currency per kg (grain) or per unit (hardware). */
+  category: "GRAINS" | "TOOLS";
+  /** Local currency per kg (grain) or per unit (tools). */
   price: string;
-  /** Kilograms (grain) or units (hardware). */
+  /** Kilograms (grain) or units (tools). */
   stock: string;
   image?: string;
   description?: string;
@@ -508,7 +511,7 @@ export type QuickAddDraft = {
   originCountry?: string;
   /** What the product costs the owner, in local currency per kg/unit. */
   unitCost?: string;
-  /** Warn level, in kg (grain) or units (hardware). */
+  /** Warn level, in kg (grain) or units (tools). */
   minStock?: string;
   /** Advanced pack sizes, each with its own price in the home currency.
    *  When present they become the sellable variants and stock is converted
@@ -524,7 +527,7 @@ export type QuickAddPayload = {
   description: string | null;
   brand: string | null;
   variant: string | null;
-  category: "GRAINS" | "HARDWARE";
+  category: "GRAINS" | "TOOLS";
   unit: string;
   weight: string | null;
   minStock: number;
@@ -559,7 +562,7 @@ function wholeNumber(value: number, minimum = 0): number {
  * kilograms. The create route then sets currentStockKg = openingStock × 1,
  * so the storefront's grainStockLimit() is exactly the kilograms typed, and
  * productPricePerKg() is exactly the price typed (via the 4-decimal dollar
- * price). Hardware is stored per sellable unit with no variants.
+ * price). Tools are stored per sellable unit with no variants.
  */
 export function buildQuickAddPayload(
   draft: QuickAddDraft,

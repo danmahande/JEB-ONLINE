@@ -189,7 +189,7 @@ export default function ProductView({
                   />
                   <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5 pointer-events-none">
                     <span className="ms-label ms-sticker px-2.5 py-1 text-ink">
-                      {product.category === "GRAINS" ? "Grains" : "Hardware"}
+                      {product.category === "GRAINS" ? "Grains" : "Tools"}
                     </span>
                     {active?.isEac && active.dutyRate === 0 && (
                       <span className="ms-label ms-sticker bg-brand text-white px-2.5 py-1">

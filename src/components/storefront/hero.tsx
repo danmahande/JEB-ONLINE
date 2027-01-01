@@ -55,9 +55,15 @@ export default function Hero({
 
         {/* Phones: a two-line display headline, nothing else — the
             products must still start on the first screen. The text sits
-            in the shared container so it lines up with the cards. */}
+            in the shared container so it lines up with the cards.
+            w-full matters: ms-container rides margin-inline:auto, and a
+            flex-column parent does NOT stretch a child with auto
+            cross-axis margins — without w-full the container
+            shrink-wraps to the text width and centers, un-anchoring the
+            headline from the logo/pills/cards rail (measured: h1 at
+            x=630 vs logo at x=139 on a 1830 px viewport). */}
         <div className="absolute inset-0 flex flex-col justify-center md:hidden">
-          <div className="ms-container">
+          <div className="ms-container w-full">
             <h1 className="ms-serif-display text-[18px] leading-[1.15] text-white">
               Buy Maize, Beans and Sorghum.
             </h1>
@@ -68,9 +74,12 @@ export default function Hero({
         </div>
 
         {/* md+: eyebrow, display headline (30 md / 34 lg, two lines at
-            most), the promise line, one gold Shop now. Nothing else. */}
+            most), the promise line, one gold Shop now. Nothing else.
+            w-full for the same reason as the phone block above — the
+            flex-column parent must stretch the container, not let the
+            auto margins float the text block mid-band. */}
         <div className="absolute inset-0 hidden flex-col justify-center md:flex">
-          <div className="ms-container flex flex-col gap-2.5">
+          <div className="ms-container flex w-full flex-col gap-2.5">
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-marigold">
               JEB Online
             </p>

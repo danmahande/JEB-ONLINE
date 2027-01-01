@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og";
    request time and cached; every page that doesn't declare its own og
    image inherits it. */
 
-export const alt = "Jeb Online — Grains and hardware from Kampala";
+export const alt = "Jeb Online — Grains and tools from Kampala";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -67,7 +67,7 @@ export default function OpengraphImage() {
               display: "flex",
             }}
           >
-            Grains &amp; hardware.
+            Grains &amp; tools.
           </div>
           <div
             style={{

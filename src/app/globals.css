@@ -329,7 +329,7 @@ footer :focus-visible,
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
-/* Catalog section headings (the Grains / Hardware rails): Inter
+/* Catalog section headings (the Grains / Tools rails): Inter
    semibold 16px on phones, the serif display face at 21px from md. */
 .ms-section-title-sm {
   font-family: var(--font-body), "Helvetica Neue", Arial, sans-serif;

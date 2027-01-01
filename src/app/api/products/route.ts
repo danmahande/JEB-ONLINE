@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { parseProductVariants } from "@/lib/variants";
 import { resolveProductImage } from "@/lib/product-image";
+import { normalizeCategory } from "@/lib/catalog-category";
 
 /**
  * GET /api/products
@@ -19,7 +20,14 @@ export async function GET(req: NextRequest) {
     const category = searchParams.get("category");
 
     const where: Record<string, unknown> = { isActive: true };
-    if (category && category !== "ALL") where.category = category;
+    if (category && category !== "ALL") {
+      // The tools rack was HARDWARE until 2027-01; rows written before
+      // the rename migration still carry the old value, so a TOOLS
+      // filter matches both spellings.
+      const wanted = normalizeCategory(category.toUpperCase());
+      if (wanted === "GRAINS") where.category = "GRAINS";
+      else if (wanted === "TOOLS") where.category = { in: ["TOOLS", "HARDWARE"] };
+    }
 
     const pageParam = Number(searchParams.get("page"));
     const hasPaging = Number.isFinite(pageParam) && pageParam > 0;
@@ -46,7 +54,8 @@ export async function GET(req: NextRequest) {
       description: p.description,
       brand: p.brand,
       variant: p.variant,
-      category: p.category,
+      // one category name on the wire even before the rename migration runs
+      category: normalizeCategory(p.category),
       merchantId: p.merchantId,
       merchantName: p.merchantName,
       unit: p.unit,

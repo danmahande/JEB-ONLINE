@@ -34,7 +34,7 @@ export default function TermsContent() {
             </p>
             <h2 className="ms-label mt-6 mb-3 text-ink">2. Products and Services</h2>
             <p>
-              We offer grains and hardware equipment for sale. Product descriptions, pricing,
+              We offer grains and tools for sale. Product descriptions, pricing,
               availability, and shipping estimates are provided for informational purposes only.
               We reserve the right to modify product offerings, correct errors, or change prices
               at any time without prior notice.

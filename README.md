@@ -1,6 +1,6 @@
 # MERIDIAN SUPPLY CO.
 
-A cross-border e-commerce storefront for a Ugandan exporter of grain and hardware equipment — built to make regional trade feel as solid and physical as the goods being sold.
+A cross-border e-commerce storefront for a Ugandan exporter of grain and tools — built to make regional trade feel as solid and physical as the goods being sold.
 
 The catalog tiles read as painted-steel cabinet faces: every tile carries weight-pack switches, live stock and a **BUY** button that opens a spec-sheet dialog where the pack and quantity are chosen before adding to the cart. Behind the storefront sits a region-aware pricing engine that estimates duties, VAT and freight for every East African Community (EAC) destination before checkout.
 

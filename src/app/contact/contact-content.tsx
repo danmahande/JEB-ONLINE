@@ -62,7 +62,7 @@ export default function ContactContent() {
           </Suspense>
           <div className="max-w-2xl space-y-6">
             <p className="text-body leading-[24px] text-ink">
-              Grain lots, hardware equipment, cross-border quotes or customs
+              Grain lots, tools, cross-border quotes or customs
               paperwork — the fastest answer comes by email. Orders placed on
               this site can be tracked any time with the order number.
             </p>

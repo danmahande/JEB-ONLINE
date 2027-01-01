@@ -128,7 +128,7 @@ describe("admin pricing — product codes", () => {
   it("builds a readable code with the API's slug rules", () => {
     const code = suggestProductCode("GRAINS", "White maize", []);
     assert.match(code, /^GRN-WHITE-MAIZE-[A-Z0-9]{3}$/);
-    assert.equal(suggestProductCode("HARDWARE", "Claw hammer 16oz", []).startsWith("HWD-CLAW-HAMMER-16OZ-"), true);
+    assert.equal(suggestProductCode("TOOLS", "Claw hammer 16oz", []).startsWith("HWD-CLAW-HAMMER-16OZ-"), true);
     assert.equal(suggestProductCode("GRAINS", "Maïs blanc", []).startsWith("GRN-MAIS-BLANC-"), true);
   });
 
@@ -141,8 +141,8 @@ describe("admin pricing — product codes", () => {
       existing.push(code);
     }
     // A forced collision falls through to a counter suffix.
-    const first = suggestProductCode("HARDWARE", "Nails", []);
-    const second = suggestProductCode("HARDWARE", "Nails", [first]);
+    const first = suggestProductCode("TOOLS", "Nails", []);
+    const second = suggestProductCode("TOOLS", "Nails", [first]);
     assert.notEqual(first, second);
   });
 });
@@ -191,11 +191,11 @@ describe("admin pricing — quick-add payload", () => {
     });
   });
 
-  it("stores hardware per unit with no variants", () => {
+  it("stores tools per unit with no variants", () => {
     const payload = buildQuickAddPayload(
       {
         name: "Claw hammer",
-        category: "HARDWARE",
+        category: "TOOLS",
         price: "50000",
         stock: "12",
         unit: "piece",
