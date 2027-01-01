@@ -32,7 +32,7 @@ const HOUSE_PLATES: { kicker: string; headline: string; body: string }[] = [
   {
     kicker: "UGANDA ORIGIN",
     headline: "Jeb Online",
-    body: "Grains milled & sorted in Kampala. Tools sourced to spec. Exporting across the EAC & worldwide.",
+    body: "Grains milled & sorted in Kampala. Hardware sourced to spec. Exporting across the EAC & worldwide.",
   },
 ];
 

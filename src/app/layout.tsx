@@ -38,19 +38,19 @@ const baskervilleItalic = Libre_Baskerville({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: `${SITE_NAME} | Grains and tools from Kampala`,
+  title: `${SITE_NAME} | Grains and hardware from Kampala`,
   description:
-    "East African grains and tools sold across borders. Wholesale catalog, multi-currency pricing, duties and freight calculated at checkout.",
+    "East African grains and hardware sold across borders. Wholesale catalog, multi-currency pricing, duties and freight calculated at checkout.",
   keywords: [
     "grains wholesale",
-    "tools export",
+    "hardware export",
     "East Africa trade",
     "cross-border commerce",
   ],
   openGraph: {
-    title: `${SITE_NAME} | Grains and tools from Kampala`,
+    title: `${SITE_NAME} | Grains and hardware from Kampala`,
     description:
-      "East African grains and tools sold across borders. One catalog, five currencies, transparent duties and freight.",
+      "East African grains and hardware sold across borders. One catalog, five currencies, transparent duties and freight.",
     siteName: SITE_NAME,
     type: "website",
   },
@@ -81,7 +81,7 @@ export default function RootLayout({
     name: SITE_NAME,
     url: SITE_URL,
     description:
-      "East African grains and tools exported across the EAC and worldwide with duties, levies and freight quoted upfront.",
+      "East African grains and hardware exported across the EAC and worldwide with duties, levies and freight quoted upfront.",
   };
 
   return (

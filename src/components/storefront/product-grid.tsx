@@ -39,7 +39,7 @@ import TileQuantity from "@/components/storefront/tile-quantity";
 /* Stock pill — the owner switch. Set to false to hide the In stock /
    Low stock pill on every tile (e.g. before a stock-taking).
    "Low stock" reads the product's OWN minStock level (stocking units:
-   bags for grain, pieces for tools); LOW_STOCK_UNITS is only the
+   bags for grain, pieces for hardware); LOW_STOCK_UNITS is only the
    fallback for products whose minStock is missing or zero. */
 const SHOW_STOCK_PILL = true;
 const LOW_STOCK_UNITS = 10;
@@ -49,11 +49,14 @@ const LOW_STOCK_UNITS = 10;
 const SECTION_PREVIEW_COUNT = 10;
 
 /* Category pill icons — the catalog's two racks plus the all-products
-   grid. 16px, currentColor, decorative (the label carries the name). */
-function CategoryIcon({ kind }: { kind: "all" | "grains" | "tools" }) {
+   grid. 16px, currentColor, decorative (the label carries the name).
+   shrink-0 + overflow-visible so a stroke never squeezes or clips
+   against the pill's edge; the pill itself carries .ms-tap for a
+   44px hit area. */
+function CategoryIcon({ kind }: { kind: "all" | "grains" | "hardware" }) {
   if (kind === "grains") {
     return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 overflow-visible">
         <path d="M2 22 16 8" />
         <path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z" />
         <path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z" />
@@ -62,9 +65,9 @@ function CategoryIcon({ kind }: { kind: "all" | "grains" | "tools" }) {
       </svg>
     );
   }
-  if (kind === "tools") {
+  if (kind === "hardware") {
     return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 overflow-visible">
         <path d="m15 12-8.37 8.37a2.12 2.12 0 1 1-3-3L12 9" />
         <path d="m18 15 4-4" />
         <path d="m21.5 11.5-1.91 1.91a2.12 2.12 0 1 1-3-3L18.5 8.5" />
@@ -72,7 +75,7 @@ function CategoryIcon({ kind }: { kind: "all" | "grains" | "tools" }) {
     );
   }
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 overflow-visible">
       <rect width="7" height="7" x="3" y="3" rx="1" />
       <rect width="7" height="7" x="14" y="3" rx="1" />
       <rect width="7" height="7" x="14" y="14" rx="1" />
@@ -102,17 +105,18 @@ function ProductSkeleton({ index }: { index: number }) {
    ("Grains 0" would be a lie). Same tablist roles the strip always had.
    Phones carry the row in ~250–320 px beside the filter button, so below
    sm the pills drop their icons and use the short labels ("All 14") —
-   measured at 320 px the three short pills + gaps are ~236 px, so every
-   category stays reachable without a hidden horizontal scroll. */
+   measured at 320 px the three short pills + gaps sit inside the row
+   (All 14 / Grains 7 / Hardware 7 with the 2.5-unit phone padding), so
+   every category stays reachable without a hidden horizontal scroll. */
 const CATEGORY_TABS: {
   key: CatalogCategory;
   label: string;
   short: string;
-  icon: "all" | "grains" | "tools";
+  icon: "all" | "grains" | "hardware";
 }[] = [
   { key: "ALL", label: "All products", short: "All", icon: "all" },
   { key: "GRAINS", label: "Grains", short: "Grains", icon: "grains" },
-  { key: "TOOLS", label: "Tools", short: "Tools", icon: "tools" },
+  { key: "HARDWARE", label: "Hardware", short: "Hardware", icon: "hardware" },
 ];
 
 /* ── The filter panel ─────────────────────────────────────────────────
@@ -148,7 +152,7 @@ function FilterPanel({
   return (
     <div className="flex flex-col gap-3">
       <p className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-        <SlidersHorizontal className="size-3.5 text-brand" aria-hidden="true" />
+        <SlidersHorizontal className="size-4 shrink-0 text-brand" aria-hidden="true" />
         Filter and sort
       </p>
 
@@ -176,8 +180,8 @@ function FilterPanel({
         <legend className="mb-1.5 text-[12px] font-semibold text-hush">Price range</legend>
         {filters.category === "ALL" ? (
           <p className="px-1 text-[12px] leading-5 text-hush">
-            Pick a category first — grain is priced per kilogram, tools
-            per piece.
+            Pick a category first — grain is priced per kilogram,
+            hardware per piece.
           </p>
         ) : buckets.length === 0 ? (
           <p className="px-1 text-[12px] leading-5 text-hush">
@@ -290,7 +294,7 @@ export default function ProductGrid({
 
   const q = query.trim().toLowerCase();
   /* The one filter pipeline: category + price + stock, then sort (grains
-     stay before tools in every order). Sections read the same list. */
+     stay before hardware in every order). Sections read the same list. */
   const filtered = useMemo(
     () =>
       products.filter((p) => {
@@ -317,14 +321,14 @@ export default function ProductGrid({
       applyCatalogFilters(filtered, { ...filters, category: "GRAINS" }),
     [filtered, filters]
   );
-  const toolsSection = useMemo(
+  const hardwareSection = useMemo(
     () =>
-      applyCatalogFilters(filtered, { ...filters, category: "TOOLS" }),
+      applyCatalogFilters(filtered, { ...filters, category: "HARDWARE" }),
     [filtered, filters]
   );
 
   /* Price buckets come from the selected category's shown prices (per kg
-     for grain, per unit for tools). */
+     for grain, per unit for hardware). */
   const buckets = useMemo(
     () => buildPriceBuckets(filtered, filters.category),
     [filtered, filters.category]
@@ -339,7 +343,7 @@ export default function ProductGrid({
   const counts: Record<CatalogCategory, number> = {
     ALL: products.length,
     GRAINS: products.filter((p) => p.category === "GRAINS").length,
-    TOOLS: products.filter((p) => p.category === "TOOLS").length,
+    HARDWARE: products.filter((p) => p.category === "HARDWARE").length,
   };
   // No counts until the feed lands — "Grains 0" would be a lie.
   const showCounts = products.length > 0;
@@ -360,7 +364,7 @@ export default function ProductGrid({
     chips.push({
       key: "category",
       label:
-        filters.category === "GRAINS" ? "Grains" : "Tools",
+        filters.category === "GRAINS" ? "Grains" : "Hardware",
       clear: () => onFiltersChange({ ...filters, category: "ALL" }),
     });
   }
@@ -780,8 +784,8 @@ export default function ProductGrid({
   ) : sectioned ? (
     <div className="flex flex-col gap-6">
       {grainSection.length > 0 && renderSection("GRAINS", "Grains", grainSection)}
-      {toolsSection.length > 0 && renderSection("TOOLS", "Tools", toolsSection)}
-      {grainSection.length === 0 && toolsSection.length === 0 && (
+      {hardwareSection.length > 0 && renderSection("HARDWARE", "Hardware", hardwareSection)}
+      {grainSection.length === 0 && hardwareSection.length === 0 && (
         <div className="rounded-xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(11,46,28,0.06)]">
           <p className="font-bold text-lg mb-2 text-ink">Nothing matches these filters.</p>
           <button
@@ -829,7 +833,7 @@ export default function ProductGrid({
                   aria-selected={isActive}
                   onClick={() => onFiltersChange({ ...filters, category: tab.key })}
                   className={
-                    "ms-tap flex min-h-10 shrink-0 snap-start items-center gap-2 rounded-full border px-3.5 max-[639px]:px-3 text-[14px] font-semibold transition-colors duration-150 md:min-h-9 md:px-4 " +
+                    "ms-tap flex min-h-10 shrink-0 snap-start items-center gap-2 rounded-full border px-3.5 max-[639px]:px-2.5 text-[14px] font-semibold transition-colors duration-150 md:min-h-9 md:px-4 " +
                     (isActive
                       ? "border-brand bg-brand text-white"
                       : "border-transparent bg-paper text-ink hover:bg-paper-deep")
@@ -887,7 +891,7 @@ export default function ProductGrid({
             aria-label={`Filter and sort${activeFilterCount > 0 ? ` (${activeFilterCount} active)` : ""}`}
             className="ms-tap relative flex size-10 shrink-0 items-center justify-center gap-2 rounded-full border border-line bg-white text-ink transition-colors hover:bg-paper lg:hidden"
           >
-            <SlidersHorizontal className="size-5" aria-hidden="true" />
+            <SlidersHorizontal className="size-[18px] shrink-0" aria-hidden="true" />
             {activeFilterCount > 0 && (
               <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-marigold px-1 text-xs font-bold text-forest-deep">
                 {activeFilterCount}

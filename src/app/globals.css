@@ -273,6 +273,64 @@ footer :focus-visible,
   outline-offset: 2px;
 }
 
+/* Hero band keyboard focus — white on the scrimmed photograph. The
+   hero's only focusable element is the gold Shop now key; the site-wide
+   green outline would vanish against the dark forest scrim, so the band
+   focuses in white like every other dark surface. */
+.ms-hero :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Hero scrim — the left-to-right forest veil over the photograph, one
+   set of stops per band. The stops are measured against the shipped
+   crop (hands at ~70% width, the bright grain floor along the bottom):
+   every text line's worst pixel must clear WCAG AA over the photo
+   behind it, while the cupped hands and the falling grain stay readable
+   on the right. Phone: the wrapped headline (≤45%) and the 19 px bold
+   italic (≤70%) sit over ~0.94 opacity, clear by 96%. md: the copy
+   stack and the icon-less trust row (≤64%) hold ~0.9, clear by 94%.
+   lg+: the stack and its full trust row sit inside the left half, so
+   the veil clears by 92% and the photograph opens up sooner. The
+   second gradient in each band is the gentle bottom wash that grounds
+   the band and lifts the baseline row. */
+.ms-hero-scrim {
+  background:
+    linear-gradient(180deg, rgba(11, 46, 28, 0) 62%, rgba(11, 46, 28, 0.42) 100%),
+    linear-gradient(90deg,
+      rgba(15, 61, 42, 0.97) 0%,
+      rgba(15, 61, 42, 0.96) 56%,
+      rgba(15, 61, 42, 0.94) 68%,
+      rgba(23, 61, 43, 0.55) 82%,
+      rgba(23, 61, 43, 0.18) 92%,
+      rgba(23, 61, 43, 0) 98%);
+}
+@media (min-width: 768px) {
+  .ms-hero-scrim {
+    background:
+      linear-gradient(180deg, rgba(11, 46, 28, 0) 58%, rgba(11, 46, 28, 0.5) 100%),
+      linear-gradient(90deg,
+        rgba(15, 61, 42, 0.97) 0%,
+        rgba(15, 61, 42, 0.94) 48%,
+        rgba(23, 61, 43, 0.82) 62%,
+        rgba(23, 61, 43, 0.5) 74%,
+        rgba(23, 61, 43, 0.16) 86%,
+        rgba(23, 61, 43, 0) 96%);
+  }
+}
+@media (min-width: 1024px) {
+  .ms-hero-scrim {
+    background:
+      linear-gradient(180deg, rgba(11, 46, 28, 0) 62%, rgba(11, 46, 28, 0.42) 100%),
+      linear-gradient(90deg,
+        rgba(15, 61, 42, 0.97) 0%,
+        rgba(15, 61, 42, 0.93) 34%,
+        rgba(23, 61, 43, 0.8) 50%,
+        rgba(23, 61, 43, 0.32) 64%,
+        rgba(23, 61, 43, 0) 78%);
+  }
+}
+
 /* Footer slanted top edge — decorative wedge cut from the top-left
    corner; the section above shows through it. --cut grows with the
    viewport and the footer's top padding adds the same amount so no

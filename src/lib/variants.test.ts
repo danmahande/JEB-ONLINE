@@ -188,12 +188,12 @@ describe("grain cart lines and reconciliation", () => {
     assert.equal(buildGrainCartLine(maize, Number.NaN), null);
   });
 
-  it("reconciles stale grain and unavailable tools lines", () => {
-    const tools: Product = {
+  it("reconciles stale grain and unavailable hardware lines", () => {
+    const hardware: Product = {
       ...maize,
       productId: "cement",
       productLabel: "Cement",
-      category: "TOOLS",
+      category: "HARDWARE",
       weight: "50KG",
       unitSellingPrice: 12,
       currentStock: 0,
@@ -215,7 +215,7 @@ describe("grain cart lines and reconciliation", () => {
       },
     ];
 
-    const result = reconcileCartLines(stale, [maize, tools]);
+    const result = reconcileCartLines(stale, [maize, hardware]);
     assert.equal(result.changed, true);
     assert.equal(result.lines.length, 1);
     assert.equal(result.lines[0].variantLabel, "KG");
@@ -238,7 +238,7 @@ describe("grain cart lines and reconciliation", () => {
           maxStock: 1,
         },
       ],
-      [tools]
+      [hardware]
     );
     assert.equal(unavailable.changed, true);
     assert.deepEqual(unavailable.lines, []);

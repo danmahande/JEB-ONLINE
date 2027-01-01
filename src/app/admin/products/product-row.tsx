@@ -350,7 +350,7 @@ export function ProductRow({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h3 className="text-base font-semibold text-ink">{product.productLabel}</h3>
             <span className="rounded-sm bg-mist px-2 py-0.5 text-sm font-medium text-hush">
-              {product.category === "GRAINS" ? "Grain" : "Tools"}
+              {product.category === "GRAINS" ? "Grain" : "Hardware"}
             </span>
             {soldOut ? (
               <span className="rounded-sm bg-red-50 px-2 py-0.5 text-sm font-semibold text-red-800">

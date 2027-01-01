@@ -75,7 +75,7 @@ function SearchField({
         onKeyDown={(e) => {
           if (e.key === "Escape") inputRef.current?.blur();
         }}
-        placeholder="Search maize, beans, sorghum..."
+        placeholder="Search products…"
         className="ms-hsearch-input"
         aria-label="Search products"
       />
@@ -108,7 +108,7 @@ export default function Header({
      placed, so the selector is locked instead of silently re-pricing a
      half-filled form. */
   regionLocked?: boolean;
-  /* Category navigation (mobile menu's Grains / Tools): sets the
+  /* Category navigation (mobile menu's Grains / Hardware): sets the
      storefront category and lands on the shop view. Optional — the pages
      that share this header without it simply don't list the two rows. */
   onSelectCategory?: (category: CatalogCategory) => void;
@@ -278,7 +278,7 @@ export default function Header({
                  </DropdownMenuTrigger>
                  <DropdownMenuContent className="w-[240px] p-2">
                    {/* sentence case, 16px, 48px rows — first-time buyers on
-                       phones; Grains / Tools ride the category setter */}
+                       phones; Grains / Hardware ride the category setter */}
                    <button
                      onClick={() => onNavigate("shop")}
                      className="flex min-h-12 w-full items-center px-2 text-left text-base rounded hover:bg-line"
@@ -294,10 +294,10 @@ export default function Header({
                          Grains
                        </button>
                        <button
-                         onClick={() => onSelectCategory("TOOLS")}
+                         onClick={() => onSelectCategory("HARDWARE")}
                          className="flex min-h-12 w-full items-center px-2 text-left text-base rounded hover:bg-line"
                        >
-                         Tools
+                         Hardware
                        </button>
                      </>
                    )}

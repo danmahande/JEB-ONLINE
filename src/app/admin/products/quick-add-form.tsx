@@ -7,7 +7,7 @@ import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
 import type { RegionConfig } from "@/lib/types";
 import {
-  TOOLS_UNITS,
+  HARDWARE_UNITS,
   buildQuickAddPayload,
   formatLocalAmount,
   formatLocalNumber,
@@ -50,10 +50,10 @@ export function QuickAddForm({
   const { toast } = useToast();
   const router = useRouter();
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<"GRAINS" | "TOOLS">("GRAINS");
+  const [category, setCategory] = useState<"GRAINS" | "HARDWARE">("GRAINS");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("");
-  const [unit, setUnit] = useState<(typeof TOOLS_UNITS)[number]>("PIECE");
+  const [unit, setUnit] = useState<(typeof HARDWARE_UNITS)[number]>("PIECE");
   const [description, setDescription] = useState("");
   const [image, setImage] = useState("");
   const [code, setCode] = useState(() => suggestProductCode("GRAINS", "", existingCodes));
@@ -80,7 +80,7 @@ export function QuickAddForm({
     if (!codeEdited) setCode(suggestProductCode(category, value, existingCodes));
   }
 
-  function handleCategoryChange(next: "GRAINS" | "TOOLS") {
+  function handleCategoryChange(next: "GRAINS" | "HARDWARE") {
     setCategory(next);
     if (!codeEdited) setCode(suggestProductCode(next, name, existingCodes));
   }
@@ -409,24 +409,24 @@ export function QuickAddForm({
                 <span className="block text-sm text-hush">Sold by the kilogram</span>
               </button>
               <button
-                aria-checked={category === "TOOLS"}
+                aria-checked={category === "HARDWARE"}
                 className={`min-h-16 rounded-md border p-4 text-left transition-colors ${
-                  category === "TOOLS"
+                  category === "HARDWARE"
                     ? "border-brand bg-green-50 ring-2 ring-brand/30"
                     : "border-line bg-white hover:bg-mist"
                 }`}
-                onClick={() => handleCategoryChange("TOOLS")}
+                onClick={() => handleCategoryChange("HARDWARE")}
                 role="radio"
                 type="button"
               >
-                <span className="block text-base font-semibold text-ink">Tools</span>
+                <span className="block text-base font-semibold text-ink">Hardware</span>
                 <span className="block text-sm text-hush">Sold by the piece</span>
               </button>
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            {category === "TOOLS" ? (
+            {category === "HARDWARE" ? (
               <div className="space-y-2">
                 <label className="block text-base font-medium text-ink" htmlFor="quick-unit">
                   Sold by
@@ -435,11 +435,11 @@ export function QuickAddForm({
                   className="h-12 w-full rounded-md border border-line bg-white px-3 text-base text-ink"
                   id="quick-unit"
                   onChange={(event) =>
-                    setUnit(event.target.value as (typeof TOOLS_UNITS)[number])
+                    setUnit(event.target.value as (typeof HARDWARE_UNITS)[number])
                   }
                   value={unit}
                 >
-                  {TOOLS_UNITS.map((option) => (
+                  {HARDWARE_UNITS.map((option) => (
                     <option key={option} value={option}>
                       {option.toLowerCase()}
                     </option>

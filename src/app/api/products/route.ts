@@ -21,12 +21,12 @@ export async function GET(req: NextRequest) {
 
     const where: Record<string, unknown> = { isActive: true };
     if (category && category !== "ALL") {
-      // The tools rack was HARDWARE until 2027-01; rows written before
-      // the rename migration still carry the old value, so a TOOLS
+      // The rack was briefly named TOOLS in 2027-01; rows written in
+      // that window still carry the interim value, so a HARDWARE
       // filter matches both spellings.
       const wanted = normalizeCategory(category.toUpperCase());
       if (wanted === "GRAINS") where.category = "GRAINS";
-      else if (wanted === "TOOLS") where.category = { in: ["TOOLS", "HARDWARE"] };
+      else if (wanted === "HARDWARE") where.category = { in: ["HARDWARE", "TOOLS"] };
     }
 
     const pageParam = Number(searchParams.get("page"));

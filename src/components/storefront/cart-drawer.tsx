@@ -82,7 +82,7 @@ export function CartDrawer({
             {lines.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
                 <p className="ms-serif-display mb-6 text-2xl text-hush">Your cart is empty</p>
-                <p className="mb-6 text-hush">Add grains or tools to continue.</p>
+                <p className="mb-6 text-hush">Add grains or hardware to continue.</p>
                 <Button
                   variant="outline"
                   onClick={() => onOpenChange(false)}

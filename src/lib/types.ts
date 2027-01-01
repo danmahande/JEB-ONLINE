@@ -14,7 +14,7 @@ export interface Product {
   description: string | null;
   brand: string | null;
   variant: string | null;
-  category: "GRAINS" | "TOOLS" | string;
+  category: "GRAINS" | "HARDWARE" | string;
   merchantId: string;
   merchantName: string;
   unit: string;

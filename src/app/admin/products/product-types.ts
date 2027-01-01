@@ -8,7 +8,7 @@ export type ManagedProduct = {
   description: string | null;
   brand: string | null;
   variant: string | null;
-  category: "GRAINS" | "TOOLS" | string;
+  category: "GRAINS" | "HARDWARE" | string;
   unit: string;
   weight: string | null;
   minStock: number;

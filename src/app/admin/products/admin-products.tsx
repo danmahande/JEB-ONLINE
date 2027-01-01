@@ -52,7 +52,7 @@ type ProductDraft = {
   description: string;
   brand: string;
   variant: string;
-  category: "GRAINS" | "TOOLS";
+  category: "GRAINS" | "HARDWARE";
   unit: string;
   weight: string;
   minStock: string;
@@ -119,7 +119,7 @@ function draftFromProduct(
 ): ProductDraft {
   const localPrice = region ? productLocalPrice(product, region) : null;
   // Cost belongs to the default pack, like the selling price: show the owner
-  // the stored cost as shillings per kg (grain) or per unit (tools).
+  // the stored cost as shillings per kg (grain) or per unit (hardware).
   const costPackWeightKg =
     product.category === "GRAINS" ? productPackWeightKg(product) || 1 : 1;
   const localCost =
@@ -137,7 +137,7 @@ function draftFromProduct(
     description: product.description ?? "",
     brand: product.brand ?? "",
     variant: product.variant ?? "",
-    category: product.category === "TOOLS" ? "TOOLS" : "GRAINS",
+    category: product.category === "HARDWARE" ? "HARDWARE" : "GRAINS",
     unit: product.unit,
     weight: product.weight ?? "",
     minStock: String(product.minStock),
@@ -179,9 +179,9 @@ function draftVariantsForMath(current: ProductDraft): ProductVariant[] {
 }
 
 /** The pack weight the draft currently prices and stocks by: the default
- *  pack's weight for grain, one unit for tools. */
+ *  pack's weight for grain, one unit for hardware. */
 function draftPackWeightKg(current: ProductDraft): number {
-  if (current.category === "TOOLS") return 1;
+  if (current.category === "HARDWARE") return 1;
   return (
     productPackWeightKg({
       variants: draftVariantsForMath(current),
@@ -840,13 +840,13 @@ export function AdminProducts() {
                 onChange={(event) =>
                   updateDraft(
                     "category",
-                    event.target.value === "TOOLS" ? "TOOLS" : "GRAINS"
+                    event.target.value === "HARDWARE" ? "HARDWARE" : "GRAINS"
                   )
                 }
                 value={draft.category}
               >
                 <option value="GRAINS">Grain (sold by the kilogram)</option>
-                <option value="TOOLS">Tools (sold by the piece)</option>
+                <option value="HARDWARE">Hardware (sold by the piece)</option>
               </select>
             </div>
             <div className="space-y-2">
@@ -1346,7 +1346,7 @@ export function AdminProducts() {
             >
               <option value="ALL">All products</option>
               <option value="GRAINS">Grain</option>
-              <option value="TOOLS">Tools</option>
+              <option value="HARDWARE">Hardware</option>
             </select>
           </div>
         </div>

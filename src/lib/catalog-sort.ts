@@ -6,8 +6,8 @@ import {
 } from "./variants";
 
 /* The catalog toolbar's sort. One rule towers over the rest: grains stay
-   before tools in EVERY order, because the two racks price differently
-   (grain per kilogram, tools per piece) — a cross-category price
+   before hardware in EVERY order, because the two racks price differently
+   (grain per kilogram, hardware per piece) — a cross-category price
    comparison would rank a $0.50/kg grain under a $1 nail and call it
    "low to high". Inside one category prices compare on the same unit,
    using the same helpers the grid tiles use. */
@@ -29,7 +29,7 @@ function categoryRank(product: Product): number {
 
 /** One product's comparable price in USD, or null when it has none
     (a grain with no weighable variant). Null prices sort last in both
-    directions. Grain = price per kilogram; tools = the default
+    directions. Grain = price per kilogram; hardware = the default
     variant's unit price — the same numbers the tiles print. */
 function priceOf(product: Product): number | null {
   if (product.category === "GRAINS") {
