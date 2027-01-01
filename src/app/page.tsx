@@ -267,7 +267,7 @@ export default function Storefront() {
 
   /* Category navigation (the strip's tabs from the footer and the mobile
      menu): set the category — never the search box — and land on the shop
-     view. Grains / Hardware scroll down to the rack; All products returns
+     view. Grains / Tools scroll down to the rack; All products returns
      to the top. A category click must not add a history entry, and
      setView pushes one even for a no-op "shop" → "shop", so it only runs
      when the view actually has to change. */

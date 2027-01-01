@@ -50,7 +50,7 @@ function ColumnHeading({ children }: { children: React.ReactNode }) {
   );
 }
 
-/* The category links the footer offers: All products / Grains / Hardware.
+/* The category links the footer offers: All products / Grains / Tools.
    On the storefront these ride the category setter (soft navigation,
    ?cat= via replaceState); everywhere else they fall back to real
    /?cat=… routes, which mount the storefront with the filter applied. */
@@ -61,7 +61,7 @@ const CATEGORY_LINKS: {
 }[] = [
   { label: "All products", category: "ALL", href: "/" },
   { label: "Grains", category: "GRAINS", href: "/?cat=grains" },
-  { label: "Hardware", category: "HARDWARE", href: "/?cat=hardware" },
+  { label: "Tools", category: "HARDWARE", href: "/?cat=hardware" },
 ];
 
 type SubStatus =
@@ -192,7 +192,7 @@ export default function Footer({
   onSelectCategory,
 }: {
   onNavigate: (v: "shop" | "track", q?: string) => void;
-  /* Category links (All products / Grains / Hardware): the storefront
+  /* Category links (All products / Grains / Tools): the storefront
      passes its category setter; pages without it get real /?cat=… links. */
   onSelectCategory?: (category: CatalogCategory) => void;
 }) {

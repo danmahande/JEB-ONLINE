@@ -3,13 +3,18 @@
    lowercase short form (?cat=grains / ?cat=hardware, no parameter = all);
    the app always speaks the product category enum.
 
-   The rack's name is HARDWARE (cement, iron sheets, nails, padlocks,
-   shovels — sold by the piece; "Tools" described only part of the rack
-   and was retired in 2027-01, days after a brief rename to TOOLS). Two
-   legacy spellings still arrive from outside this file and are folded
-   back onto the axis here so nothing ever blanks the rack:
-   - "TOOLS" from database rows written during the short rename window
-     (every read boundary normalizes through normalizeCategory below);
+   The DATA axis is HARDWARE and stays HARDWARE — enum value, database
+   rows, ?cat=hardware parameter, API filters. Since 2027-01 the
+   storefront DISPLAYS that rack as "Tools" (owner directive); the
+   label lives only in the UI components (CATEGORY_TABS and the section
+   heading in product-grid.tsx, the header's mobile menu, the footer's
+   category links, the PDP sticker) so no enum, URL, filter or stored
+   row changes with it. Two legacy spellings still arrive from outside
+   this file and are folded back onto the axis here so nothing ever
+   blanks the rack:
+   - "TOOLS" from database rows written during the 2027-01 rename
+     window (every read boundary normalizes through normalizeCategory
+     below);
    - ?cat=tools from links saved in that window (categoryFromParam maps
      it onto HARDWARE). */
 
@@ -28,7 +33,7 @@ export function normalizeCategory(category: string): string {
  *  empty or unknown values mean "no filter" (ALL) — a typo in a shared
  *  link must never blank the rack. The short-lived "tools" spelling
  *  resolves to HARDWARE so links saved in that window keep landing on
- *  the hardware rack. */
+ *  the same rack. */
 export function categoryFromParam(
   value: string | null | undefined
 ): CatalogCategory {

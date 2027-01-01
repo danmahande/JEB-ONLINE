@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useMemo, useRef, useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { LayoutGrid, SlidersHorizontal, Wheat, Wrench } from "lucide-react";
 import type { Product, RegionConfig } from "@/lib/types";
 import { fmt, lineTotalUsd } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
@@ -49,38 +49,40 @@ const LOW_STOCK_UNITS = 10;
 const SECTION_PREVIEW_COUNT = 10;
 
 /* Category pill icons — the catalog's two racks plus the all-products
-   grid. 16px, currentColor, decorative (the label carries the name).
+   grid, drawn by lucide so every path is a complete vector: the old
+   hand-copied wheat carried 5 of lucide's 8 paths (grain pairs on one
+   side of the stem only) and read as half a stalk, and the wrench was
+   the retired three-piece spanner. 16px (size-4), currentColor,
+   strokeWidth 2 (the same 1.33px rendered stroke the hero trust icons
+   carry at this size), decorative (the label carries the name).
    shrink-0 + overflow-visible so a stroke never squeezes or clips
    against the pill's edge; the pill itself carries .ms-tap for a
    44px hit area. */
 function CategoryIcon({ kind }: { kind: "all" | "grains" | "hardware" }) {
   if (kind === "grains") {
     return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 overflow-visible">
-        <path d="M2 22 16 8" />
-        <path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z" />
-        <path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z" />
-        <path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z" />
-        <path d="M19 2v2" />
-      </svg>
+      <Wheat
+        className="size-4 shrink-0 overflow-visible"
+        strokeWidth={2}
+        aria-hidden="true"
+      />
     );
   }
   if (kind === "hardware") {
     return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 overflow-visible">
-        <path d="m15 12-8.37 8.37a2.12 2.12 0 1 1-3-3L12 9" />
-        <path d="m18 15 4-4" />
-        <path d="m21.5 11.5-1.91 1.91a2.12 2.12 0 1 1-3-3L18.5 8.5" />
-      </svg>
+      <Wrench
+        className="size-4 shrink-0 overflow-visible"
+        strokeWidth={2}
+        aria-hidden="true"
+      />
     );
   }
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 overflow-visible">
-      <rect width="7" height="7" x="3" y="3" rx="1" />
-      <rect width="7" height="7" x="14" y="3" rx="1" />
-      <rect width="7" height="7" x="14" y="14" rx="1" />
-      <rect width="7" height="7" x="3" y="14" rx="1" />
-    </svg>
+    <LayoutGrid
+      className="size-4 shrink-0 overflow-visible"
+      strokeWidth={2}
+      aria-hidden="true"
+    />
   );
 }
 
@@ -106,7 +108,7 @@ function ProductSkeleton({ index }: { index: number }) {
    Phones carry the row in ~250–320 px beside the filter button, so below
    sm the pills drop their icons and use the short labels ("All 14") —
    measured at 320 px the three short pills + gaps sit inside the row
-   (All 14 / Grains 7 / Hardware 7 with the 2.5-unit phone padding), so
+   (All 14 / Grains 7 / Tools 7 with the 2.5-unit phone padding), so
    every category stays reachable without a hidden horizontal scroll. */
 const CATEGORY_TABS: {
   key: CatalogCategory;
@@ -116,7 +118,7 @@ const CATEGORY_TABS: {
 }[] = [
   { key: "ALL", label: "All products", short: "All", icon: "all" },
   { key: "GRAINS", label: "Grains", short: "Grains", icon: "grains" },
-  { key: "HARDWARE", label: "Hardware", short: "Hardware", icon: "hardware" },
+  { key: "HARDWARE", label: "Tools", short: "Tools", icon: "hardware" },
 ];
 
 /* ── The filter panel ─────────────────────────────────────────────────
@@ -181,7 +183,7 @@ function FilterPanel({
         {filters.category === "ALL" ? (
           <p className="px-1 text-[12px] leading-5 text-hush">
             Pick a category first — grain is priced per kilogram,
-            hardware per piece.
+            tools per piece.
           </p>
         ) : buckets.length === 0 ? (
           <p className="px-1 text-[12px] leading-5 text-hush">
@@ -364,7 +366,7 @@ export default function ProductGrid({
     chips.push({
       key: "category",
       label:
-        filters.category === "GRAINS" ? "Grains" : "Hardware",
+        filters.category === "GRAINS" ? "Grains" : "Tools",
       clear: () => onFiltersChange({ ...filters, category: "ALL" }),
     });
   }
@@ -784,7 +786,7 @@ export default function ProductGrid({
   ) : sectioned ? (
     <div className="flex flex-col gap-6">
       {grainSection.length > 0 && renderSection("GRAINS", "Grains", grainSection)}
-      {hardwareSection.length > 0 && renderSection("HARDWARE", "Hardware", hardwareSection)}
+      {hardwareSection.length > 0 && renderSection("HARDWARE", "Tools", hardwareSection)}
       {grainSection.length === 0 && hardwareSection.length === 0 && (
         <div className="rounded-xl border border-line bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(11,46,28,0.06)]">
           <p className="font-bold text-lg mb-2 text-ink">Nothing matches these filters.</p>
