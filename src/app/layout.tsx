@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Libre_Baskerville } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -54,6 +54,19 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     type: "website",
   },
+};
+
+/* color-scheme: light is the force-dark opt-out. Chrome on Android
+   auto-darkens undeclared light pages when the phone is in dark mode —
+   the owner's screenshots showed exactly that: the cream/forest storefront
+   re-painted near-black with grey icons, patchy button fills and dark
+   rims on the marigold keys. Declaring light keeps the designed palette
+   (also declared on <html> in globals.css, belt and suspenders).
+   theme-color paints the mobile browser chrome to match the cream page
+   instead of leaving it grey/dark next to a light site. */
+export const viewport: Viewport = {
+  colorScheme: "light",
+  themeColor: "#F5F0E5",
 };
 
 export default function RootLayout({

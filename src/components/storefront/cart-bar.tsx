@@ -10,9 +10,11 @@ import type { RegionConfig } from "@/lib/types";
    56 px tall (V3 density) — the cart icon with its count badge and the
    live numbers on the left, the 4 px minimum-order progress line with
    its 12 px note in the middle, the one gold Checkout key on the right.
-   Phones: a floating card with 12 px margins — line one the numbers,
-   line two the short note under them, the key on the right, the
-   progress as a 4 px line along the bar's bottom edge.
+   Phones: a floating card with 12 px side margins whose bottom edge
+   rides calc(12 px + env(safe-area-inset-bottom)) so it clears gesture
+   home indicators — line one the numbers, line two the short note under
+   them, the key on the right, the progress as a 4 px line along the
+   bar's bottom edge.
 
    The progress line tracks the 100 kg MINIMUM ORDER (the shared constant
    from src/lib/format.ts, never a hard-coded 100; there is no
@@ -23,7 +25,9 @@ import type { RegionConfig } from "@/lib/types";
 
    The bar publishes its own height as --cartbar-h on <html> (measured,
    ResizeObserver-watched) so the catalog's bottom padding can guarantee
-   no tile control is ever covered: padding = bar height + 24 px. */
+   no tile control is ever covered: padding = bar height + 20 px +
+   env(safe-area-inset-bottom), which covers the bar's own bottom offset
+   (12 px + safe-area) with air to spare. */
 
 export default function CartBar({
   regions,
@@ -90,13 +94,16 @@ export default function CartBar({
   return (
     <aside
       ref={barRef}
-      className="ms-cartbar fixed inset-x-3 bottom-3 z-40 overflow-hidden rounded-xl bg-forest-deep text-white shadow-[0_12px_32px_-8px_rgba(11,46,28,0.45)] sm:inset-x-0 sm:bottom-0 sm:rounded-none"
+      className="ms-cartbar fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-xl bg-forest-deep text-white shadow-[0_12px_32px_-8px_rgba(11,46,28,0.45)] sm:inset-x-0 sm:bottom-0 sm:rounded-none"
     >
       <div className="ms-container flex items-center gap-3 py-1.5 sm:py-2">
         {/* Left — the cart icon with the line-count badge (marigold, deep
-            forest numerals) and the live numbers. Phones: the note rides
-            under the numbers (line two). */}
-        <div className="flex min-w-0 items-center gap-2.5">
+            forest numerals, a 2 px border in the bar's own surface so the
+            disc reads as sitting on the dock) and the live numbers.
+            Phones: the note rides under the numbers (line two). The
+            icon→numbers gap is 12 px so the badge's 4 px overhang never
+            crowds the {kg} kg · {total} text. */}
+        <div className="flex min-w-0 items-center gap-3">
           <span
             className="relative flex size-9 shrink-0 items-center justify-center"
             aria-hidden="true"
@@ -118,7 +125,7 @@ export default function CartBar({
             {lineCount > 0 && (
               <span
                 key={lineCount}
-                className="ms-badge-pop absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-marigold px-1 text-[11px] font-bold text-forest-deep"
+                className="ms-badge-pop absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full border-2 border-forest-deep bg-marigold px-1 text-[11px] font-bold text-forest-deep"
               >
                 {lineCount}
               </span>
@@ -159,7 +166,10 @@ export default function CartBar({
           </p>
         </div>
 
-        {/* Right — the one gold action. */}
+        {/* Right — the one gold action. Same solid full-bleed accent as
+            the drawer's checkout key: marigold fill, forest-deep text,
+            no rim (the border stays 1 px but transparent so the enabled
+            and disabled keys keep identical metrics). */}
         <button
           type="button"
           onClick={onCheckout}
@@ -167,7 +177,7 @@ export default function CartBar({
           className={
             "h-10 shrink-0 rounded-[10px] border px-4 text-[15px] font-bold transition-colors " +
             (canCheckout
-              ? "border-[#B88524] bg-marigold text-forest-deep hover:bg-marigold-dark"
+              ? "border-transparent bg-marigold text-forest-deep hover:bg-marigold-dark"
               : "cursor-not-allowed border-white/25 bg-transparent text-white/60")
           }
         >

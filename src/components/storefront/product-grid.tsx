@@ -939,7 +939,7 @@ export default function ProductGrid({
 
       <section
         id="catalog"
-        className="bg-mist pb-[calc(var(--cartbar-h,56px)+20px)] pt-0 scroll-mt-[calc(var(--header-height)+48px)] md:pt-2"
+        className="bg-mist pb-[calc(var(--cartbar-h,56px)+20px+env(safe-area-inset-bottom))] pt-0 scroll-mt-[calc(var(--header-height)+48px)] md:pt-2"
         aria-label="Catalog"
       >
         <div className="ms-container">

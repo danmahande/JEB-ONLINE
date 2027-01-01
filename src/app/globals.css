@@ -199,9 +199,20 @@
   .ms-container { max-width: 1600px; }
 }
 
-/* Page-wide scale: keep rem-based type and layout at the browser's standard size. */
+/* Page-wide scale: keep rem-based type and layout at the browser's standard size.
+   color-scheme: light is the force-dark opt-out (paired with the
+   color-scheme meta from layout.tsx): Chrome on Android auto-darkens
+   light pages when the phone is in dark mode, and on this storefront it
+   was re-painting the cream/forest design into a near-black theme with
+   grey icons, patchy button fills and dark rims around the marigold
+   keys — every audited contrast decision (hush 5.1:1 on cream, marigold
+   6:1 with forest-deep text) silently undone. The site is a deliberate
+   light design; declaring it tells the browser to leave the palette
+   alone and also gives form controls/scrollbars the light defaults the
+   palette was built on. */
 html {
   font-size: 100%;
+  color-scheme: light;
 }
 
 .ms-root {
@@ -805,9 +816,11 @@ footer :focus-visible,
 }
 
 /* Buttons — the shared key. Primary: forest fill, white text, forest-deep
-   hover. Accent (.ms-key-accent): marigold fill, forest-deep text (6:1),
-   1px #B88524 border — for exactly one main action per screen. 15px
-   semibold, 10px radius, 44px minimum height is carried by the JSX. */
+   hover. Accent (.ms-key-accent): marigold fill, forest-deep text (6:1) —
+   a single solid full-bleed surface, no border (the old 1px #B88524 rim
+   read as an uneven dark edge next to the fill and is gone), for exactly
+   one main action per screen. 15px semibold, 10px radius, 44px minimum
+   height is carried by the JSX. */
 .ms-key {
   border: 0;
   border-radius: 10px;
@@ -827,7 +840,7 @@ footer :focus-visible,
 .ms-key.ms-key-accent {
   background: var(--color-marigold);
   color: var(--color-forest-deep);
-  border: 1px solid #B88524;
+  border: 0;
 }
 .ms-key.ms-key-accent:hover {
   background: var(--color-marigold-dark);

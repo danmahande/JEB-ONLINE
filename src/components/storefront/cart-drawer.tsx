@@ -49,7 +49,18 @@ export function CartDrawer({
           <div className="sticky top-0 z-10 flex w-full items-center justify-center bg-white pb-3 pt-1.5">
             <div className="h-1.5 w-12 rounded-full bg-line" />
           </div>
-          <div className="ms-container flex max-h-[75vh] flex-col pb-24">
+          {/* The column scrolls only when the screen is too short for
+              title + list + totals (the totals block grew when the two
+              actions stacked on phones): the list keeps its own scroll
+              for long carts, min-heights at one full line item, and the
+              container scrolls as the fallback — which is also what
+              makes the sticky bottom-0 totals below actually stick.
+              The old pb-24 was dead space under the totals inside this
+              max-h column (the list scrolls internally, so nothing ever
+              rode under it) and it stole 96 px from the list — the
+              first line's quantity row was clipped mid-control at
+              390×844. */}
+          <div className="ms-container flex max-h-[75vh] flex-col overflow-y-auto">
             <div className="flex items-center justify-between pb-4">
               <Drawer.Title className="ms-serif-display text-2xl">Your cart</Drawer.Title>
               <div className="flex items-center gap-4">
@@ -82,7 +93,7 @@ export function CartDrawer({
               </div>
             ) : (
               <>
-                <div className="flex-1 overflow-y-auto pb-6">
+                <div className="flex-1 min-h-[160px] overflow-y-auto pb-6">
                   <ul className="space-y-4">
                     {lines.map((l) => (
                       <li
@@ -136,7 +147,7 @@ export function CartDrawer({
                   </ul>
                 </div>
 
-                <div className="sticky bottom-0 border-t border-line bg-white p-4">
+                <div className="sticky bottom-0 border-t border-line bg-white p-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
                   {q && (
                     <div className="space-y-3 pb-4">
                       <div className="flex justify-between text-sm">
@@ -179,7 +190,19 @@ export function CartDrawer({
                       ? "Ready to checkout."
                       : `${Math.floor(q?.totalWeightKg ?? 0)} of ${MINIMUM_ORDER_WEIGHT_KG} kg. Add ${Math.max(0, Math.ceil(MINIMUM_ORDER_WEIGHT_KG - (q?.totalWeightKg ?? 0)))} more kg to checkout.`}
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
+                  {/* Phones: the two actions stack — the accent key needs
+                      the full row for its "Checkout (USh …)" label (in the
+                      two-column grid a 360 px drawer gave it ~146 px and
+                      the nowrap label ran past its own padding). From sm
+                      the side-by-side pair returns. The checkout key is a
+                      plain button wearing ONLY the .ms-key/.ms-key-accent
+                      pair — no shadcn variant (bg-brand used to ride
+                      underneath and win only because the unlayered steel
+                      rule beat it), so the fill is one solid full-bleed
+                      surface: no rim, no inner layer, nothing to
+                      override it. Focus ring: the site-wide :focus-visible
+                      outline (nothing here eats it). */}
+                  <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2">
                     <Button
                       variant="outline"
                       onClick={() => onOpenChange(false)}
@@ -187,13 +210,14 @@ export function CartDrawer({
                     >
                       Continue shopping
                     </Button>
-                    <Button
+                    <button
+                      type="button"
                       disabled={!q || q.totalWeightKg < MINIMUM_ORDER_WEIGHT_KG}
-                      className="ms-key ms-key-accent px-4 py-3 flex items-center justify-center gap-2 disabled:bg-paper-deep disabled:text-hush"
+                      className="ms-key ms-key-accent flex min-h-11 items-center justify-center gap-2 px-4 py-3"
                       onClick={onCheckout}
                     >
                       {`Checkout (${q ? totalFmt(q.total) : "—"})`}
-                    </Button>
+                    </button>
                   </div>
                 </div>
               </>

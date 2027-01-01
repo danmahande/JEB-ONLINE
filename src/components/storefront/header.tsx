@@ -95,6 +95,7 @@ export default function Header({
   onSearchSubmit,
   regionLocked = false,
   onSelectCategory,
+  overlayActive = false,
 }: {
   regions: RegionConfig[];
   onNavigate: (view: "shop" | "track") => void;
@@ -111,6 +112,11 @@ export default function Header({
      storefront category and lands on the shop view. Optional — the pages
      that share this header without it simply don't list the two rows. */
   onSelectCategory?: (category: CatalogCategory) => void;
+  /* True while a modal layer (the cart drawer) is open over the page:
+     the header then drops out of the accessibility tree (aria-hidden) and
+     mutes itself, so the count badge and the live beacon don't compete
+     with the drawer for attention over the scrim. */
+  overlayActive?: boolean;
 }) {
   const pathname = usePathname();
   /* Phone search: the compact header carries a search icon (menu, mark,
@@ -226,7 +232,15 @@ export default function Header({
   }, []);
 
   return (
-    <header ref={headerRef} data-scrolled={scrolled ? "true" : undefined} className="ms-scroll-shadow sticky top-0 z-20 bg-mist">
+    <header
+      ref={headerRef}
+      data-scrolled={scrolled ? "true" : undefined}
+      aria-hidden={overlayActive || undefined}
+      className={clsx(
+        "ms-scroll-shadow sticky top-0 z-20 bg-mist transition-opacity duration-200 motion-reduce:transition-none",
+        overlayActive && "opacity-60"
+      )}
+    >
       <div className="ms-container">
         <div className="flex h-[60px] items-center justify-between gap-1 md:h-[64px] md:gap-4">
 {/* Brand — the two-leaf BrandMark (wordmark + tagline from md) */}
@@ -578,34 +592,52 @@ export default function Header({
               className="relative flex min-h-11 items-center gap-2 lg:ml-6"
               aria-label={`Open cart (${cartLines.length} ${cartLines.length === 1 ? "line" : "lines"})`}
             >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="9" cy="21" r="1" />
-                <circle cx="20" cy="21" r="1" />
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-              </svg>
+              {/* The icon sits in its own relative wrapper so the badge
+                  anchors to the ICON, not to the button box. On the button
+                  (44 px tall inside the 60 px bar) -top-2 put the badge's
+                  top edge at y=0 — flush with the viewport's top edge,
+                  reading as detached (the owner's phone screenshot). On
+                  the centered 36 px wrapper, -top-1 -right-1 keeps the
+                  badge on the icon, inside the header, at every width.
+                  The 2 px border matches the header surface (bg-mist) so
+                  the marigold disc reads as sitting ON the bar. */}
+              <span className="relative flex size-9 shrink-0 items-center justify-center text-ink">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="9" cy="21" r="1" />
+                  <circle cx="20" cy="21" r="1" />
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                </svg>
 
-              {/* Cart badge — line count (see cartLines above); keyed by
-                  the count so the 200 ms scale pulse replays on every change */}
-              {cartLines.length > 0 && (
-                <span key={cartLines.length} className="ms-badge-pop absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-marigold text-xs font-bold text-forest-deep">
-                  {cartLines.length}
-                </span>
-              )}
+                {/* Cart badge — line count (see cartLines above); keyed by
+                    the count so the 200 ms scale pulse replays on every
+                    change. Same geometry as the cart bar's badge so the
+                    two cart entry points read as one. */}
+                {cartLines.length > 0 && (
+                  <span
+                    key={cartLines.length}
+                    className="ms-badge-pop absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full border-2 border-mist bg-marigold px-1 text-[11px] font-bold text-forest-deep"
+                  >
+                    {cartLines.length}
+                  </span>
+                )}
 
-              {/* Cart live indicator when hydrated and has items */}
-              {hydrated && cartLines.length > 0 && (
-                <span className="ms-cart-live absolute -top-1 -right-1 w-7 h-7 rounded-full opacity-0" />
-              )}
+                {/* Cart live indicator when hydrated and has items — the
+                    square pulse ring traces the icon wrapper itself
+                    (straight faces by design, see .ms-cart-live) */}
+                {hydrated && cartLines.length > 0 && (
+                  <span className="ms-cart-live absolute inset-0 opacity-0" />
+                )}
+              </span>
 
               <span className="ms-label hidden text-ink md:inline">Cart</span>
             </button>

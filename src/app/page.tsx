@@ -348,6 +348,7 @@ export default function Storefront() {
         onSearchSubmit={scrollToCatalog}
         regionLocked={view === "checkout"}
         onSelectCategory={goShopCategory}
+        overlayActive={cartOpen}
       />
 
       <ErrorBoundary>
